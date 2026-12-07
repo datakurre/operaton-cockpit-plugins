@@ -7,6 +7,9 @@ import {
   headers,
   get,
   post,
+  getHistoryCollection,
+  getActivities,
+  getVariables,
   getActivityHistoryPage,
   capToLimit,
   setFetchFunction,
@@ -94,37 +97,265 @@ describe('utils/api', () => {
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('baz=qux'), expect.any(Object));
     });
 
-    it('should add maxResults=1000 for history/activity-instance', async () => {
-      (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
+    it.each(['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'])(
+      'does not inject a maxResults fallback into %s',
+      async path => {
+        (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
 
-      await get(mockApi, '/history/activity-instance', {});
+        await get(mockApi, path, {});
 
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('maxResults=1000'), expect.any(Object));
-    });
+        expect(global.fetch).toHaveBeenCalledWith(expect.not.stringContaining('maxResults='), expect.any(Object));
+      }
+    );
 
-    it('should add maxResults=1000 for history/variable-instance', async () => {
-      (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
-
-      await get(mockApi, '/history/variable-instance', {});
-
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('maxResults=1000'), expect.any(Object));
-    });
-
-    it('should add maxResults=1000 for history/decision-instance', async () => {
-      (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
-
-      await get(mockApi, '/history/decision-instance', {});
-
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('maxResults=1000'), expect.any(Object));
-    });
-
-    it('should not override explicit maxResults', async () => {
+    it('preserves explicit maxResults', async () => {
       (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
 
       await get(mockApi, '/history/activity-instance', { maxResults: '50' });
 
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('maxResults=50'), expect.any(Object));
-      expect(global.fetch).not.toHaveBeenCalledWith(expect.stringContaining('maxResults=1000'), expect.any(Object));
+    });
+
+    describe('getHistoryCollection', () => {
+      function response(body: unknown, status = 200): Response {
+        return {
+          status,
+          ok: status >= 200 && status < 300,
+          headers: { get: (name: string) => (name === 'Content-Type' ? 'application/json' : null) },
+          json: async () => body,
+          text: async () => JSON.stringify(body),
+        } as unknown as Response;
+      }
+
+      it('loads all matching records in 100-record pages with reverse chronological ordering', async () => {
+        const mockFetch = jest.fn().mockImplementation((url: string) => {
+          const offset = Number(new URL(url, 'http://localhost').searchParams.get('firstResult'));
+          const count = offset < 200 ? 100 : 5;
+          const page = Array.from({ length: count }, (_, index) => ({
+            id: `row-${offset + index}`,
+            startTime: new Date(offset + index).toISOString(),
+          }));
+          return Promise.resolve(response(page));
+        });
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const rows = await getHistoryCollection<{ id: string }>(mockApi, '/history/activity-instance', {
+          processInstanceId: 'instance-1',
+          activityId: 'Task_1',
+        });
+
+        expect(rows).toHaveLength(205);
+        expect(mockFetch).toHaveBeenCalledTimes(3);
+        const urls = mockFetch.mock.calls.map(([url]: [string]) => new URL(url, 'http://localhost'));
+        expect(urls.map(url => url.searchParams.get('firstResult'))).toEqual(['0', '100', '200']);
+        expect(urls.map(url => url.searchParams.get('maxResults'))).toEqual(['100', '100', '100']);
+        urls.forEach(url => {
+          expect(url.searchParams.get('processInstanceId')).toBe('instance-1');
+          expect(url.searchParams.get('activityId')).toBe('Task_1');
+          expect(url.searchParams.get('sortBy')).toBe('activityInstanceId');
+          expect(url.searchParams.get('sortOrder')).toBe('asc');
+        });
+        expect(rows[0]?.id).toBe('row-204');
+      });
+
+      it('fetches an empty final page when the result count is an exact page multiple', async () => {
+        const mockFetch = jest
+          .fn()
+          .mockResolvedValueOnce(response(Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }))))
+          .mockResolvedValueOnce(response([]));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const rows = await getHistoryCollection<{ id: string }>(mockApi, '/history/activity-instance');
+
+        expect(rows).toHaveLength(100);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(String(mockFetch.mock.calls[1]?.[0])).toContain('firstResult=100');
+      });
+
+      it('deduplicates ids across page boundaries while preserving the explicit unique-record cap', async () => {
+        const mockFetch = jest.fn().mockImplementation((url: string) => {
+          const requestUrl = new URL(url, 'http://localhost');
+          const offset = Number(requestUrl.searchParams.get('firstResult'));
+          const records =
+            offset === 0
+              ? Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }))
+              : [{ id: offset === 100 ? 'row-99' : 'row-100' }];
+          return Promise.resolve(response(records));
+        });
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const rows = await getHistoryCollection<{ id: string }>(mockApi, '/history/activity-instance', {
+          maxResults: '101',
+        });
+
+        expect(rows).toHaveLength(101);
+        expect(new Set(rows.map(row => row.id)).size).toBe(101);
+        const urls = mockFetch.mock.calls.map(([url]: [string]) => new URL(url, 'http://localhost'));
+        expect(urls.map(url => url.searchParams.get('firstResult'))).toEqual(['0', '100', '101']);
+        expect(urls.map(url => url.searchParams.get('maxResults'))).toEqual(['100', '1', '1']);
+      });
+
+      it('retains explicit result caps and caller ordering', async () => {
+        const mockFetch = jest.fn().mockResolvedValue(response([{ id: 'only' }]));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const rows = await getActivities(mockApi, 'instance-1', {
+          maxResults: '1',
+          sortBy: 'startTime',
+          sortOrder: 'asc',
+        });
+
+        expect(rows).toHaveLength(1);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        const url = String(mockFetch.mock.calls[0]?.[0]);
+        expect(url).toContain('maxResults=1');
+        expect(url).toContain('sortBy=startTime');
+        expect(url).toContain('sortOrder=asc');
+      });
+
+      it('uses the newest start-time window for an explicit activity cap', async () => {
+        const mockFetch = jest.fn().mockResolvedValue(response([{ id: 'latest', startTime: '2024-01-02T00:00:00Z' }]));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        await getHistoryCollection(mockApi, '/history/activity-instance', { maxResults: '1' });
+
+        const url = new URL(String(mockFetch.mock.calls[0]?.[0]), 'http://localhost');
+        expect(url.searchParams.get('sortBy')).toBe('startTime');
+        expect(url.searchParams.get('sortOrder')).toBe('desc');
+        expect(url.searchParams.get('maxResults')).toBe('1');
+      });
+
+      it('rejects invalid pagination parameters without issuing an unbounded request', async () => {
+        const mockFetch = jest.fn();
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        await expect(
+          getHistoryCollection(mockApi, '/history/activity-instance', { maxResults: 'not-a-number' })
+        ).rejects.toThrow(RangeError);
+        expect(mockFetch).not.toHaveBeenCalled();
+      });
+
+      it('uses the decision evaluation timestamp for reverse-chronological paging', async () => {
+        const mockFetch = jest.fn().mockResolvedValue(response([]));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        await getHistoryCollection(mockApi, '/history/decision-instance', {
+          processInstanceId: 'instance-1',
+        });
+
+        const url = new URL(String(mockFetch.mock.calls[0]?.[0]), 'http://localhost');
+        expect(url.searchParams.get('sortBy')).toBe('evaluationTime');
+        expect(url.searchParams.get('sortOrder')).toBe('desc');
+        expect(url.searchParams.get('maxResults')).toBe('100');
+      });
+
+      it('uses stable activity ids for paging and breaks equal start-time ties by id', async () => {
+        const mockFetch = jest.fn().mockResolvedValue(
+          response([
+            { id: 'b', startTime: '2024-01-03T10:00:00.000Z' },
+            { id: 'a', startTime: '2024-01-03T10:00:00.000Z' },
+          ])
+        );
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const activities = await getHistoryCollection<{ id: string; startTime: string }>(
+          mockApi,
+          '/history/activity-instance'
+        );
+
+        expect(activities.map(activity => activity.id)).toEqual(['a', 'b']);
+        expect(String(mockFetch.mock.calls[0]?.[0])).toContain('sortBy=activityInstanceId');
+      });
+
+      it('rejects if a later page fails', async () => {
+        const mockFetch = jest
+          .fn()
+          .mockResolvedValueOnce(response(Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }))))
+          .mockResolvedValueOnce(response({ message: 'failed' }, 500));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        await expect(getHistoryCollection(mockApi, '/history/activity-instance')).rejects.toMatchObject({
+          name: 'ApiError',
+          status: 500,
+        });
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+      });
+
+      it('rejects a malformed later page rather than returning an incomplete collection', async () => {
+        const mockFetch = jest
+          .fn()
+          .mockResolvedValueOnce(response(Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }))))
+          .mockResolvedValueOnce(response({ rows: [] }));
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        await expect(getHistoryCollection(mockApi, '/history/activity-instance')).rejects.toThrow(
+          'History collection /history/activity-instance returned a non-array response'
+        );
+      });
+
+      it('sorts variables from all pages by createTime descending because the endpoint has no temporal sort', async () => {
+        const mockFetch = jest.fn().mockImplementation((url: string) => {
+          const offset = Number(new URL(url, 'http://localhost').searchParams.get('firstResult'));
+          const records =
+            offset === 0
+              ? Array.from({ length: 100 }, (_, index) => ({
+                  id: `older-${index}`,
+                  createTime: '2024-01-01T10:00:00.000Z',
+                }))
+              : [{ id: 'newer', createTime: '2024-01-02T10:00:00.000Z' }];
+          return Promise.resolve(response(records));
+        });
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const variables = await getVariables(mockApi, 'instance-1');
+
+        expect(variables).toHaveLength(101);
+        expect(variables[0]?.id).toBe('newer');
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(String(mockFetch.mock.calls[0]?.[0])).toContain('sortBy=instanceId');
+      });
+
+      it('deduplicates variable IDs repeated at an instanceId-sorted page boundary', async () => {
+        const mockFetch = jest.fn().mockImplementation((url: string) => {
+          const requestUrl = new URL(url, 'http://localhost');
+          const offset = Number(requestUrl.searchParams.get('firstResult'));
+          const records =
+            offset === 0
+              ? Array.from({ length: 100 }, (_, index) => ({
+                  id: `variable-${index}`,
+                  instanceId: 'instance-1',
+                  processInstanceId: 'instance-1',
+                  createTime: new Date(index).toISOString(),
+                }))
+              : [
+                  {
+                    id: 'variable-99',
+                    instanceId: 'instance-1',
+                    processInstanceId: 'instance-1',
+                    createTime: new Date(99).toISOString(),
+                  },
+                  {
+                    id: 'variable-100',
+                    instanceId: 'instance-1',
+                    processInstanceId: 'instance-1',
+                    createTime: new Date(100).toISOString(),
+                  },
+                ];
+          return Promise.resolve(response(records));
+        });
+        setFetchFunction(mockFetch as unknown as typeof fetch);
+
+        const variables = await getVariables(mockApi, 'instance-1');
+
+        expect(variables).toHaveLength(101);
+        expect(new Set(variables.map(variable => variable.id)).size).toBe(101);
+        expect(variables[0]?.id).toBe('variable-100');
+        expect(variables[100]?.id).toBe('variable-0');
+        const urls = mockFetch.mock.calls.map(([url]: [string]) => new URL(url, 'http://localhost'));
+        expect(urls.map(url => url.searchParams.get('firstResult'))).toEqual(['0', '100']);
+        expect(urls.every(url => url.searchParams.get('processInstanceId') === 'instance-1')).toBe(true);
+        expect(urls.every(url => url.searchParams.get('sortBy') === 'instanceId')).toBe(true);
+      });
     });
 
     it('should fix malformed engine API with /#/', async () => {
@@ -225,6 +456,36 @@ describe('utils/api', () => {
       expect(url).toContain('processInstanceId=instance-1');
     });
 
+    it('keeps the oldest bounded activity prefix across multiple transport pages', async () => {
+      const mockFetch = jest.fn().mockImplementation((url: string) => {
+        const requestUrl = new URL(url, 'http://localhost');
+        const offset = Number(requestUrl.searchParams.get('firstResult'));
+        const count = offset === 0 ? 100 : 2;
+        const records = Array.from({ length: count }, (_, index) => ({
+          id: `activity-${offset + index}`,
+          startTime: new Date(offset + index).toISOString(),
+        }));
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: (name: string) => (name === 'Content-Type' ? 'application/json' : null) },
+          json: async () => records,
+          text: async () => JSON.stringify(records),
+        });
+      });
+      setFetchFunction(mockFetch as unknown as typeof fetch);
+
+      const page = await getActivityHistoryPage(mockApi, 'instance-1', 101);
+
+      expect(page.truncated).toBe(true);
+      expect(page.activities).toHaveLength(101);
+      expect(page.activities[0]?.id).toBe('activity-0');
+      expect(page.activities[100]?.id).toBe('activity-100');
+      const urls = mockFetch.mock.calls.map(([url]: [string]) => new URL(url, 'http://localhost'));
+      expect(urls.map(url => url.searchParams.get('sortOrder'))).toEqual(['asc', 'asc']);
+      expect(urls.map(url => url.searchParams.get('maxResults'))).toEqual(['100', '2']);
+    });
+
     it('reports a complete history when fewer records come back than the bound', async () => {
       respondWith(3);
 
@@ -311,12 +572,12 @@ describe('utils/api', () => {
       expect(result).toEqual(responseData);
     });
 
-    it('should add maxResults=1000 for history endpoints', async () => {
+    it('should not inject a maxResults fallback into history endpoints', async () => {
       (global.fetch as jest.Mock).mockResolvedValueOnce(mockResponse([]));
 
       await post(mockApi, '/history/activity-instance', {}, '{}');
 
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('maxResults=1000'), expect.any(Object));
+      expect(global.fetch).toHaveBeenCalledWith(expect.not.stringContaining('maxResults='), expect.any(Object));
     });
 
     it('should not override explicit maxResults for history endpoints', async () => {

@@ -37,7 +37,7 @@ jest.mock('../RobotModule', () => ({}));
 import { setFetchFunction, resetFetchFunction } from '../services/HistoryService';
 import { mockApi } from '../__mocks__/api';
 import { createActivity } from '../__fixtures__/activities';
-import { DEFAULT_MAX_RESULTS } from '../utils/constants';
+import { HISTORY_API_PAGE_SIZE } from '../utils/constants';
 
 describe('definition-historic-activities integration', () => {
   let mockFetch: jest.Mock;
@@ -141,7 +141,7 @@ describe('definition-historic-activities integration', () => {
 
       // Verify default query params
       const callUrl = mockFetch.mock.calls[0]?.[0] as string;
-      expect(callUrl).toContain('sortBy=endTime');
+      expect(callUrl).toContain('sortBy=startTime');
       expect(callUrl).toContain('sortOrder=desc');
 
       document.body.removeChild(container);
@@ -252,7 +252,7 @@ describe('definition-historic-activities integration', () => {
       document.body.innerHTML = '';
     });
 
-    it('should ask for one record more than it means to show', async () => {
+    it('should request the first bounded transport page for the result-cap probe', async () => {
       mockFetch.mockResolvedValue({
         status: 200,
         ok: true,
@@ -277,11 +277,11 @@ describe('definition-historic-activities integration', () => {
         expect(mockFetch).toHaveBeenCalled();
       });
 
-      // Without the extra record there is no way to tell a query that happened to
-      // return exactly maxResults from one the engine had to cut short. What is done
-      // with that record is capToLimit's decision, covered in the api tests.
+      // The service preserves the view's maxResults + 1 total cap while each REST
+      // request stays within the 100-record transport page size.
       const url = mockFetch.mock.calls[0]?.[0] as string;
-      expect(url).toContain(`maxResults=${DEFAULT_MAX_RESULTS + 1}`);
+      expect(url).toContain(`maxResults=${HISTORY_API_PAGE_SIZE}`);
+      expect(url).toContain('firstResult=0');
     });
 
     it('should not ask the engine for finished activities only', async () => {

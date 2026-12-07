@@ -4,7 +4,7 @@ import { ErrorMessage } from './ErrorMessage';
 import { LoadingSpinner } from './LoadingSpinner';
 import { HistoricActivityInstance, TaskListPluginParams } from '../types';
 import { getTask, getActivities, getDecisions } from '../utils/api';
-import { sortActivitiesByEndTime, mapDecisionsByActivity } from '../utils/misc';
+import { sortActivitiesByStartTime, mapDecisionsByActivity } from '../utils/misc';
 
 /**
  * Component for rendering the audit log tab on a tasklist task.
@@ -33,7 +33,7 @@ export const TasklistTabAuditLog: React.FC<TaskListPluginParams> = ({ api, taskI
         ]);
 
         const decisionMap = mapDecisionsByActivity(decisionsData);
-        const sortedActivities = sortActivitiesByEndTime(activitiesData);
+        const sortedActivities = sortActivitiesByStartTime(activitiesData);
 
         setActivities(sortedActivities);
         setDecisionByActivity(decisionMap);

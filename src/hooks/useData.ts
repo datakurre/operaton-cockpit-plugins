@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { API } from '../types';
-import { get } from '../utils/api';
+import { getActivities, getVariables } from '../utils/api';
 import { getBpmnElements, BpmnElement, BpmnMessage } from '../utils/bpmnParsing';
 
 /**
@@ -67,8 +67,7 @@ export function useActivities(
       try {
         setIsLoading(true);
         setError(null);
-        const queryParams = { processInstanceId, ...params };
-        const activities: unknown = await get(api, '/history/activity-instance', queryParams);
+        const activities: unknown = await getActivities(api, processInstanceId, params);
         setData(activities as ActivityInstance[]);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to fetch activities';
@@ -109,8 +108,7 @@ export function useVariables(
       try {
         setIsLoading(true);
         setError(null);
-        const queryParams = { processInstanceId, ...params };
-        const variables: unknown = await get(api, '/history/variable-instance', queryParams);
+        const variables: unknown = await getVariables(api, processInstanceId, params);
         setData(variables as VariableInstance[]);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to fetch variables';

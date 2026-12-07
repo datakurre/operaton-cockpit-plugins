@@ -3,9 +3,31 @@
  *
  * @module
  */
-import { asctime, filter, loadSettings, saveSettings, isProcessInstanceRunning, PluginSettings } from '../misc';
+import {
+  asctime,
+  filter,
+  loadSettings,
+  saveSettings,
+  isProcessInstanceRunning,
+  PluginSettings,
+  sortActivitiesByStartTime,
+} from '../misc';
 
 describe('utils/misc', () => {
+  describe('sortActivitiesByStartTime', () => {
+    it('sorts newest first, breaks ties by id, and places missing timestamps last', () => {
+      const activities = [
+        { id: 'z', startTime: '2024-01-02T10:00:00.000Z' },
+        { id: 'b', startTime: '2024-01-03T10:00:00.000Z' },
+        { id: 'a', startTime: '2024-01-03T10:00:00.000Z' },
+        { id: 'missing', startTime: null },
+      ];
+
+      expect(sortActivitiesByStartTime(activities).map(activity => activity.id)).toEqual(['a', 'b', 'z', 'missing']);
+      expect(activities[0]?.id).toBe('z');
+    });
+  });
+
   describe('asctime', () => {
     it('should format 0 milliseconds', () => {
       expect(asctime(0)).toBe('00:00:00.0');

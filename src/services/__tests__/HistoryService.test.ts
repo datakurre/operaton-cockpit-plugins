@@ -116,6 +116,41 @@ describe('HistoryService', () => {
       expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('finished=true'), expect.any(Object));
     });
 
+    it('preserves the explicit maxResults+1 cap across 100-record pages', async () => {
+      mockFetch.mockImplementation((url: string) => {
+        const requestUrl = new URL(url, 'http://localhost');
+        const firstResult = Number(requestUrl.searchParams.get('firstResult'));
+        const maxResults = Number(requestUrl.searchParams.get('maxResults'));
+        const records = Array.from({ length: maxResults }, (_, index) => ({
+          id: `activity-${firstResult + index}`,
+          activityId: 'Task_1',
+          activityType: 'userTask',
+        }));
+        return Promise.resolve({
+          status: 200,
+          ok: true,
+          headers: new Headers({ 'Content-Type': 'application/json' }),
+          json: async () => records,
+        });
+      });
+
+      const result = await service.getActivitiesByDefinition('definition-456', {
+        sortBy: 'startTime',
+        sortOrder: 'desc',
+        maxResults: '101',
+      });
+
+      expect(result).toHaveLength(101);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      const firstUrl = new URL(mockFetch.mock.calls[0]?.[0] as string, 'http://localhost');
+      const secondUrl = new URL(mockFetch.mock.calls[1]?.[0] as string, 'http://localhost');
+      expect(firstUrl.searchParams.get('maxResults')).toBe('100');
+      expect(firstUrl.searchParams.get('firstResult')).toBe('0');
+      expect(secondUrl.searchParams.get('maxResults')).toBe('1');
+      expect(secondUrl.searchParams.get('firstResult')).toBe('100');
+      expect(secondUrl.searchParams.get('processDefinitionId')).toBe('definition-456');
+    });
+
     it('should filter out null and undefined values from params', async () => {
       mockFetch.mockResolvedValue({
         status: 200,

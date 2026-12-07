@@ -67,8 +67,11 @@ export const ADMIN_PANEL_WIDTH_PX = 220;
 /** Default page size for paginated lists */
 export const DEFAULT_PAGE_SIZE = 50;
 
-/** Default maximum results for history API queries */
+/** Default result cap for bounded history views */
 export const DEFAULT_MAX_RESULTS = 1000;
+
+/** Number of history records requested in each REST API page */
+export const HISTORY_API_PAGE_SIZE = 100;
 
 /** Maximum number of records per page */
 export const MAX_PAGE_SIZE = 2000;

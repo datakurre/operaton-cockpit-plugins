@@ -10,15 +10,7 @@ import type {
   ProcessInstance,
   VariableValueDto,
 } from '../types';
-import { loadSettings } from './misc';
-
-/**
- * Gets the configured max results setting as a string for API params.
- * @returns The max results value from settings as a string
- */
-function getMaxResultsParam(): string {
-  return String(loadSettings().maxResults);
-}
+import { HISTORY_API_PAGE_SIZE } from './constants';
 
 // =============================================================================
 // Request Caching Layer
@@ -189,12 +181,6 @@ export const get = async (
   }
 
   params = params ?? {};
-  if (
-    ['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-    !params['maxResults']
-  ) {
-    params['maxResults'] = getMaxResultsParam();
-  }
 
   const query = new URLSearchParams(params).toString();
   const url = query ? `${api.engineApi}${path}?${query}` : `${api.engineApi}${path}`;
@@ -233,12 +219,6 @@ export const post = async (
   payload?: string
 ): Promise<unknown> => {
   params = params ?? {};
-  if (
-    ['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-    !params['maxResults']
-  ) {
-    params['maxResults'] = getMaxResultsParam();
-  }
 
   const query = new URLSearchParams(params).toString();
   const body: BodyInit | null = payload ?? null;
@@ -328,6 +308,173 @@ export const del = async (api: API, path: string): Promise<null> => {
 // Typed API Client Functions
 // =============================================================================
 
+type HistoryCollectionPath = '/history/activity-instance' | '/history/variable-instance' | '/history/decision-instance';
+
+interface PreparedHistoryQuery {
+  query: Record<string, string>;
+  maxResults: number;
+  firstResult: number;
+  shouldSortActivityStartTime: boolean;
+}
+
+/**
+ * Parses a pagination parameter and rejects values that cannot safely be sent as offsets or limits.
+ * @param value - Raw query parameter value
+ * @param fallback - Value to use when the parameter is omitted
+ * @param minimum - Smallest accepted integer
+ * @param path - Endpoint used for the error message
+ * @returns Parsed pagination parameter
+ */
+function parseHistoryPaginationParam(
+  value: string | undefined,
+  fallback: number,
+  minimum: number,
+  path: HistoryCollectionPath
+): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  const parsed = Number(value);
+  if (value.trim() === '' || !Number.isSafeInteger(parsed) || parsed < minimum) {
+    throw new RangeError(`Invalid history pagination parameters for ${path}`);
+  }
+  return parsed;
+}
+
+/**
+ * Prepares query parameters and endpoint-specific ordering for paged history loading.
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @returns Pagination, query filters, and activity output ordering
+ */
+function prepareHistoryQuery(path: HistoryCollectionPath, params: Record<string, string>): PreparedHistoryQuery {
+  const query = { ...params };
+  const maxResults = parseHistoryPaginationParam(query['maxResults'], Infinity, 1, path);
+  const firstResult = parseHistoryPaginationParam(query['firstResult'], 0, 0, path);
+  delete query['maxResults'];
+  delete query['firstResult'];
+
+  const hasRequestedSort = query['sortBy'] !== undefined || query['sortOrder'] !== undefined;
+  const isDefaultActivitySort = path === '/history/activity-instance' && !hasRequestedSort;
+  const shouldSortActivityStartTime =
+    isDefaultActivitySort ||
+    (path === '/history/activity-instance' && query['sortBy'] === 'startTime' && query['sortOrder'] === 'desc');
+  if (isDefaultActivitySort) {
+    query['sortBy'] = Number.isFinite(maxResults) ? 'startTime' : 'activityInstanceId';
+    query['sortOrder'] = Number.isFinite(maxResults) ? 'desc' : 'asc';
+  } else if (!hasRequestedSort && path === '/history/decision-instance') {
+    query['sortBy'] = 'evaluationTime';
+    query['sortOrder'] = 'desc';
+  } else if (!hasRequestedSort && path === '/history/variable-instance') {
+    query['sortBy'] = 'instanceId';
+    query['sortOrder'] = 'asc';
+  }
+  return { query, maxResults, firstResult, shouldSortActivityStartTime };
+}
+
+/**
+ * Reads a returned record's unique identifier when the API supplied one.
+ * @param record - A history API result
+ * @returns The record id, or undefined when it is absent or not a string
+ */
+function historyRecordId(record: unknown): string | undefined {
+  if (typeof record !== 'object' || record === null || !('id' in record)) {
+    return undefined;
+  }
+  const { id } = record;
+  return typeof id === 'string' && id !== '' ? id : undefined;
+}
+
+/**
+ * Appends new records without exceeding the caller's total cap.
+ * @param records - Accumulated unique records
+ * @param page - Newly returned page
+ * @param seenIds - IDs already added
+ * @param maxResults - Maximum unique records to keep
+ */
+function appendUniqueHistoryRecords<T>(records: T[], page: T[], seenIds: Set<string>, maxResults: number): void {
+  for (const record of page) {
+    const id = historyRecordId(record);
+    if (id !== undefined && seenIds.has(id)) {
+      continue;
+    }
+    if (records.length >= maxResults) {
+      return;
+    }
+    records.push(record);
+    if (id !== undefined) {
+      seenIds.add(id);
+    }
+  }
+}
+
+/**
+ * Fetches a history collection in bounded pages while preserving any caller limit.
+ * @param api - The API configuration object
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @param options - Optional request options, such as an abort signal
+ * @returns All matching records, or the explicitly requested bounded result window
+ */
+export async function getHistoryCollection<T>(
+  api: API,
+  path: HistoryCollectionPath,
+  params: Record<string, string> = {},
+  options?: RequestOptions
+): Promise<T[]> {
+  const prepared = prepareHistoryQuery(path, params);
+  const records: T[] = [];
+  const seenIds = new Set<string>();
+  let firstResult = prepared.firstResult;
+  while (records.length < prepared.maxResults) {
+    const pageSize = Math.min(HISTORY_API_PAGE_SIZE, prepared.maxResults - records.length);
+    const page = (await get(
+      api,
+      path,
+      {
+        ...prepared.query,
+        firstResult: String(firstResult),
+        maxResults: String(pageSize),
+      },
+      options
+    )) as T[];
+    if (!Array.isArray(page)) {
+      throw new Error(`History collection ${path} returned a non-array response`);
+    }
+    appendUniqueHistoryRecords(records, page, seenIds, prepared.maxResults);
+    if (page.length < pageSize) {
+      break;
+    }
+    firstResult += page.length;
+  }
+  if (prepared.shouldSortActivityStartTime) {
+    records.sort((left, right) =>
+      compareActivityStartTime(left as HistoricActivityInstance, right as HistoricActivityInstance)
+    );
+  }
+  return records;
+}
+
+/**
+ * Sorts activity instances newest-started first, using their IDs to break timestamp ties.
+ * @param left - First activity instance
+ * @param right - Second activity instance
+ * @returns Sort order for Array.sort
+ */
+function compareActivityStartTime(left: HistoricActivityInstance, right: HistoricActivityInstance): number {
+  const leftTime = left.startTime ? Date.parse(left.startTime) : Number.NaN;
+  const rightTime = right.startTime ? Date.parse(right.startTime) : Number.NaN;
+  const hasLeftTime = Number.isFinite(leftTime);
+  const hasRightTime = Number.isFinite(rightTime);
+  if (hasLeftTime && hasRightTime && leftTime !== rightTime) {
+    return rightTime - leftTime;
+  }
+  if (hasLeftTime !== hasRightTime) {
+    return hasLeftTime ? -1 : 1;
+  }
+  return (left.id ?? '').localeCompare(right.id ?? '');
+}
+
 /**
  * Fetches historic activity instances for a process instance.
  * @param api - The API configuration object
@@ -340,10 +487,10 @@ export async function getActivities(
   processInstanceId: string,
   params?: Record<string, string>
 ): Promise<HistoricActivityInstance[]> {
-  return (await get(api, '/history/activity-instance', {
+  return getHistoryCollection<HistoricActivityInstance>(api, '/history/activity-instance', {
     processInstanceId,
     ...params,
-  })) as HistoricActivityInstance[];
+  });
 }
 
 /**
@@ -419,10 +566,23 @@ export async function getVariables(
   processInstanceId: string,
   params?: Record<string, string>
 ): Promise<HistoricVariableInstance[]> {
-  return (await get(api, '/history/variable-instance', {
+  const variables = await getHistoryCollection<HistoricVariableInstance>(api, '/history/variable-instance', {
     processInstanceId,
     ...params,
-  })) as HistoricVariableInstance[];
+  });
+  if (params?.['sortBy'] !== undefined || params?.['sortOrder'] !== undefined) {
+    return variables;
+  }
+  return [...variables].sort((a, b) => {
+    const parsedATime = a.createTime ? Date.parse(a.createTime) : Number.NaN;
+    const parsedBTime = b.createTime ? Date.parse(b.createTime) : Number.NaN;
+    const aTime = Number.isFinite(parsedATime) ? parsedATime : Number.NEGATIVE_INFINITY;
+    const bTime = Number.isFinite(parsedBTime) ? parsedBTime : Number.NEGATIVE_INFINITY;
+    if (aTime !== bTime) {
+      return bTime - aTime;
+    }
+    return (a.id ?? '').localeCompare(b.id ?? '');
+  });
 }
 
 /**
@@ -437,10 +597,10 @@ export async function getDecisions(
   processInstanceId: string,
   params?: Record<string, string>
 ): Promise<HistoricDecisionInstance[]> {
-  return (await get(api, '/history/decision-instance', {
+  return getHistoryCollection<HistoricDecisionInstance>(api, '/history/decision-instance', {
     processInstanceId,
     ...params,
-  })) as HistoricDecisionInstance[];
+  });
 }
 
 /**

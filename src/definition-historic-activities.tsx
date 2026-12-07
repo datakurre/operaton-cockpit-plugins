@@ -175,8 +175,7 @@ const Plugin: React.FC<DefinitionPluginParams> = ({ root, api, processDefinition
       try {
         // Ask for one more than we mean to use: if it comes back, the engine had more to
         // give and everything on this tab is describing a subset. The query sorts by
-        // endTime descending, so the records that fall off the end are the oldest, and
-        // the statistics quietly skew towards recent activity.
+        // startTime descending so running activities are ordered by when they began too.
         const limit = Number(query['maxResults'] ?? DEFAULT_MAX_RESULTS);
         const probe = Number.isFinite(limit) && limit > 0 ? { ...query, maxResults: String(limit + 1) } : query;
         const result = (await historyService.getActivitiesByDefinition(

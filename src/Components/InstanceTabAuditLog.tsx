@@ -3,8 +3,8 @@ import AuditLogTable from './AuditLogTable';
 import { ErrorMessage } from './ErrorMessage';
 import { LoadingSpinner } from './LoadingSpinner';
 import { InstancePluginParams } from '../types';
-import { get } from '../utils/api';
-import { sortActivitiesByEndTime, mapDecisionsByActivity } from '../utils/misc';
+import { getActivities, getDecisions } from '../utils/api';
+import { sortActivitiesByStartTime, mapDecisionsByActivity } from '../utils/misc';
 
 interface HistoricActivity {
   activityId: string;
@@ -35,13 +35,13 @@ export const InstanceTabAuditLog: React.FC<InstancePluginParams> = ({ api, proce
       try {
         setIsLoading(true);
         const [activitiesData, decisionsData] = await Promise.all([
-          get(api, '/history/activity-instance', { processInstanceId }),
-          get(api, '/history/decision-instance', { processInstanceId }),
+          getActivities(api, processInstanceId),
+          getDecisions(api, processInstanceId),
         ]);
 
         const decisions = decisionsData as DecisionInstance[];
         const decisionMap = mapDecisionsByActivity(decisions);
-        const sortedActivities = sortActivitiesByEndTime(activitiesData as HistoricActivity[]);
+        const sortedActivities = sortActivitiesByStartTime(activitiesData as HistoricActivity[]);
 
         setActivities(sortedActivities);
         setDecisionByActivity(decisionMap);

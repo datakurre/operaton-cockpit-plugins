@@ -36,7 +36,7 @@ import {
   type VersionFilter,
 } from './utils/filterExpressionParsers';
 import { createInstanceQuerySchema, type LegacyExpression } from './utils/filterSchema';
-import { sortActivitiesByEndTime, sortByName, mapDecisionsByActivity, loadSettings } from './utils/misc';
+import { sortActivitiesByStartTime, sortByName, mapDecisionsByActivity, loadSettings } from './utils/misc';
 
 /**
  * Convert filter expression params to API query params.
@@ -456,7 +456,7 @@ export default [
           ]);
           const decisionByActivity = mapDecisionsByActivity(decisions);
           const activityById = new Map(activityHistory.activities.map(activity => [activity.id ?? '', activity]));
-          const activities = sortActivitiesByEndTime(activityHistory.activities);
+          const activities = sortActivitiesByStartTime(activityHistory.activities);
           const variables = sortByName(variablesData);
           // Build the process instance object for display components
           const processInstance = {

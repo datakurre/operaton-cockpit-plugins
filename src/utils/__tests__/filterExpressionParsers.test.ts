@@ -22,7 +22,7 @@ describe('parseActivityInstanceExpressions', () => {
     const result = parseActivityInstanceExpressions([], DEFAULT_MAX_RESULTS);
 
     expect(result).toEqual({
-      sortBy: 'endTime',
+      sortBy: 'startTime',
       sortOrder: 'desc',
       maxResults: '1000',
     });
@@ -261,7 +261,7 @@ describe('parseActivityInstanceExpressions', () => {
     const result = parseActivityInstanceExpressions(expressions, DEFAULT_MAX_RESULTS);
 
     expect(result).toEqual({
-      sortBy: 'endTime',
+      sortBy: 'startTime',
       sortOrder: 'desc',
       startedAfter: '2024-01-01T00:00:00.000+0000',
       finishedBefore: '2024-01-31T00:00:00.000+0000',
@@ -1052,7 +1052,7 @@ describe('getDefaultActivityInstanceQuery', () => {
   it('should return default query with date range', () => {
     const result = getDefaultActivityInstanceQuery(1000);
 
-    expect(result).toHaveProperty('sortBy', 'endTime');
+    expect(result).toHaveProperty('sortBy', 'startTime');
     expect(result).toHaveProperty('sortOrder', 'desc');
     expect(result).toHaveProperty('maxResults', '1000');
     expect(result).toHaveProperty('startedAfter');

@@ -280,7 +280,7 @@ Shared user preferences are stored under the key `minimal-history-plugin` as a s
 | `showInstanceHeatmap` | boolean | `false` | Show the time heatmap on a single instance's history diagram |
 | `leftPaneSize` | number | `null` | Left pane width in history view (pixels) |
 | `topPaneSize` | number | `null` | Top pane height in history view (pixels) |
-| `maxResults` | number | `1000` | Maximum results for history API queries |
+| `maxResults` | number | `1000` | Result cap for bounded history views; collection requests load records in 100-item pages |
 
 Some plugins keep their own state under separate keys:
 
@@ -306,7 +306,7 @@ localStorage stays on whether or not the parameter is in the URL.
 | `showSequenceFlow` | Show executed sequence flows |
 | `showHeatmap` | Show the definition time heatmap |
 | `showInstanceHeatmap` | Show the instance time heatmap |
-| `maxResults=N` | Override max results (e.g. `maxResults=500`) |
+| `maxResults=N` | Override the result cap for bounded history views (e.g. `maxResults=500`) |
 
 Example URL with parameters:
 ```
@@ -324,12 +324,24 @@ These are current gaps, not bugs to report:
   definition you are looking at. The engine offers no way to query that set, so the dry run lists
   instances of the current definition only and says so; the real reach is wider than the list.
 
-* **History queries are capped.** History endpoints return at most `maxResults` records (1000 by
-  default). Raise it with the `maxResults` setting or URL parameter if you need more. Both history
-  views over-fetch by one record to detect the cap and say so — the instance diagram's toggles turn
-  amber, and the definition *Statistics* tab shows a warning above the table — because the cap drops
-  the oldest records, which skews the figures towards recent activity rather than merely shortening
-  them.
+* **History collections are paged; selected views remain capped.** Collection requests fetch all
+  matching records in sequential 100-item pages. Activity lists display start times newest-first,
+  including running activities; unbounded requests page by activity-instance id and sort the combined
+  results by start time (then id). Repeated record IDs at page boundaries are discarded. The instance
+  history diagram and definition *Statistics* tab retain their explicit `maxResults` cap (1000 by
+  default), over-fetch one record to detect truncation, and warn when the cap is reached. Definition
+  statistics sort by start time descending; the instance diagram deliberately keeps the oldest
+  chronological prefix so its path remains complete up to a point. These capped time-sorted queries can
+  still have ambiguous boundaries when activities share a start time: using the ID sort instead would
+  change which newest/oldest records the cap selects.
+* **Variable history has no chronological server sort.** The REST API supports only instance, variable
+  name, and tenant sorting for variable-instance queries. Pages use `instanceId` ordering where
+  available; after all pages are fetched, the plugin sorts by the response DTO's `createTime` descending
+  (then id) where present. The variable table may then apply its name ordering for display. Decision
+  history supports evaluation-time sorting but no unique secondary sort. Variable and decision APIs
+  likewise offer no unique server-side page key, so tied keys can still make exact offset boundaries
+  unstable. Duplicate IDs are removed, but the client cannot recover a record skipped by a shifting
+  offset boundary; these are best-effort offset pages, not cursor pagination.
 
 * **The table counts finished executions; the heatmap counts time being spent.** An activity still
   running has no duration to average or take a median of, so the *Statistics* table and its count

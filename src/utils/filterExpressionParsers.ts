@@ -374,7 +374,7 @@ export function parseActivityInstanceExpressions(
   defaultMaxResults: number
 ): ActivityInstanceQueryParams {
   const query: ActivityInstanceQueryParams = {
-    sortBy: 'endTime',
+    sortBy: 'startTime',
     sortOrder: 'desc',
     maxResults: String(defaultMaxResults),
   };
@@ -848,7 +848,7 @@ export function getDefaultActivityInstanceQuery(maxResults: number): Record<stri
   // every activity still running and leaves the statistics blind to work in progress.
   // startedAfter already bounds the query.
   return {
-    sortBy: 'endTime',
+    sortBy: 'startTime',
     sortOrder: 'desc',
     startedAfter: `${weekAgo}T00:00:00.000+0000`,
     maxResults: String(maxResults),

@@ -83,7 +83,7 @@ export const ToggleAutoRefreshButton: React.FC<ToggleAutoRefreshButtonProps> = (
 
       const latestActivityId = await (async () => {
         const activities = await getActivities(api, processInstanceId, {
-          sortBy: 'endTime',
+          sortBy: 'startTime',
           sortOrder: 'desc',
           maxResults: '1',
         });

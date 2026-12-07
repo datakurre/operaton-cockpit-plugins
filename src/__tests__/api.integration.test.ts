@@ -179,7 +179,7 @@ describe('API Integration with MSW', () => {
   });
 
   describe('Request parameters', () => {
-    it('should include maxResults for history endpoints', async () => {
+    it('should leave history endpoint paging to the caller', async () => {
       let capturedUrl: string | null = null;
 
       server.use(
@@ -193,7 +193,7 @@ describe('API Integration with MSW', () => {
         processInstanceId: 'test',
       });
 
-      expect(capturedUrl).toContain('maxResults=1000');
+      expect(capturedUrl).not.toContain('maxResults=');
     });
 
     it('should include CSRF token in headers', async () => {

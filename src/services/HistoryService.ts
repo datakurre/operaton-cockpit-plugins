@@ -5,7 +5,16 @@
  */
 
 import { API } from '../types';
-import { get as apiGet, post as apiPost, setFetchFunction, resetFetchFunction } from '../utils/api';
+import {
+  getActivities as getHistoricActivities,
+  getDecisions as getHistoricDecisions,
+  getHistoryCollection,
+  getVariables as getHistoricVariables,
+  get as apiGet,
+  post as apiPost,
+  setFetchFunction,
+  resetFetchFunction,
+} from '../utils/api';
 import type { FetchFunction } from '../utils/api';
 
 /**
@@ -238,10 +247,7 @@ export class HistoryService implements IHistoryService {
    * @returns Promise resolving to array of historic activities
    */
   async getActivities(instanceId: string, params: Record<string, string> = {}): Promise<HistoricActivity[]> {
-    const result: unknown = await apiGet(this.api, '/history/activity-instance', {
-      processInstanceId: instanceId,
-      ...params,
-    });
+    const result: unknown = await getHistoricActivities(this.api, instanceId, params);
     return Array.isArray(result) ? (result as HistoricActivity[]) : [];
   }
 
@@ -263,7 +269,11 @@ export class HistoryService implements IHistoryService {
         cleanedParams[key] = typeof value === 'boolean' ? String(value) : value;
       }
     }
-    const result: unknown = await apiGet(this.api, '/history/activity-instance', cleanedParams);
+    const result: unknown = await getHistoryCollection<HistoricActivity>(
+      this.api,
+      '/history/activity-instance',
+      cleanedParams
+    );
     return Array.isArray(result) ? (result as HistoricActivity[]) : [];
   }
 
@@ -274,10 +284,7 @@ export class HistoryService implements IHistoryService {
    * @returns Promise resolving to array of historic variables
    */
   async getVariables(instanceId: string, params: Record<string, string> = {}): Promise<HistoricVariable[]> {
-    const result: unknown = await apiGet(this.api, '/history/variable-instance', {
-      processInstanceId: instanceId,
-      ...params,
-    });
+    const result: unknown = await getHistoricVariables(this.api, instanceId, params);
     return Array.isArray(result) ? (result as HistoricVariable[]) : [];
   }
 
@@ -288,10 +295,7 @@ export class HistoryService implements IHistoryService {
    * @returns Promise resolving to array of historic decisions
    */
   async getDecisions(instanceId: string, params: Record<string, string> = {}): Promise<HistoricDecision[]> {
-    const result: unknown = await apiGet(this.api, '/history/decision-instance', {
-      processInstanceId: instanceId,
-      ...params,
-    });
+    const result: unknown = await getHistoricDecisions(this.api, instanceId, params);
     return Array.isArray(result) ? (result as HistoricDecision[]) : [];
   }
 

@@ -16,6 +16,12 @@ interface WithEndTime {
   endTime?: string | null;
 }
 
+/** Interface for activity records with an optional start timestamp and identifier */
+interface WithStartTime {
+  id?: string | null;
+  startTime?: string | null;
+}
+
 /** Interface for objects with a name field */
 interface WithName {
   name?: string | null;
@@ -32,6 +38,28 @@ export const sortActivitiesByEndTime = <T extends WithEndTime>(activities: T[]):
     const aTime = a.endTime ? new Date(a.endTime).getTime() : Date.now();
     const bTime = b.endTime ? new Date(b.endTime).getTime() : Date.now();
     return bTime - aTime; // Descending order (most recent first)
+  });
+};
+
+/**
+ * Sorts activities newest-started first, placing records without a valid start time last.
+ * Tied timestamps use the activity id for deterministic ordering.
+ * @param activities - Activities with optional startTime and id fields
+ * @returns New sorted array (does not mutate original)
+ */
+export const sortActivitiesByStartTime = <T extends WithStartTime>(activities: T[]): T[] => {
+  return [...activities].sort((a, b) => {
+    const aTime = a.startTime ? Date.parse(a.startTime) : Number.NaN;
+    const bTime = b.startTime ? Date.parse(b.startTime) : Number.NaN;
+    const hasATime = Number.isFinite(aTime);
+    const hasBTime = Number.isFinite(bTime);
+    if (hasATime && hasBTime && aTime !== bTime) {
+      return bTime - aTime;
+    }
+    if (hasATime !== hasBTime) {
+      return hasATime ? -1 : 1;
+    }
+    return (a.id ?? '').localeCompare(b.id ?? '');
   });
 };
 
@@ -121,6 +149,7 @@ export interface PluginSettings {
   showInstanceHeatmap: boolean;
   leftPaneSize: number | null;
   topPaneSize: number | null;
+  /** Total record cap for bounded history views; unrelated to the REST page size. */
   maxResults: number;
 }
 
@@ -138,7 +167,7 @@ interface StoredSettings {
 
 const SETTINGS_KEY = 'minimal-history-plugin';
 
-/** Default maximum results for API queries */
+/** Default result cap for bounded history views */
 export const DEFAULT_MAX_RESULTS = 1000;
 
 /** Default settings when none are stored */
