@@ -47,10 +47,10 @@ module.exports = {
   // The pattern is unanchored: nested dependencies are transformed only when every
   // "node_modules/" segment is followed by an allowed package name.
   transformIgnorePatterns: [
-    '/node_modules/(?!(bpmn-js|bpmn-moddle|diagram-js|min-dash|min-dom|moddle-xml|moddle|saxen|msw|@mswjs|until-async|tiny-svg)/)',
+    '/node_modules/(?!(bpmn-js|bpmn-moddle|diagram-js|min-dash|min-dom|moddle-xml|moddle|saxen|msw|@mswjs|@open-draft|rettime|until-async|tiny-svg)/)',
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
-  // Handle ESM modules - transform both TS/TSX and JS files from ESM packages
+  // Handle ESM modules - transform TS/TSX and JS/MJS files from ESM packages
   transform: {
     '^.+\\.(ts|tsx)$': [
       'ts-jest',
@@ -65,7 +65,7 @@ module.exports = {
         },
       },
     ],
-    '^.+\\.jsx?$': 'babel-jest',
+    '^.+\\.(?:jsx?|mjs)$': 'babel-jest',
   },
   // Force Jest to exit after tests complete to avoid open handle warnings
   forceExit: true,

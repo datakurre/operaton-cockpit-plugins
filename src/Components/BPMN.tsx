@@ -45,11 +45,11 @@ interface BpmnViewerInstance {
  */
 export const createBPMNViewer = async (diagram: string): Promise<BpmnViewerInstance> => {
   const additionalModules: ModuleDeclaration[] = [
-    camundaPlatformBehaviors as ModuleDeclaration,
-    RobotModule as ModuleDeclaration,
-    ElementTemplateIconRenderer as ModuleDeclaration,
-    tooltips as ModuleDeclaration,
-    ModelingModule as ModuleDeclaration,
+    camundaPlatformBehaviors,
+    RobotModule,
+    ElementTemplateIconRenderer,
+    tooltips,
+    ModelingModule,
   ];
   const model = new BpmnViewer({
     additionalModules,

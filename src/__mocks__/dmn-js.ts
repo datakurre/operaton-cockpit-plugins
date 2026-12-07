@@ -52,7 +52,7 @@ class MockDmnViewer {
    * @returns Array of view objects
    */
   getViews(): ActiveView[] {
-    return this._views as unknown as ActiveView[];
+    return this._views;
   }
 
   /**
@@ -69,7 +69,7 @@ class MockDmnViewer {
    */
   getActiveView(): ActiveView | null {
     const firstView = this._views[0];
-    return firstView !== undefined ? (firstView as unknown as ActiveView) : null;
+    return firstView !== undefined ? firstView : null;
   }
 
   /**

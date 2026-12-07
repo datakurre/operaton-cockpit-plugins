@@ -66,20 +66,18 @@ const SortableAuthorizationsTable: React.FC<SortableAuthorizationsTableProps> = 
   // Convert authorizations to row data
   const data = useMemo<AuthorizationRow[]>(
     () =>
-      authorizations.map(
-        (auth): AuthorizationRow => ({
-          original: auth,
-          type: auth.type ?? -1,
-          typeLabel: getAuthTypeLabel(auth.type),
-          userId: auth.userId ?? '',
-          groupId: auth.groupId ?? '',
-          identity: auth.userId ?? auth.groupId ?? '-',
-          permissions: auth.permissions?.join(', ') ?? '-',
-          resourceId: auth.resourceId ?? '*',
-          resourceType: auth.resourceType ?? null,
-          resourceTypeName: getResourceTypeName(auth.resourceType ?? null),
-        })
-      ),
+      authorizations.map((auth): AuthorizationRow => ({
+        original: auth,
+        type: auth.type ?? -1,
+        typeLabel: getAuthTypeLabel(auth.type),
+        userId: auth.userId ?? '',
+        groupId: auth.groupId ?? '',
+        identity: auth.userId ?? auth.groupId ?? '-',
+        permissions: auth.permissions?.join(', ') ?? '-',
+        resourceId: auth.resourceId ?? '*',
+        resourceType: auth.resourceType ?? null,
+        resourceTypeName: getResourceTypeName(auth.resourceType ?? null),
+      })),
     [authorizations]
   );
 
@@ -190,7 +188,7 @@ const SortableAuthorizationsTable: React.FC<SortableAuthorizationsTableProps> = 
   ]);
 
   // Use react-table with sorting
-  const tableInstance = useTable({ columns: columns as Column<object>[], data: data as object[] }, useSortBy);
+  const tableInstance = useTable({ columns, data }, useSortBy);
   const { getTableProps, getTableBodyProps, headerGroups, rows, prepareRow } = tableInstance;
 
   /**
@@ -254,7 +252,7 @@ const SortableAuthorizationsTable: React.FC<SortableAuthorizationsTableProps> = 
         {rows.map(row => {
           prepareRow(row);
           const { key: rowKey, ...rowProps } = row.getRowProps();
-          const authRow = row.original as AuthorizationRow;
+          const authRow = row.original;
           return (
             <tr key={rowKey} {...rowProps} className={authRow.original.inUpdate === true ? 'editing' : ''}>
               {row.cells.map(cell => {

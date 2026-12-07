@@ -334,6 +334,9 @@ as of `e95c20b`, so a failure is yours.
   configs into an overlay, and `zip -u`s them into Operaton's `operaton-webapp-webjar-*.jar` /
   `operaton-webapp-*.war`. When you add or remove a shipped plugin, update **both** the relevant `*config.js`
   **and** the Dockerfile's `cp` list, or the image and the config will disagree.
+- Alpine's release-branches page was checked on 2026-12-07 and showed `alpine:3.23` as the latest stable branch
+  ([Alpine release branches](https://alpinelinux.org/releases/)); no base tag bump was needed. `OPERATON_IMAGE=operaton/operaton:latest`
+  and `PLUGINS_REF=main` are deliberately floating references and were left unchanged.
 
 ### Requirements
 - Plugins expect Operaton/Camunda REST endpoints available via `api.engineApi` and related fields passed by Cockpit
@@ -504,11 +507,12 @@ Coverage thresholds are enforced in [jest.config.js](jest.config.js):
   The matching Jest setup is load-bearing too. There is deliberately **no** `^bpmn-moddle$` module
   mapping: the CJS build is `module.exports = SimpleBpmnModdle`, which a named import cannot read, and
   it requires the ESM-only `moddle` and `moddle-xml` anyway. Jest loads the same ESM entry rollup does,
-  which is why `transformIgnorePatterns` in [jest.config.js](jest.config.js) allowlists the whole chain
-  (`bpmn-moddle`, `moddle`, `moddle-xml`, `saxen`, `min-dash`), as well as `tiny-svg`. That pattern is
-  unanchored, so a nested path is only transformed when *every* `node_modules/` segment in it is followed
-  by an allowlisted name. Drop a dependency from that list and its nested copy silently stops being
-  transformed.
+  which is why `transformIgnorePatterns` in [jest.config.js](jest.config.js) allowlists the ESM chains:
+  (`bpmn-moddle`, `moddle`, `moddle-xml`, `saxen`, `min-dash`), `tiny-svg`, and the updated MSW
+  dependencies (`msw`, `@mswjs`, `@open-draft`, `rettime`, `until-async`). Babel also transforms `.mjs`
+  files. That pattern is unanchored, so a nested path is only transformed when *every* `node_modules/`
+  segment in it is followed by an allowlisted name. Drop a dependency from that list and its nested copy
+  silently stops being transformed.
 
 - **`BatchSignalForm`'s instance preview cannot show the full blast radius.** `POST /signal` reaches every
   matching signal catch event in every deployed definition, but the engine offers no way to query that
@@ -525,7 +529,64 @@ Coverage thresholds are enforced in [jest.config.js](jest.config.js):
   (`Error`, `Array`, `Map`) needs the same line until the target is raised.
 
 - **react-select-filter-box installed from git**: The package has no npm releases and is pinned to a commit
-  of `github:jyukopla/react-select-filter-box` in [package.json](package.json). Bumping it means moving the
-  commit hash, and there is no changelog to consult.
+  of `github:jyukopla/react-select-filter-box` in [package.json](package.json). Upstream default-branch HEAD was checked on 2026-12-07 and
+  upstream default-branch `HEAD` was `b262ed7197b75d2c85b7f0254753b5d3de11b274`, the same SHA already pinned
+  in the manifest and lockfile, so no change was needed. Recheck upstream before a future bump; there is no
+  changelog to consult.
 
 - **TypeScript warnings with react-select-filter-box**: The package bundles its own `@types/react` which conflicts with the project's React types. [src/Components/FilterBox.tsx](src/Components/FilterBox.tsx) casts the component to a local type to bypass this incompatibility. Jest sidesteps it entirely with a mock at [src/__mocks__/react-select-filter-box.tsx](src/__mocks__/react-select-filter-box.tsx).
+
+- **Maven plugin versions**: `pom.xml` uses `maven-deploy-plugin` 3.2.0 and
+  `maven-remote-resources-plugin` 3.3.0, both available in Maven Central
+  ([deploy](https://central.sonatype.com/artifact/org.apache.maven.plugins/maven-deploy-plugin/3.2.0),
+  [remote-resources](https://central.sonatype.com/artifact/org.apache.maven.plugins/maven-remote-resources-plugin/3.3.0)).
+  Maven build validation was not run because Maven and Java are unavailable in the declared devenv.
+
+- **npm audit snapshot (2026-12-07)**: `npm audit --omit=dev` was run and found zero production vulnerabilities. Full `npm audit`
+  reported 26 affected package records (20 moderate, 5 high, 1 critical), all in the development dependency tree.
+  The critical finding is `cross-spawn@7.0.6`, Windows command injection when spawning batch files
+  ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)); the same package also has
+  high-severity advisories [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh) and
+  [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f). Other residual development-only
+  advisories reported were:
+  - `@humanfs/node`: [GHSA-p498-v437-472g](https://github.com/advisories/GHSA-p498-v437-472g)
+  - `baseline-browser-mapping`: [GHSA-w5vr-8v7q-w6rv](https://github.com/advisories/GHSA-w5vr-8v7q-w6rv)
+  - `brace-expansion`: [GHSA-3jxr-9vmj-r5cp](https://github.com/advisories/GHSA-3jxr-9vmj-r5cp),
+    [GHSA-6j4f-fj2g-mc7p](https://github.com/advisories/GHSA-6j4f-fj2g-mc7p),
+    [GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg),
+    [GHSA-q2hr-2g5m-vwhr](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr),
+    [GHSA-qhr7-859c-m2p7](https://github.com/advisories/GHSA-qhr7-859c-m2p7),
+    [GHSA-rgw5-rvv9-x895](https://github.com/advisories/GHSA-rgw5-rvv9-x895)
+  - `browserslist`: [GHSA-73wf-gq98-2v4g](https://github.com/advisories/GHSA-73wf-gq98-2v4g),
+    [GHSA-c83g-rgw3-j3cx](https://github.com/advisories/GHSA-c83g-rgw3-j3cx)
+  - `glob`: [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
+    [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g),
+    [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c)
+  - `immutable`: [GHSA-v56q-mh7h-f735](https://github.com/advisories/GHSA-v56q-mh7h-f735),
+    [GHSA-xvcm-6775-5m9r](https://github.com/advisories/GHSA-xvcm-6775-5m9r)
+  - `js-yaml`: [GHSA-2883-xcg3-v3hh](https://github.com/advisories/GHSA-2883-xcg3-v3hh),
+    [GHSA-52cp-r559-cp3m](https://github.com/advisories/GHSA-52cp-r559-cp3m),
+    [GHSA-5p4m-2wfm-xmqj](https://github.com/advisories/GHSA-5p4m-2wfm-xmqj),
+    [GHSA-h67p-54hq-rp68](https://github.com/advisories/GHSA-h67p-54hq-rp68)
+  - `minimatch`: [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4),
+    [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+  - `source-map-js`: [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q)
+
+  Audit totals count affected package records rather than unique advisories. Re-run the audit after dependency
+  changes; do not use `npm audit fix --force` as an automatic remedy for this baseline.
+
+
+## Agent Sandbox
+```toml agent-sandbox
+allow = [
+    "GET cache.nixos.org:443/**",
+    "GET channels.nixos.org:443/**",
+    "GET codeload.github.com:443/**",
+    "GET devenv.cachix.org:443/**",
+    "GET github.com:443/**",
+    "GET gitlab.com:443/**",
+    "GET registry.npmjs.org:443/**",
+    "HEAD,GET repo.maven.apache.org:443/**",
+    "HEAD,GET repo1.maven.apache.org:443/**",
+    "GET tarballs.nixos.org:443/**",
+]

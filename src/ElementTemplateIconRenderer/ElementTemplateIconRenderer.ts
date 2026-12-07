@@ -4,7 +4,6 @@ import { getBusinessObject, is, isAny } from 'bpmn-js/lib/util/ModelUtil';
 import { isLabel } from 'bpmn-js/lib/util/LabelUtil';
 import type EventBus from 'diagram-js/lib/core/EventBus';
 import BaseRenderer from 'diagram-js/lib/draw/BaseRenderer';
-import inherits from 'inherits-browser';
 import { append as svgAppend, attr as svgAttr, create as svgCreate } from 'tiny-svg';
 
 const HIGH_PRIORITY = 1250;
@@ -44,17 +43,26 @@ interface ModdleElement {
  * bpmn-js renderer drawing element-template icons from camunda:modelerTemplateIcon or
  * operaton:modelerTemplateIcon, falling back to the underlying bpmn-js shape otherwise.
  */
-class ElementTemplateIconRenderer {
-  $inject: string[];
+class ElementTemplateIconRenderer extends BaseRenderer {
+  static $inject = ['eventBus', 'bpmnRenderer'];
+
   private readonly bpmnRenderer: BpmnRenderer;
 
+  /**
+   * Creates the renderer and subscribes it to BPMN shape-render events.
+   * @param eventBus - The diagram event bus
+   * @param bpmnRenderer - The BPMN renderer supplying the base shape
+   */
   constructor(eventBus: EventBus, bpmnRenderer: BpmnRenderer) {
-    this.$inject = [];
+    super(eventBus, HIGH_PRIORITY);
     this.bpmnRenderer = bpmnRenderer;
-    /* @ts-expect-error BaseRenderer is a constructor-like function that requires this binding */
-    BaseRenderer.call(this, eventBus, HIGH_PRIORITY);
   }
 
+  /**
+   * Whether the renderer handles the given BPMN shape.
+   * @param element - The shape to inspect
+   * @returns True for activities and events carrying a modeler icon
+   */
   canRender(element: Shape): boolean {
     if (isLabel(element)) {
       return false;
@@ -62,11 +70,23 @@ class ElementTemplateIconRenderer {
     return isAny(element, ['bpmn:Activity', 'bpmn:Event']) && !!this.getIcon(element);
   }
 
+  /**
+   * Resolves the first supported modeler icon attribute on the element.
+   * @param element - The BPMN shape
+   * @returns The icon reference, if present
+   */
   getIcon(element: Shape): string | undefined {
     const businessObject = getBusinessObject(element) as ModdleElement;
     return ICON_PROPERTIES.map(property => businessObject.get(property) as string | undefined).find(Boolean);
   }
 
+  /**
+   * Draws the base BPMN shape and overlays its modeler icon.
+   * @param parentGfx - The SVG parent
+   * @param element - The BPMN shape
+   * @param attrs - Additional shape attributes
+   * @returns The rendered base shape
+   */
   drawShape(parentGfx: SVGElement, element: Shape, attrs: Record<string, unknown> = {}): SVGElement {
     const type = ICON_SHAPE_TYPES.find(shapeType => is(element, shapeType));
     const handler = type ? this.bpmnRenderer.handlers[type as keyof ShapeHandlers] : undefined;
@@ -85,17 +105,4 @@ class ElementTemplateIconRenderer {
   }
 }
 
-/**
- * Factory function to create ElementTemplateIconRenderer instances.
- * @param eventBus - The diagram event bus
- * @param bpmnRenderer - The BPMN renderer instance, used to draw the underlying shape
- * @returns A configured ElementTemplateIconRenderer instance
- */
-function factory(eventBus: EventBus, bpmnRenderer: BpmnRenderer): ElementTemplateIconRenderer {
-  const instance = new ElementTemplateIconRenderer(eventBus, bpmnRenderer);
-  inherits(instance, BaseRenderer);
-  instance.$inject = ['eventBus', 'bpmnRenderer'];
-  return instance;
-}
-
-export default factory;
+export default ElementTemplateIconRenderer;

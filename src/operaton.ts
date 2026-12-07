@@ -27743,15 +27743,7 @@ export interface operations {
          *     Must be used in conjunction with the sortOrder parameter.
          */
         sortBy?:
-          | 'category'
-          | 'key'
-          | 'id'
-          | 'name'
-          | 'version'
-          | 'deploymentId'
-          | 'deployTime'
-          | 'tenantId '
-          | 'versionTag';
+          'category' | 'key' | 'id' | 'name' | 'version' | 'deploymentId' | 'deployTime' | 'tenantId ' | 'versionTag';
         /**
          * @description Sort the results in a given order. Values may be asc for ascending order or desc for descending order.
          *     Must be used in conjunction with the sortBy parameter.

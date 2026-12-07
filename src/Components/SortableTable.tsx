@@ -40,7 +40,7 @@ export default function SortableTable<T extends object>({
   className = 'cam-table',
   ariaLabel,
 }: SortableTableProps<T>): React.ReactElement {
-  const tableInstance = useTable({ columns: columns as Column<object>[], data: data as object[] }, useSortBy);
+  const tableInstance = useTable({ columns, data }, useSortBy);
   const { getTableProps, getTableBodyProps, headerGroups, rows, prepareRow } = tableInstance;
 
   return (

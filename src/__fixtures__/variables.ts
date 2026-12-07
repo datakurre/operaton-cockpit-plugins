@@ -6,17 +6,7 @@
 
 /** Variable types supported by the process engine. */
 export type VariableType =
-  | 'String'
-  | 'Integer'
-  | 'Long'
-  | 'Double'
-  | 'Boolean'
-  | 'Date'
-  | 'Object'
-  | 'Json'
-  | 'File'
-  | 'Bytes'
-  | 'Null';
+  'String' | 'Integer' | 'Long' | 'Double' | 'Boolean' | 'Date' | 'Object' | 'Json' | 'File' | 'Bytes' | 'Null';
 
 /** Variable data structure as returned by the history API. */
 export interface MockVariable {

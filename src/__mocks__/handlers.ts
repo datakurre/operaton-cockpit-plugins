@@ -77,7 +77,7 @@ export const handlers = [
     if (id === 'completed-instance') {
       return HttpResponse.json(
         createProcessInstance({
-          id: id as string,
+          id,
           state: 'COMPLETED',
           endTime: '2024-01-01T12:00:00.000Z',
         })

@@ -5,7 +5,7 @@
  */
 import { attr as svgAttr, create as svgCreate } from 'tiny-svg';
 
-import factory from '../ElementTemplateIconRenderer';
+import ElementTemplateIconRenderer from '../ElementTemplateIconRenderer';
 
 interface FakeBusinessObject {
   $instanceOf: (type: string) => boolean;
@@ -31,7 +31,7 @@ const makeElement = (types: string[], attrs: Record<string, unknown> = {}): Fake
 const makeEventBus = (): { on: jest.Mock } => ({ on: jest.fn() });
 
 describe('ElementTemplateIconRenderer', () => {
-  const makeRenderer = () => factory(makeEventBus() as never, { handlers: {} } as never);
+  const makeRenderer = () => new ElementTemplateIconRenderer(makeEventBus() as never, { handlers: {} } as never);
 
   describe('getIcon', () => {
     it('reads camunda:modelerTemplateIcon', () => {
@@ -111,7 +111,10 @@ describe('ElementTemplateIconRenderer', () => {
 
     it('draws the underlying bpmn-js shape and overlays the icon for an Activity', () => {
       const taskHandler = jest.fn().mockReturnValue({});
-      const renderer = factory(makeEventBus() as never, { handlers: { 'bpmn:Task': taskHandler } } as never);
+      const renderer = new ElementTemplateIconRenderer(
+        makeEventBus() as never,
+        { handlers: { 'bpmn:Task': taskHandler } } as never
+      );
       const element = makeElement(['bpmn:Task', 'bpmn:Activity'], {
         'camunda:modelerTemplateIcon': 'camunda-icon.svg',
       });
@@ -131,7 +134,7 @@ describe('ElementTemplateIconRenderer', () => {
 
     it('centers the icon on a non-Activity element', () => {
       const startEventHandler = jest.fn().mockReturnValue({});
-      const renderer = factory(
+      const renderer = new ElementTemplateIconRenderer(
         makeEventBus() as never,
         {
           handlers: { 'bpmn:StartEvent': startEventHandler },
