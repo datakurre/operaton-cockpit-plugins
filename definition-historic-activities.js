@@ -2925,894 +2925,57 @@ function wn(n, e = {}) {
 }
 reactExports.createContext(void 0);
 
-const token = '%[a-f0-9]{2}';
-const singleMatcher = new RegExp('(' + token + ')|([^%]+?)', 'gi');
-const multiMatcher = new RegExp('(' + token + ')+', 'gi');
-
-function decodeComponents(components, split) {
-	try {
-		// Try to decode the entire string first
-		return [decodeURIComponent(components.join(''))];
-	} catch {
-		// Do nothing
-	}
-
-	if (components.length === 1) {
-		return components;
-	}
-
-	split = split || 1;
-
-	// Split the array in 2 parts
-	const left = components.slice(0, split);
-	const right = components.slice(split);
-
-	return Array.prototype.concat.call([], decodeComponents(left), decodeComponents(right));
-}
-
-function decode$1(input) {
-	try {
-		return decodeURIComponent(input);
-	} catch {
-		let tokens = input.match(singleMatcher) || [];
-
-		for (let i = 1; i < tokens.length; i++) {
-			input = decodeComponents(tokens, i).join('');
-
-			tokens = input.match(singleMatcher) || [];
-		}
-
-		return input;
-	}
-}
-
-function customDecodeURIComponent(input) {
-	// Keep track of all the replacements and prefill the map with the `BOM`
-	const replaceMap = {
-		'%FE%FF': '\uFFFD\uFFFD',
-		'%FF%FE': '\uFFFD\uFFFD',
-	};
-
-	let match = multiMatcher.exec(input);
-	while (match) {
-		try {
-			// Decode as big chunks as possible
-			replaceMap[match[0]] = decodeURIComponent(match[0]);
-		} catch {
-			const result = decode$1(match[0]);
-
-			if (result !== match[0]) {
-				replaceMap[match[0]] = result;
-			}
-		}
-
-		match = multiMatcher.exec(input);
-	}
-
-	// Add `%C2` at the end of the map to make sure it does not replace the combinator before everything else
-	replaceMap['%C2'] = '\uFFFD';
-
-	const entries = Object.keys(replaceMap);
-
-	for (const key of entries) {
-		// Replace all decoded components
-		input = input.replace(new RegExp(key, 'g'), replaceMap[key]);
-	}
-
-	return input;
-}
-
-function decodeUriComponent(encodedURI) {
-	if (typeof encodedURI !== 'string') {
-		throw new TypeError('Expected `encodedURI` to be of type `string`, got `' + typeof encodedURI + '`');
-	}
-
-	try {
-		// Try the built in decoder first
-		return decodeURIComponent(encodedURI);
-	} catch {
-		// Fallback to a more advanced decoder
-		return customDecodeURIComponent(encodedURI);
-	}
-}
-
-function includeKeys(object, predicate) {
-	const result = {};
-
-	if (Array.isArray(predicate)) {
-		for (const key of predicate) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor?.enumerable) {
-				Object.defineProperty(result, key, descriptor);
-			}
-		}
-	} else {
-		// `Reflect.ownKeys()` is required to retrieve symbol properties
-		for (const key of Reflect.ownKeys(object)) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor.enumerable) {
-				const value = object[key];
-				if (predicate(key, value, object)) {
-					Object.defineProperty(result, key, descriptor);
-				}
-			}
-		}
-	}
-
-	return result;
-}
-
-function splitOnFirst(string, separator) {
-	if (!(typeof string === 'string' && typeof separator === 'string')) {
-		throw new TypeError('Expected the arguments to be of type `string`');
-	}
-
-	if (string === '' || separator === '') {
-		return [];
-	}
-
-	const separatorIndex = string.indexOf(separator);
-
-	if (separatorIndex === -1) {
-		return [];
-	}
-
-	return [
-		string.slice(0, separatorIndex),
-		string.slice(separatorIndex + separator.length)
-	];
-}
-
-const isNullOrUndefined = value => value === null || value === undefined;
-
-// eslint-disable-next-line unicorn/prefer-code-point
-const strictUriEncode = string => encodeURIComponent(string).replaceAll(/[!'()*]/g, x => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
-
-const encodeFragmentIdentifier = Symbol('encodeFragmentIdentifier');
-
-function encoderForArrayFormat(options) {
-	switch (options.arrayFormat) {
-		case 'index': {
-			return key => (result, value) => {
-				const index = result.length;
-
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result, [encode(key, options), '[', index, ']'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[', encode(index, options), ']=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'bracket': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), '[]'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[]=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), ':list='].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), ':list=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'comma':
-		case 'separator':
-		case 'bracket-separator': {
-			const keyValueSeparator = options.arrayFormat === 'bracket-separator'
-				? '[]='
-				: '=';
-
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				// Translate null to an empty string so that it doesn't serialize as 'null'
-				value = value === null ? '' : value;
-
-				if (result.length === 0) {
-					return [[encode(key, options), keyValueSeparator, encode(value, options)].join('')];
-				}
-
-				return [[result, encode(value, options)].join(options.arrayFormatSeparator)];
-			};
-		}
-
-		default: {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						encode(key, options),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '=', encode(value, options)].join(''),
-				];
-			};
-		}
-	}
-}
-
-function parserForArrayFormat(options) {
-	let result;
-
-	switch (options.arrayFormat) {
-		case 'index': {
-			return (key, value, accumulator) => {
-				result = /\[(\d*)]$/.exec(key);
-
-				key = key.replace(/\[\d*]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = {};
-				}
-
-				accumulator[key][result[1]] = value;
-			};
-		}
-
-		case 'bracket': {
-			return (key, value, accumulator) => {
-				result = /(\[])$/.exec(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return (key, value, accumulator) => {
-				result = /(:list)$/.exec(key);
-				key = key.replace(/:list$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'comma':
-		case 'separator': {
-			return (key, value, accumulator) => {
-				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
-				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
-				accumulator[key] = newValue;
-			};
-		}
-
-		case 'bracket-separator': {
-			return (key, value, accumulator) => {
-				const isArray = /(\[])$/.test(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!isArray) {
-					accumulator[key] = value ? decode(value, options) : value;
-					return;
-				}
-
-				const arrayValue = value === null
-					? []
-					: decode(value, options).split(options.arrayFormatSeparator);
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = arrayValue;
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], ...arrayValue];
-			};
-		}
-
-		default: {
-			return (key, value, accumulator) => {
-				if (accumulator[key] === undefined) {
-					accumulator[key] = value;
-					return;
-				}
-
-				accumulator[key] = [...[accumulator[key]].flat(), value];
-			};
-		}
-	}
-}
-
-function validateArrayFormatSeparator(value) {
-	if (typeof value !== 'string' || value.length !== 1) {
-		throw new TypeError('arrayFormatSeparator must be single character string');
-	}
-}
-
-function encode(value, options) {
-	if (options.encode) {
-		return options.strict ? strictUriEncode(value) : encodeURIComponent(value);
-	}
-
-	return value;
-}
-
-function decode(value, options) {
-	if (options.decode) {
-		return decodeUriComponent(value);
-	}
-
-	return value;
-}
-
-function keysSorter(input) {
-	if (Array.isArray(input)) {
-		return input.sort();
-	}
-
-	if (typeof input === 'object') {
-		return keysSorter(Object.keys(input))
-			.sort((a, b) => Number(a) - Number(b))
-			.map(key => input[key]);
-	}
-
-	return input;
-}
-
-function removeHash(input) {
-	const hashStart = input.indexOf('#');
-	if (hashStart !== -1) {
-		input = input.slice(0, hashStart);
-	}
-
-	return input;
-}
-
-function getHash(url) {
-	let hash = '';
-	const hashStart = url.indexOf('#');
-	if (hashStart !== -1) {
-		hash = url.slice(hashStart);
-	}
-
-	return hash;
-}
-
-function parseValue(value, options, type) {
-	if (type === 'string' && typeof value === 'string') {
-		return value;
-	}
-
-	if (typeof type === 'function' && typeof value === 'string') {
-		return type(value);
-	}
-
-	if (type === 'boolean' && value === null) {
-		return true;
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
-		return value.toLowerCase() === '1';
-	}
-
-	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
-		return [value];
-	}
-
-	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return [Number(value)];
-	}
-
-	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	return value;
-}
-
-function extract(input) {
-	input = removeHash(input);
-	const queryStart = input.indexOf('?');
-	if (queryStart === -1) {
-		return '';
-	}
-
-	return input.slice(queryStart + 1);
-}
-
-function parse$2(query, options) {
-	options = {
-		decode: true,
-		sort: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		parseNumbers: false,
-		parseBooleans: false,
-		types: Object.create(null),
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const formatter = parserForArrayFormat(options);
-
-	// Create an object with no prototype
-	const returnValue = Object.create(null);
-
-	if (typeof query !== 'string') {
-		return returnValue;
-	}
-
-	query = query.trim().replace(/^[?#&]/, '');
-
-	if (!query) {
-		return returnValue;
-	}
-
-	for (const parameter of query.split('&')) {
-		if (parameter === '') {
-			continue;
-		}
-
-		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
-
-		let [key, value] = splitOnFirst(parameter_, '=');
-
-		if (key === undefined) {
-			key = parameter_;
-		}
-
-		// Missing `=` should be `null`:
-		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
-		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
-		formatter(decode(key, options), value, returnValue);
-	}
-
-	for (const [key, value] of Object.entries(returnValue)) {
-		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
-			for (const [key2, value2] of Object.entries(value)) {
-				const typeOption = options.types[key];
-				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
-				value[key2] = parseValue(value2, options, type);
-			}
-		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
-			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
-		} else {
-			returnValue[key] = parseValue(value, options, options.types[key]);
-		}
-	}
-
-	if (options.sort === false) {
-		return returnValue;
-	}
-
-	// TODO: Remove the use of `reduce`.
-	// eslint-disable-next-line unicorn/no-array-reduce
-	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
-		const value = returnValue[key];
-		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
-		return result;
-	}, Object.create(null));
-}
-
-function stringify(object, options) {
-	if (!object) {
-		return '';
-	}
-
-	options = {
-		encode: true,
-		strict: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const shouldFilter = key => (
-		(options.skipNull && isNullOrUndefined(object[key]))
-		|| (options.skipEmptyString && object[key] === '')
-	);
-
-	const formatter = encoderForArrayFormat(options);
-
-	const objectCopy = {};
-
-	for (const [key, value] of Object.entries(object)) {
-		if (!shouldFilter(key)) {
-			objectCopy[key] = value;
-		}
-	}
-
-	const keys = Object.keys(objectCopy);
-
-	if (options.sort !== false) {
-		keys.sort(options.sort);
-	}
-
-	return keys.map(key => {
-		let value = object[key];
-
-		// Apply replacer function if provided
-		if (options.replacer) {
-			value = options.replacer(key, value);
-
-			// If replacer returns undefined, skip this key
-			if (value === undefined) {
-				return '';
-			}
-		}
-
-		if (value === undefined) {
-			return '';
-		}
-
-		if (value === null) {
-			return encode(key, options);
-		}
-
-		if (Array.isArray(value)) {
-			if (value.length === 0 && options.arrayFormat === 'bracket-separator') {
-				return encode(key, options) + '[]';
-			}
-
-			// Apply replacer to array elements if provided
-			// Note: We don't re-apply replacer to the array itself, only to elements
-			let processedArray = value;
-			if (options.replacer) {
-				processedArray = value.map((item, index) =>
-					options.replacer(`${key}[${index}]`, item),
-				).filter(item => item !== undefined);
-			}
-
-			return processedArray
-				.reduce(formatter(key), [])
-				.join('&');
-		}
-
-		return encode(key, options) + '=' + encode(value, options);
-	}).filter(x => x.length > 0).join('&');
-}
-
-function parseUrl(url, options) {
-	options = {
-		decode: true,
-		...options,
-	};
-
-	let [url_, hash] = splitOnFirst(url, '#');
-
-	if (url_ === undefined) {
-		url_ = url;
-	}
-
-	return {
-		url: url_?.split('?')?.[0] ?? '',
-		query: parse$2(extract(url), options),
-		...(options && options.parseFragmentIdentifier && hash ? {fragmentIdentifier: decode(hash, options)} : {}),
-	};
-}
-
-function stringifyUrl(object, options) {
-	options = {
-		encode: true,
-		strict: true,
-		[encodeFragmentIdentifier]: true,
-		...options,
-	};
-
-	const url = removeHash(object.url).split('?')[0] || '';
-	const queryFromUrl = extract(object.url);
-
-	const query = {
-		...parse$2(queryFromUrl, {sort: false, ...options}),
-		...object.query,
-	};
-
-	let queryString = stringify(query, options);
-	queryString &&= `?${queryString}`;
-
-	let hash = getHash(object.url);
-	if (typeof object.fragmentIdentifier === 'string') {
-		const urlObjectForFragmentEncode = new URL(url);
-		urlObjectForFragmentEncode.hash = object.fragmentIdentifier;
-		hash = options[encodeFragmentIdentifier] ? urlObjectForFragmentEncode.hash : `#${object.fragmentIdentifier}`;
-	}
-
-	return `${url}${queryString}${hash}`;
-}
-
-function pick(input, filter, options) {
-	options = {
-		parseFragmentIdentifier: true,
-		[encodeFragmentIdentifier]: false,
-		...options,
-	};
-
-	const {url, query, fragmentIdentifier} = parseUrl(input, options);
-
-	return stringifyUrl({
-		url,
-		query: includeKeys(query, filter),
-		fragmentIdentifier,
-	}, options);
-}
-
-function exclude(input, filter, options) {
-	const exclusionFilter = Array.isArray(filter) ? key => !filter.includes(key) : (key, value) => !filter(key, value);
-
-	return pick(input, exclusionFilter, options);
-}
-
-var queryString = /*#__PURE__*/Object.freeze({
-    __proto__: null,
-    exclude: exclude,
-    extract: extract,
-    parse: parse$2,
-    parseUrl: parseUrl,
-    pick: pick,
-    stringify: stringify,
-    stringifyUrl: stringifyUrl
-});
-
 /**
- * Storage abstraction for testable localStorage access
- *
- * @module utils/storage
+ * UI and timing constants used across the application.
+ * Centralizes magic numbers for easier maintenance and configuration.
  */
-/**
- * Default localStorage implementation
- */
-var LocalStorageAdapter = /** @class */ (function () {
-    function LocalStorageAdapter() {
-    }
-    /** Get a value from localStorage */
-    LocalStorageAdapter.prototype.get = function (key) {
-        try {
-            return localStorage.getItem(key);
-        }
-        catch (_a) {
-            return null;
-        }
-    };
-    /** Set a value in localStorage */
-    LocalStorageAdapter.prototype.set = function (key, value) {
-        try {
-            localStorage.setItem(key, value);
-        }
-        catch (_a) {
-            // Storage may be unavailable or full
-            console.warn("Failed to save to localStorage: ".concat(key));
-        }
-    };
-    /** Remove a value from localStorage */
-    LocalStorageAdapter.prototype.remove = function (key) {
-        try {
-            localStorage.removeItem(key);
-        }
-        catch (_a) {
-            // Storage may be unavailable
-        }
-    };
-    return LocalStorageAdapter;
-}());
-/** Default storage instance using localStorage */
-var currentStorage = new LocalStorageAdapter();
-/**
- * Get the current storage instance
- * @returns The active storage implementation
- */
-function getStorage() {
-    return currentStorage;
-}
-
-/** Time constants for duration calculations */
-var TIME_CONSTANTS = {
-    MS_PER_SECOND: 1000,
-    SECONDS_PER_MINUTE: 60,
-    MINUTES_PER_HOUR: 60,
-    HOURS_PER_DAY: 24,
-    PADDING_THRESHOLD: 10,
-    MS_DIVISOR: 100,
-};
-/**
- * Convert a duration in milliseconds to a human-readable time string
- * @param duration - Duration in milliseconds
- * @returns Formatted time string (HH:MM:SS.m)
- */
-var asctime = function (duration) {
-    var milliseconds = parseInt(String((duration % TIME_CONSTANTS.MS_PER_SECOND) / TIME_CONSTANTS.MS_DIVISOR), TIME_CONSTANTS.PADDING_THRESHOLD);
-    var seconds = Math.floor((duration / TIME_CONSTANTS.MS_PER_SECOND) % TIME_CONSTANTS.SECONDS_PER_MINUTE);
-    var minutes = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE)) % TIME_CONSTANTS.MINUTES_PER_HOUR);
-    var hours = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE * TIME_CONSTANTS.MINUTES_PER_HOUR)) %
-        TIME_CONSTANTS.HOURS_PER_DAY);
-    var hoursStr = hours < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(hours)) : String(hours);
-    var minutesStr = minutes < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(minutes)) : String(minutes);
-    var secondsStr = seconds < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(seconds)) : String(seconds);
-    return "".concat(hoursStr, ":").concat(minutesStr, ":").concat(secondsStr, ".").concat(String(milliseconds));
-};
-/**
- * Filter an iterable based on a condition
- * @param iterable - Array to filter
- * @param condition - Predicate function
- * @returns Filtered array
- */
-var filter = function (iterable, condition) {
-    var result = [];
-    for (var _i = 0, iterable_1 = iterable; _i < iterable_1.length; _i++) {
-        var item = iterable_1[_i];
-        if (condition(item)) {
-            result.push(item);
-        }
-    }
-    return result;
-};
-var SETTINGS_KEY = 'minimal-history-plugin';
-/** Default maximum results for API queries */
+// =============================================================================
+// UI Constants
+// =============================================================================
+/** Modal overlay z-index to ensure modals appear above other content */
+/** Default result cap for bounded history views */
 var DEFAULT_MAX_RESULTS$1 = 1000;
-/** Default settings when none are stored */
-var DEFAULT_SETTINGS = {
-    leftPaneSize: null,
-    topPaneSize: null,
-    maxResults: DEFAULT_MAX_RESULTS$1,
-};
+/** Number of history records requested in each REST API page */
+var HISTORY_API_PAGE_SIZE = 100;
+// =============================================================================
+// Heatmap Constants
+// =============================================================================
 /**
- * Parse stored settings JSON safely
- * @param jsonString - JSON string from localStorage
- * @returns Parsed settings or empty object
+ * Layer index of the heatmap. Negative puts it *below* diagram-js's base layer, so
+ * element borders, labels and flows stay crisp on top of the heat rather than being
+ * tinted by it. Shapes paint a near-opaque white fill, so the heat reads as a halo
+ * around them rather than a wash over them.
  */
-function parseStoredSettings(jsonString) {
-    if (jsonString === null) {
-        return {};
-    }
-    try {
-        return JSON.parse(jsonString);
-    }
-    catch (_a) {
-        return {};
-    }
-}
+var HEATMAP_LAYER_INDEX = -1;
+/** Opacity of the heatmap layer. It sits behind the diagram, so it can be strong */
+var HEATMAP_OPACITY = 0.85;
+/** Gaussian blur applied to the whole heatmap group, in diagram units */
+var HEATMAP_BLUR = 12;
+/** Blob radius as a multiple of half the element's longest side */
+var HEATMAP_RADIUS_SCALE = 2.1;
+/** Smallest blob radius, so events and gateways still register */
+var HEATMAP_MIN_RADIUS = 46;
+/** Exponent lifting mid-range heat; 1 is a straight ratio, lower spreads the middle */
+var HEATMAP_GAMMA = 0.7;
+/** How much of a blob's radius follows intensity rather than the element's size */
+var HEATMAP_BLOOM = 0.35;
+/** Samples taken from the colour ramp to build the filter's transfer tables */
+var HEATMAP_RAMP_SAMPLES = 12;
+/** Width of the density smear drawn along a sequence flow, in diagram units */
+var HEATMAP_PATH_WIDTH = 30;
+/** Density floor, so a cold-but-executed element still joins the field */
+var HEATMAP_MIN_DENSITY = 0.1;
 /**
- * Load plugin settings from localStorage and URL hash
- * @returns Merged plugin settings
+ * Amplifies the density field before it is coloured. Blurring spreads each
+ * contribution and so lowers its peak; without a gain the hottest element never
+ * reaches the top of the ramp and the map tops out orange.
  */
-var loadSettings = function () {
-    var _a, _b, _c;
-    var storage = getStorage();
-    var hashSplit = location.hash.split('?', 1)[0];
-    var parsed = queryString.parse(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
-    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
-    var autoRefreshParam = parsed['autoRefresh'];
-    var showHistoricBadgesParam = parsed['showHistoricBadges'];
-    var showSequenceFlowParam = parsed['showSequenceFlow'];
-    var showHeatmapParam = parsed['showHeatmap'];
-    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
-    var maxResultsParam = parsed['maxResults'];
-    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
-    return {
-        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
-        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
-        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
-        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
-        // Kept separate from showHeatmap: that one drives the definition diagram's
-        // statistics button, where it also implies the badges are on. Sharing it would
-        // mean switching heat on here silently switched badges on over there.
-        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
-        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
-        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
-        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
-    };
-};
-/**
- * Save plugin settings to storage
- * @param settings - The settings to save
- */
-var saveSettings = function (settings) {
-    var storage = getStorage();
-    storage.set(SETTINGS_KEY, JSON.stringify(settings));
-};
+var HEATMAP_DENSITY_GAIN = 1.25;
+/** Exponent on the opacity curve; above 1 it holds cold regions back */
+var HEATMAP_ALPHA_EXPONENT = 1.6;
+/** Slope of the opacity curve once it starts rising */
+var HEATMAP_ALPHA_SLOPE = 2.1;
 
-/**
- * Gets the configured max results setting as a string for API params.
- * @returns The max results value from settings as a string
- */
-function getMaxResultsParam() {
-    return String(loadSettings().maxResults);
-}
 /**
  * Custom error class for API errors with status code and response body.
  */
@@ -3895,10 +3058,6 @@ var get = function (api, path, params, options) { return __awaiter(void 0, void 
                     api.engineApi = "".concat(api.baseApi, "/engine/").concat(api.engine);
                 }
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
                 return [4 /*yield*/, fetchFn(url, __assign({ method: 'get', headers: headers(api) }, ((options === null || options === void 0 ? void 0 : options.signal) ? { signal: options.signal } : {})))];
@@ -3934,10 +3093,6 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
         switch (_a.label) {
             case 0:
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 body = payload !== null && payload !== void 0 ? payload : null;
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
@@ -3964,6 +3119,169 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
     });
 }); };
 /**
+ * Parses a pagination parameter and rejects values that cannot safely be sent as offsets or limits.
+ * @param value - Raw query parameter value
+ * @param fallback - Value to use when the parameter is omitted
+ * @param minimum - Smallest accepted integer
+ * @param path - Endpoint used for the error message
+ * @returns Parsed pagination parameter
+ */
+function parseHistoryPaginationParam(value, fallback, minimum, path) {
+    if (value === undefined) {
+        return fallback;
+    }
+    var parsed = Number(value);
+    if (value.trim() === '' || !Number.isSafeInteger(parsed) || parsed < minimum) {
+        throw new RangeError("Invalid history pagination parameters for ".concat(path));
+    }
+    return parsed;
+}
+/**
+ * Prepares query parameters and endpoint-specific ordering for paged history loading.
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @returns Pagination, query filters, and activity output ordering
+ */
+function prepareHistoryQuery(path, params) {
+    var query = __assign({}, params);
+    var maxResults = parseHistoryPaginationParam(query['maxResults'], Infinity, 1, path);
+    var firstResult = parseHistoryPaginationParam(query['firstResult'], 0, 0, path);
+    delete query['maxResults'];
+    delete query['firstResult'];
+    var hasRequestedSort = query['sortBy'] !== undefined || query['sortOrder'] !== undefined;
+    var isDefaultActivitySort = path === '/history/activity-instance' && !hasRequestedSort;
+    var shouldSortActivityStartTime = isDefaultActivitySort ||
+        (path === '/history/activity-instance' && query['sortBy'] === 'startTime' && query['sortOrder'] === 'desc');
+    if (isDefaultActivitySort) {
+        query['sortBy'] = Number.isFinite(maxResults) ? 'startTime' : 'activityInstanceId';
+        query['sortOrder'] = Number.isFinite(maxResults) ? 'desc' : 'asc';
+    }
+    else if (!hasRequestedSort && path === '/history/decision-instance') {
+        query['sortBy'] = 'evaluationTime';
+        query['sortOrder'] = 'desc';
+    }
+    else if (!hasRequestedSort && path === '/history/variable-instance') {
+        query['sortBy'] = 'instanceId';
+        query['sortOrder'] = 'asc';
+    }
+    return { query: query, maxResults: maxResults, firstResult: firstResult, shouldSortActivityStartTime: shouldSortActivityStartTime };
+}
+/**
+ * Reads a returned record's unique identifier when the API supplied one.
+ * @param record - A history API result
+ * @returns The record id, or undefined when it is absent or not a string
+ */
+function historyRecordId(record) {
+    if (typeof record !== 'object' || record === null || !('id' in record)) {
+        return undefined;
+    }
+    var id = record.id;
+    return typeof id === 'string' && id !== '' ? id : undefined;
+}
+/**
+ * Appends new records without exceeding the caller's total cap.
+ * @param records - Accumulated unique records
+ * @param page - Newly returned page
+ * @param seenIds - IDs already added
+ * @param maxResults - Maximum unique records to keep
+ */
+function appendUniqueHistoryRecords(records, page, seenIds, maxResults) {
+    for (var _i = 0, page_1 = page; _i < page_1.length; _i++) {
+        var record = page_1[_i];
+        var id = historyRecordId(record);
+        if (id !== undefined && seenIds.has(id)) {
+            continue;
+        }
+        if (records.length >= maxResults) {
+            return;
+        }
+        records.push(record);
+        if (id !== undefined) {
+            seenIds.add(id);
+        }
+    }
+}
+/**
+ * Fetches a history collection in bounded pages while preserving any caller limit.
+ * @param api - The API configuration object
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @param options - Optional request options, such as an abort signal
+ * @returns All matching records, or the explicitly requested bounded result window
+ */
+function getHistoryCollection(api_1, path_1) {
+    return __awaiter(this, arguments, void 0, function (api, path, params, options) {
+        var prepared, records, seenIds, firstResult, pageSize, page;
+        if (params === void 0) { params = {}; }
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    prepared = prepareHistoryQuery(path, params);
+                    records = [];
+                    seenIds = new Set();
+                    firstResult = prepared.firstResult;
+                    _a.label = 1;
+                case 1:
+                    if (!(records.length < prepared.maxResults)) return [3 /*break*/, 3];
+                    pageSize = Math.min(HISTORY_API_PAGE_SIZE, prepared.maxResults - records.length);
+                    return [4 /*yield*/, get(api, path, __assign(__assign({}, prepared.query), { firstResult: String(firstResult), maxResults: String(pageSize) }), options)];
+                case 2:
+                    page = (_a.sent());
+                    if (!Array.isArray(page)) {
+                        throw new Error("History collection ".concat(path, " returned a non-array response"));
+                    }
+                    appendUniqueHistoryRecords(records, page, seenIds, prepared.maxResults);
+                    if (page.length < pageSize) {
+                        return [3 /*break*/, 3];
+                    }
+                    firstResult += page.length;
+                    return [3 /*break*/, 1];
+                case 3:
+                    if (prepared.shouldSortActivityStartTime) {
+                        records.sort(function (left, right) {
+                            return compareActivityStartTime(left, right);
+                        });
+                    }
+                    return [2 /*return*/, records];
+            }
+        });
+    });
+}
+/**
+ * Sorts activity instances newest-started first, using their IDs to break timestamp ties.
+ * @param left - First activity instance
+ * @param right - Second activity instance
+ * @returns Sort order for Array.sort
+ */
+function compareActivityStartTime(left, right) {
+    var _a, _b;
+    var leftTime = left.startTime ? Date.parse(left.startTime) : Number.NaN;
+    var rightTime = right.startTime ? Date.parse(right.startTime) : Number.NaN;
+    var hasLeftTime = Number.isFinite(leftTime);
+    var hasRightTime = Number.isFinite(rightTime);
+    if (hasLeftTime && hasRightTime && leftTime !== rightTime) {
+        return rightTime - leftTime;
+    }
+    if (hasLeftTime !== hasRightTime) {
+        return hasLeftTime ? -1 : 1;
+    }
+    return ((_a = left.id) !== null && _a !== void 0 ? _a : '').localeCompare((_b = right.id) !== null && _b !== void 0 ? _b : '');
+}
+/**
+ * Fetches historic activity instances for a process instance.
+ * @param api - The API configuration object
+ * @param processInstanceId - The process instance ID
+ * @param params - Optional additional query parameters
+ * @returns Promise resolving to array of historic activity instances
+ */
+function getActivities(api, processInstanceId, params) {
+    return __awaiter(this, void 0, void 0, function () {
+        return __generator(this, function (_a) {
+            return [2 /*return*/, getHistoryCollection(api, '/history/activity-instance', __assign({ processInstanceId: processInstanceId }, params))];
+        });
+    });
+}
+/**
  * Splits an over-fetched result into the page to show and whether more was waiting.
  *
  * Both history views ask the engine for one record more than they mean to display: if
@@ -3983,6 +3301,53 @@ function capToLimit(records, limit) {
         activities: records.slice(0, limit),
         truncated: records.length > limit,
     };
+}
+/**
+ * Fetches historic variable instances for a process instance.
+ * @param api - The API configuration object
+ * @param processInstanceId - The process instance ID
+ * @param params - Optional additional query parameters
+ * @returns Promise resolving to array of historic variable instances
+ */
+function getVariables(api, processInstanceId, params) {
+    return __awaiter(this, void 0, void 0, function () {
+        var variables;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0: return [4 /*yield*/, getHistoryCollection(api, '/history/variable-instance', __assign({ processInstanceId: processInstanceId }, params))];
+                case 1:
+                    variables = _a.sent();
+                    if ((params === null || params === void 0 ? void 0 : params['sortBy']) !== undefined || (params === null || params === void 0 ? void 0 : params['sortOrder']) !== undefined) {
+                        return [2 /*return*/, variables];
+                    }
+                    return [2 /*return*/, __spreadArray$1([], variables, true).sort(function (a, b) {
+                            var _a, _b;
+                            var parsedATime = a.createTime ? Date.parse(a.createTime) : Number.NaN;
+                            var parsedBTime = b.createTime ? Date.parse(b.createTime) : Number.NaN;
+                            var aTime = Number.isFinite(parsedATime) ? parsedATime : Number.NEGATIVE_INFINITY;
+                            var bTime = Number.isFinite(parsedBTime) ? parsedBTime : Number.NEGATIVE_INFINITY;
+                            if (aTime !== bTime) {
+                                return bTime - aTime;
+                            }
+                            return ((_a = a.id) !== null && _a !== void 0 ? _a : '').localeCompare((_b = b.id) !== null && _b !== void 0 ? _b : '');
+                        })];
+            }
+        });
+    });
+}
+/**
+ * Fetches historic decision instances for a process instance.
+ * @param api - The API configuration object
+ * @param processInstanceId - The process instance ID
+ * @param params - Optional additional query parameters
+ * @returns Promise resolving to array of historic decision instances
+ */
+function getDecisions(api, processInstanceId, params) {
+    return __awaiter(this, void 0, void 0, function () {
+        return __generator(this, function (_a) {
+            return [2 /*return*/, getHistoryCollection(api, '/history/decision-instance', __assign({ processInstanceId: processInstanceId }, params))];
+        });
+    });
 }
 
 function r(e){var t,f,n="";if("string"==typeof e||"number"==typeof e)n+=e;else if("object"==typeof e)if(Array.isArray(e)){var o=e.length;for(t=0;t<o;t++)e[t]&&(f=r(e[t]))&&(n&&(n+=" "),n+=f);}else for(f in e)e[f]&&(n&&(n+=" "),n+=f);return n}function clsx(){for(var e,t,f=0,n="",o=arguments.length;f<o;f++)(e=arguments[f])&&(t=r(e))&&(n&&(n+=" "),n+=t);return n}
@@ -10460,7 +9825,7 @@ const unescapedLatinCharacterRegExp = /[a-zA-Z]/;
  * })
  * //=> Sun Feb 28 2010 00:00:00
  */
-function parse$1(dateStr, formatStr, referenceDate, options) {
+function parse$2(dateStr, formatStr, referenceDate, options) {
   const invalidDate = () => constructFrom(options?.in || referenceDate, NaN);
   const defaultOptions = getDefaultOptions();
   const locale = options?.locale ?? defaultOptions.locale ?? enUS;
@@ -13820,7 +13185,7 @@ function parseDate(value, dateFormat, locale, strictParsing, refDate) {
     var formats = Array.isArray(dateFormat) ? dateFormat : [dateFormat];
     for (var _i = 0, formats_1 = formats; _i < formats_1.length; _i++) {
         var format_1 = formats_1[_i];
-        var parsedDate = parse$1(value, format_1, refDate, {
+        var parsedDate = parse$2(value, format_1, refDate, {
             locale: localeObject});
         if (isValid(parsedDate) &&
             (!strictParsing || value === formatDate$1(parsedDate, format_1, locale))) {
@@ -19396,7 +18761,7 @@ var DatePicker = /** @class */ (function (_super) {
 var PRESELECT_CHANGE_VIA_INPUT = "input";
 var PRESELECT_CHANGE_VIA_NAVIGATE = "navigate";
 
-___$insertStylesToHeader("@charset \"UTF-8\";\n.react-datepicker__navigation-icon::before, .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  border-color: #ccc;\n  border-style: solid;\n  border-width: 3px 3px 0 0;\n  content: \"\";\n  display: block;\n  height: 9px;\n  position: absolute;\n  top: 6px;\n  width: 9px;\n}\n\n.react-datepicker__sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n.react-datepicker-wrapper {\n  display: inline-block;\n  padding: 0;\n  border: 0;\n}\n\n.react-datepicker {\n  font-family: \"Helvetica Neue\", helvetica, arial, sans-serif;\n  font-size: 0.8rem;\n  background-color: #fff;\n  color: #000;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  display: inline-block;\n  position: relative;\n  line-height: initial;\n}\n\n.react-datepicker--time-only .react-datepicker__time-container {\n  border-left: 0;\n}\n\n.react-datepicker--time-only .react-datepicker__time,\n.react-datepicker--time-only .react-datepicker__time-box {\n  border-bottom-left-radius: 0.375em;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker-popper {\n  z-index: 1;\n  line-height: 0;\n}\n\n.react-datepicker-popper .react-datepicker__triangle {\n  stroke: #aeaeae;\n}\n\n.react-datepicker-popper[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker-popper[data-placement^=top] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-middle[data-placement^=bottom] .react-datepicker__triangle, .react-datepicker-popper--header-bottom[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-bottom[data-placement^=top] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker__header {\n  text-align: center;\n  background-color: #f0f0f0;\n  border-bottom: 1px solid #aeaeae;\n  border-top-left-radius: 0.3rem;\n  padding: 8px 0;\n  position: relative;\n}\n\n.react-datepicker__header--time {\n  padding-bottom: 8px;\n  padding-left: 5px;\n  padding-right: 5px;\n}\n\n.react-datepicker__header--time:not(.react-datepicker__header--time--only) {\n  border-top-left-radius: 0;\n}\n\n.react-datepicker__header:not(.react-datepicker__header--has-time-select, .react-datepicker__header--middle, .react-datepicker__header--bottom) {\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__header--middle {\n  border-top: 1px solid #aeaeae;\n  border-radius: 0;\n  margin-top: 4px;\n}\n\n.react-datepicker__header--bottom {\n  border-bottom: none;\n  border-top: 1px solid #aeaeae;\n  border-radius: 0 0 0.3rem 0.3rem;\n}\n\n.react-datepicker__header-wrapper {\n  position: relative;\n}\n\n.react-datepicker__header-wrapper .react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 2px;\n}\n\n.react-datepicker__year-dropdown-container--select,\n.react-datepicker__month-dropdown-container--select,\n.react-datepicker__month-year-dropdown-container--select,\n.react-datepicker__year-dropdown-container--scroll,\n.react-datepicker__month-dropdown-container--scroll,\n.react-datepicker__month-year-dropdown-container--scroll {\n  display: inline-block;\n  margin: 0 15px;\n}\n\n.react-datepicker__month-select,\n.react-datepicker__year-select,\n.react-datepicker__month-year-select {\n  background-color: transparent;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  color: inherit;\n  cursor: pointer;\n  font-family: inherit;\n  font-size: inherit;\n  margin-top: 5px;\n  padding: 2px 5px;\n}\n\n.react-datepicker__month-select:focus-visible,\n.react-datepicker__year-select:focus-visible,\n.react-datepicker__month-year-select:focus-visible {\n  outline: auto 1px;\n}\n\n.react-datepicker__current-month,\n.react-datepicker-time__header,\n.react-datepicker-year-header {\n  margin-top: 0;\n  color: #000;\n  font-weight: bold;\n  font-size: 0.944rem;\n}\n\nh2.react-datepicker__current-month {\n  padding: 0;\n  margin: 0;\n}\n\n.react-datepicker-time__header {\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation {\n  align-items: center;\n  background: none;\n  display: flex;\n  justify-content: center;\n  text-align: center;\n  cursor: pointer;\n  position: absolute;\n  top: 2px;\n  padding: 0;\n  border: none;\n  z-index: 1;\n  height: 32px;\n  width: 32px;\n  text-indent: -999em;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation--previous {\n  left: 2px;\n}\n\n.react-datepicker__navigation--next {\n  right: 2px;\n}\n\n.react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 85px;\n}\n\n.react-datepicker__navigation--years {\n  position: relative;\n  top: 0;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__navigation--years-previous {\n  top: 4px;\n}\n\n.react-datepicker__navigation--years-upcoming {\n  top: -4px;\n}\n\n.react-datepicker__navigation:hover *::before {\n  border-color: rgb(165.75, 165.75, 165.75);\n}\n\n.react-datepicker__navigation-icon {\n  position: relative;\n  top: -1px;\n  font-size: 20px;\n  width: 0;\n}\n\n.react-datepicker__navigation-icon--next {\n  left: -2px;\n}\n\n.react-datepicker__navigation-icon--next::before {\n  transform: rotate(45deg);\n  left: -7px;\n}\n\n.react-datepicker__navigation-icon--previous {\n  right: -2px;\n}\n\n.react-datepicker__navigation-icon--previous::before {\n  transform: rotate(225deg);\n  right: -7px;\n}\n\n.react-datepicker__month-container {\n  float: left;\n}\n\n.react-datepicker__year {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__year-wrapper {\n  display: flex;\n  flex-wrap: wrap;\n  max-width: 180px;\n}\n\n.react-datepicker__year .react-datepicker__year-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__month {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__month .react-datepicker__month-text,\n.react-datepicker__month .react-datepicker__quarter-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__input-time-container {\n  clear: both;\n  width: 100%;\n  float: left;\n  margin: 5px 0 10px 15px;\n  text-align: left;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__caption {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input {\n  display: inline-block;\n  margin-left: 10px;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input {\n  width: auto;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-inner-spin-button,\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-outer-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time] {\n  -moz-appearance: textfield;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__delimiter {\n  margin-left: 5px;\n  display: inline-block;\n}\n\n.react-datepicker__time-container {\n  float: right;\n  border-left: 1px solid #aeaeae;\n  width: 85px;\n}\n\n.react-datepicker__time-container--with-today-button {\n  display: inline;\n  border: 1px solid #aeaeae;\n  border-radius: 0.375em;\n  position: absolute;\n  right: -87px;\n  top: 0;\n}\n\n.react-datepicker__time-container .react-datepicker__time {\n  position: relative;\n  background: white;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {\n  width: 85px;\n  overflow-x: hidden;\n  margin: 0 auto;\n  text-align: center;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list {\n  list-style: none;\n  margin: 0;\n  height: calc(195px + 1.0625em);\n  overflow-y: scroll;\n  padding-right: 0;\n  padding-left: 0;\n  width: 100%;\n  box-sizing: content-box;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {\n  height: 30px;\n  padding: 5px 10px;\n  white-space: nowrap;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {\n  cursor: pointer;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {\n  background-color: #216ba5;\n  color: white;\n  font-weight: bold;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {\n  background-color: #216ba5;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {\n  color: #ccc;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled:hover {\n  cursor: default;\n  background-color: transparent;\n}\n\n.react-datepicker__week-number {\n  color: #ccc;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable {\n  cursor: pointer;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable:not(.react-datepicker__week-number--selected):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__week-number--selected {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__week-number--selected:hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n}\n\n.react-datepicker__day-names {\n  text-align: center;\n  white-space: nowrap;\n  margin-bottom: -8px;\n}\n\n.react-datepicker__week {\n  white-space: nowrap;\n}\n\n.react-datepicker__day-name,\n.react-datepicker__day,\n.react-datepicker__time-name {\n  color: #000;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__day-name--disabled,\n.react-datepicker__day--disabled,\n.react-datepicker__time-name--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day,\n.react-datepicker__month-text,\n.react-datepicker__quarter-text,\n.react-datepicker__year-text {\n  cursor: pointer;\n}\n\n.react-datepicker__day:not([aria-disabled=true]):hover,\n.react-datepicker__month-text:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text:not([aria-disabled=true]):hover,\n.react-datepicker__year-text:not([aria-disabled=true]):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__day--today,\n.react-datepicker__month-text--today,\n.react-datepicker__quarter-text--today,\n.react-datepicker__year-text--today {\n  font-weight: bold;\n}\n\n.react-datepicker__day--highlighted,\n.react-datepicker__month-text--highlighted,\n.react-datepicker__quarter-text--highlighted,\n.react-datepicker__year-text--highlighted {\n  border-radius: 0.3rem;\n  background-color: #3dcc4a;\n  color: #fff;\n}\n\n.react-datepicker__day--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--highlighted:not([aria-disabled=true]):hover {\n  background-color: rgb(49.8551020408, 189.6448979592, 62.5632653061);\n}\n\n.react-datepicker__day--highlighted-custom-1,\n.react-datepicker__month-text--highlighted-custom-1,\n.react-datepicker__quarter-text--highlighted-custom-1,\n.react-datepicker__year-text--highlighted-custom-1 {\n  color: magenta;\n}\n\n.react-datepicker__day--highlighted-custom-2,\n.react-datepicker__month-text--highlighted-custom-2,\n.react-datepicker__quarter-text--highlighted-custom-2,\n.react-datepicker__year-text--highlighted-custom-2 {\n  color: green;\n}\n\n.react-datepicker__day--holidays,\n.react-datepicker__month-text--holidays,\n.react-datepicker__quarter-text--holidays,\n.react-datepicker__year-text--holidays {\n  position: relative;\n  border-radius: 0.3rem;\n  background-color: #ff6803;\n  color: #fff;\n}\n\n.react-datepicker__day--holidays .overlay,\n.react-datepicker__month-text--holidays .overlay,\n.react-datepicker__quarter-text--holidays .overlay,\n.react-datepicker__year-text--holidays .overlay {\n  position: absolute;\n  bottom: 100%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__day--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--holidays:not([aria-disabled=true]):hover {\n  background-color: rgb(207, 82.9642857143, 0);\n}\n\n.react-datepicker__day--holidays:hover .overlay,\n.react-datepicker__month-text--holidays:hover .overlay,\n.react-datepicker__quarter-text--holidays:hover .overlay,\n.react-datepicker__year-text--holidays:hover .overlay {\n  visibility: visible;\n  opacity: 1;\n}\n\n.react-datepicker__day--selected, .react-datepicker__day--in-selecting-range, .react-datepicker__day--in-range,\n.react-datepicker__month-text--selected,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--selected,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--selected,\n.react-datepicker__year-text--in-selecting-range,\n.react-datepicker__year-text--in-range {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__day--selected:not([aria-disabled=true]):hover, .react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover, .react-datepicker__day--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n}\n\n.react-datepicker__day--keyboard-selected,\n.react-datepicker__month-text--keyboard-selected,\n.react-datepicker__quarter-text--keyboard-selected,\n.react-datepicker__year-text--keyboard-selected {\n  border-radius: 0.3rem;\n  background-color: rgb(186.25, 217.0833333333, 241.25);\n  color: rgb(0, 0, 0);\n}\n\n.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n  color: #fff;\n}\n\n.react-datepicker__day--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__month-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__quarter-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__year-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range) {\n  background-color: rgba(33, 107, 165, 0.5);\n}\n\n.react-datepicker__month--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range) {\n  background-color: #f0f0f0;\n  color: #000;\n}\n\n.react-datepicker__day--disabled,\n.react-datepicker__month-text--disabled,\n.react-datepicker__quarter-text--disabled,\n.react-datepicker__year-text--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day--disabled .overlay,\n.react-datepicker__month-text--disabled .overlay,\n.react-datepicker__quarter-text--disabled .overlay,\n.react-datepicker__year-text--disabled .overlay {\n  position: absolute;\n  bottom: 70%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__input-container {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n}\n\n.react-datepicker__input-container .react-datepicker__calendar-icon {\n  position: absolute;\n  padding: 0.625em;\n  box-sizing: content-box;\n}\n\n.react-datepicker__view-calendar-icon input {\n  padding: 6px 10px 5px 25px;\n}\n\n.react-datepicker__year-read-view,\n.react-datepicker__month-read-view,\n.react-datepicker__month-year-read-view {\n  border: 1px solid transparent;\n  border-radius: 0.3rem;\n  position: relative;\n}\n\n.react-datepicker__year-read-view:hover,\n.react-datepicker__month-read-view:hover,\n.react-datepicker__month-year-read-view:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__year-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__month-read-view--down-arrow {\n  border-top-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  transform: rotate(135deg);\n  right: -16px;\n  top: 0;\n}\n\n.react-datepicker__year-dropdown,\n.react-datepicker__month-dropdown,\n.react-datepicker__month-year-dropdown {\n  background-color: #f0f0f0;\n  position: absolute;\n  width: 50%;\n  left: 25%;\n  top: 30px;\n  z-index: 1;\n  text-align: center;\n  border-radius: 0.3rem;\n  border: 1px solid #aeaeae;\n}\n\n.react-datepicker__year-dropdown:hover,\n.react-datepicker__month-dropdown:hover,\n.react-datepicker__month-year-dropdown:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-dropdown--scrollable,\n.react-datepicker__month-dropdown--scrollable,\n.react-datepicker__month-year-dropdown--scrollable {\n  height: 150px;\n  overflow-y: scroll;\n}\n\n.react-datepicker__year-option,\n.react-datepicker__month-option,\n.react-datepicker__month-year-option {\n  line-height: 20px;\n  width: 100%;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__year-option:first-of-type,\n.react-datepicker__month-option:first-of-type,\n.react-datepicker__month-year-option:first-of-type {\n  border-top-left-radius: 0.3rem;\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:last-of-type,\n.react-datepicker__month-option:last-of-type,\n.react-datepicker__month-year-option:last-of-type {\n  -webkit-user-select: none;\n  -moz-user-select: none;\n  -ms-user-select: none;\n  user-select: none;\n  border-bottom-left-radius: 0.3rem;\n  border-bottom-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:hover,\n.react-datepicker__month-option:hover,\n.react-datepicker__month-year-option:hover {\n  background-color: #ccc;\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-upcoming {\n  border-bottom-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-previous {\n  border-top-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-option--selected,\n.react-datepicker__month-option--selected,\n.react-datepicker__month-year-option--selected {\n  position: absolute;\n  left: 15px;\n}\n\n.react-datepicker__close-icon {\n  cursor: pointer;\n  background-color: transparent;\n  border: 0;\n  outline: 0;\n  padding: 0 6px 0 0;\n  position: absolute;\n  top: 0;\n  right: 0;\n  height: 100%;\n  display: table-cell;\n  vertical-align: middle;\n}\n\n.react-datepicker__close-icon::after {\n  cursor: pointer;\n  background-color: #216ba5;\n  color: #fff;\n  border-radius: 50%;\n  height: 16px;\n  width: 16px;\n  padding: 2px;\n  font-size: 12px;\n  line-height: 1;\n  text-align: center;\n  display: table-cell;\n  vertical-align: middle;\n  content: \"×\";\n}\n\n.react-datepicker__close-icon--disabled {\n  cursor: default;\n}\n\n.react-datepicker__close-icon--disabled::after {\n  cursor: default;\n  background-color: #ccc;\n}\n\n.react-datepicker__today-button {\n  background: #f0f0f0;\n  border-top: 1px solid #aeaeae;\n  cursor: pointer;\n  text-align: center;\n  font-weight: bold;\n  padding: 5px 0;\n  clear: left;\n}\n\n.react-datepicker__portal {\n  position: fixed;\n  width: 100vw;\n  height: 100vh;\n  background-color: rgba(0, 0, 0, 0.8);\n  left: 0;\n  top: 0;\n  justify-content: center;\n  align-items: center;\n  display: flex;\n  z-index: 2147483647;\n}\n\n.react-datepicker__children-container {\n  width: 17.25em;\n  margin: 0.5em;\n  padding-right: 0.25em;\n  padding-left: 0.25em;\n  height: auto;\n}\n\n.react-datepicker__aria-live {\n  position: absolute;\n  clip-path: circle(0);\n  border: 0;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  padding: 0;\n  width: 1px;\n  white-space: nowrap;\n}\n\n.react-datepicker__calendar-icon {\n  width: 1em;\n  height: 1em;\n  vertical-align: -0.125em;\n}\n\n.react-datepicker-popper-offset {\n  margin-top: -0.7em;\n}");
+___$insertStylesToHeader("@charset \"UTF-8\";\n.react-datepicker__navigation-icon::before, .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  border-color: #ccc;\n  border-style: solid;\n  border-width: 3px 3px 0 0;\n  content: \"\";\n  display: block;\n  height: 9px;\n  position: absolute;\n  top: 6px;\n  width: 9px;\n}\n\n.react-datepicker__sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n.react-datepicker-wrapper {\n  display: inline-block;\n  padding: 0;\n  border: 0;\n}\n\n.react-datepicker {\n  font-family: \"Helvetica Neue\", helvetica, arial, sans-serif;\n  font-size: 0.8rem;\n  background-color: #fff;\n  color: #000;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  display: inline-block;\n  position: relative;\n  line-height: initial;\n}\n\n.react-datepicker--time-only .react-datepicker__time-container {\n  border-left: 0;\n}\n\n.react-datepicker--time-only .react-datepicker__time,\n.react-datepicker--time-only .react-datepicker__time-box {\n  border-bottom-left-radius: 0.375em;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker-popper {\n  z-index: 1;\n  line-height: 0;\n}\n\n.react-datepicker-popper .react-datepicker__triangle {\n  stroke: #aeaeae;\n}\n\n.react-datepicker-popper[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker-popper[data-placement^=top] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-middle[data-placement^=bottom] .react-datepicker__triangle, .react-datepicker-popper--header-bottom[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-bottom[data-placement^=top] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker__header {\n  text-align: center;\n  background-color: #f0f0f0;\n  border-bottom: 1px solid #aeaeae;\n  border-top-left-radius: 0.3rem;\n  padding: 8px 0;\n  position: relative;\n}\n\n.react-datepicker__header--time {\n  padding-bottom: 8px;\n  padding-left: 5px;\n  padding-right: 5px;\n}\n\n.react-datepicker__header--time:not(.react-datepicker__header--time--only) {\n  border-top-left-radius: 0;\n}\n\n.react-datepicker__header:not(.react-datepicker__header--has-time-select, .react-datepicker__header--middle, .react-datepicker__header--bottom) {\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__header--middle {\n  border-top: 1px solid #aeaeae;\n  border-radius: 0;\n  margin-top: 4px;\n}\n\n.react-datepicker__header--bottom {\n  border-bottom: none;\n  border-top: 1px solid #aeaeae;\n  border-radius: 0 0 0.3rem 0.3rem;\n}\n\n.react-datepicker__header-wrapper {\n  position: relative;\n}\n\n.react-datepicker__header-wrapper .react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 2px;\n}\n\n.react-datepicker__year-dropdown-container--select,\n.react-datepicker__month-dropdown-container--select,\n.react-datepicker__month-year-dropdown-container--select,\n.react-datepicker__year-dropdown-container--scroll,\n.react-datepicker__month-dropdown-container--scroll,\n.react-datepicker__month-year-dropdown-container--scroll {\n  display: inline-block;\n  margin: 0 15px;\n}\n\n.react-datepicker__month-select,\n.react-datepicker__year-select,\n.react-datepicker__month-year-select {\n  background-color: transparent;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  color: inherit;\n  cursor: pointer;\n  font-family: inherit;\n  font-size: inherit;\n  margin-top: 5px;\n  padding: 2px 5px;\n}\n\n.react-datepicker__month-select:focus-visible,\n.react-datepicker__year-select:focus-visible,\n.react-datepicker__month-year-select:focus-visible {\n  outline: auto 1px;\n}\n\n.react-datepicker__current-month,\n.react-datepicker-time__header,\n.react-datepicker-year-header {\n  margin-top: 0;\n  color: #000;\n  font-weight: bold;\n  font-size: 0.944rem;\n}\n\nh2.react-datepicker__current-month {\n  padding: 0;\n  margin: 0;\n}\n\n.react-datepicker-time__header {\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation {\n  align-items: center;\n  background: none;\n  display: flex;\n  justify-content: center;\n  text-align: center;\n  cursor: pointer;\n  position: absolute;\n  top: 2px;\n  padding: 0;\n  border: none;\n  z-index: 1;\n  height: 32px;\n  width: 32px;\n  text-indent: -999em;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation--previous {\n  left: 2px;\n}\n\n.react-datepicker__navigation--next {\n  right: 2px;\n}\n\n.react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 85px;\n}\n\n.react-datepicker__navigation--years {\n  position: relative;\n  top: 0;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__navigation--years-previous {\n  top: 4px;\n}\n\n.react-datepicker__navigation--years-upcoming {\n  top: -4px;\n}\n\n.react-datepicker__navigation:hover *::before {\n  border-color: rgb(65%, 65%, 65%);\n}\n\n.react-datepicker__navigation-icon {\n  position: relative;\n  top: -1px;\n  font-size: 20px;\n  width: 0;\n}\n\n.react-datepicker__navigation-icon--next {\n  left: -2px;\n}\n\n.react-datepicker__navigation-icon--next::before {\n  transform: rotate(45deg);\n  left: -7px;\n}\n\n.react-datepicker__navigation-icon--previous {\n  right: -2px;\n}\n\n.react-datepicker__navigation-icon--previous::before {\n  transform: rotate(225deg);\n  right: -7px;\n}\n\n.react-datepicker__month-container {\n  float: left;\n}\n\n.react-datepicker__year {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__year-wrapper {\n  display: flex;\n  flex-wrap: wrap;\n  max-width: 180px;\n}\n\n.react-datepicker__year .react-datepicker__year-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__month {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__month .react-datepicker__month-text,\n.react-datepicker__month .react-datepicker__quarter-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__input-time-container {\n  clear: both;\n  width: 100%;\n  float: left;\n  margin: 5px 0 10px 15px;\n  text-align: left;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__caption {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input {\n  display: inline-block;\n  margin-left: 10px;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input {\n  width: auto;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-inner-spin-button,\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-outer-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time] {\n  -moz-appearance: textfield;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__delimiter {\n  margin-left: 5px;\n  display: inline-block;\n}\n\n.react-datepicker__time-container {\n  float: right;\n  border-left: 1px solid #aeaeae;\n  width: 85px;\n}\n\n.react-datepicker__time-container--with-today-button {\n  display: inline;\n  border: 1px solid #aeaeae;\n  border-radius: 0.375em;\n  position: absolute;\n  right: -87px;\n  top: 0;\n}\n\n.react-datepicker__time-container .react-datepicker__time {\n  position: relative;\n  background: white;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {\n  width: 85px;\n  overflow-x: hidden;\n  margin: 0 auto;\n  text-align: center;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list {\n  list-style: none;\n  margin: 0;\n  height: calc(195px + 1.0625em);\n  overflow-y: scroll;\n  padding-right: 0;\n  padding-left: 0;\n  width: 100%;\n  box-sizing: content-box;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {\n  height: 30px;\n  padding: 5px 10px;\n  white-space: nowrap;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {\n  cursor: pointer;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {\n  background-color: #216ba5;\n  color: white;\n  font-weight: bold;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {\n  background-color: #216ba5;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {\n  color: #ccc;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled:hover {\n  cursor: default;\n  background-color: transparent;\n}\n\n.react-datepicker__week-number {\n  color: #ccc;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable {\n  cursor: pointer;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable:not(.react-datepicker__week-number--selected):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__week-number--selected {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__week-number--selected:hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n}\n\n.react-datepicker__day-names {\n  text-align: center;\n  white-space: nowrap;\n  margin-bottom: -8px;\n}\n\n.react-datepicker__week {\n  white-space: nowrap;\n}\n\n.react-datepicker__day-name,\n.react-datepicker__day,\n.react-datepicker__time-name {\n  color: #000;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__day-name--disabled,\n.react-datepicker__day--disabled,\n.react-datepicker__time-name--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day,\n.react-datepicker__month-text,\n.react-datepicker__quarter-text,\n.react-datepicker__year-text {\n  cursor: pointer;\n}\n\n.react-datepicker__day:not([aria-disabled=true]):hover,\n.react-datepicker__month-text:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text:not([aria-disabled=true]):hover,\n.react-datepicker__year-text:not([aria-disabled=true]):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__day--today,\n.react-datepicker__month-text--today,\n.react-datepicker__quarter-text--today,\n.react-datepicker__year-text--today {\n  font-weight: bold;\n}\n\n.react-datepicker__day--highlighted,\n.react-datepicker__month-text--highlighted,\n.react-datepicker__quarter-text--highlighted,\n.react-datepicker__year-text--highlighted {\n  border-radius: 0.3rem;\n  background-color: #3dcc4a;\n  color: #fff;\n}\n\n.react-datepicker__day--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--highlighted:not([aria-disabled=true]):hover {\n  background-color: rgb(19.5510204082%, 74.3705482193%, 24.5346138455%);\n}\n\n.react-datepicker__day--highlighted-custom-1,\n.react-datepicker__month-text--highlighted-custom-1,\n.react-datepicker__quarter-text--highlighted-custom-1,\n.react-datepicker__year-text--highlighted-custom-1 {\n  color: magenta;\n}\n\n.react-datepicker__day--highlighted-custom-2,\n.react-datepicker__month-text--highlighted-custom-2,\n.react-datepicker__quarter-text--highlighted-custom-2,\n.react-datepicker__year-text--highlighted-custom-2 {\n  color: green;\n}\n\n.react-datepicker__day--holidays,\n.react-datepicker__month-text--holidays,\n.react-datepicker__quarter-text--holidays,\n.react-datepicker__year-text--holidays {\n  position: relative;\n  border-radius: 0.3rem;\n  background-color: #ff6803;\n  color: #fff;\n}\n\n.react-datepicker__day--holidays .overlay,\n.react-datepicker__month-text--holidays .overlay,\n.react-datepicker__quarter-text--holidays .overlay,\n.react-datepicker__year-text--holidays .overlay {\n  position: absolute;\n  bottom: 100%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__day--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--holidays:not([aria-disabled=true]):hover {\n  background-color: rgb(81.1764705882%, 32.5350140056%, 0%);\n}\n\n.react-datepicker__day--holidays:hover .overlay,\n.react-datepicker__month-text--holidays:hover .overlay,\n.react-datepicker__quarter-text--holidays:hover .overlay,\n.react-datepicker__year-text--holidays:hover .overlay {\n  visibility: visible;\n  opacity: 1;\n}\n\n.react-datepicker__day--selected, .react-datepicker__day--in-selecting-range, .react-datepicker__day--in-range,\n.react-datepicker__month-text--selected,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--selected,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--selected,\n.react-datepicker__year-text--in-selecting-range,\n.react-datepicker__year-text--in-range {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__day--selected:not([aria-disabled=true]):hover, .react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover, .react-datepicker__day--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n}\n\n.react-datepicker__day--keyboard-selected,\n.react-datepicker__month-text--keyboard-selected,\n.react-datepicker__quarter-text--keyboard-selected,\n.react-datepicker__year-text--keyboard-selected {\n  border-radius: 0.3rem;\n  background-color: rgb(73.0392156863%, 85.1307189542%, 94.6078431373%);\n  color: rgb(0, 0, 0);\n}\n\n.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n  color: #fff;\n}\n\n.react-datepicker__day--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__month-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__quarter-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__year-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range) {\n  background-color: rgba(33, 107, 165, 0.5);\n}\n\n.react-datepicker__month--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range) {\n  background-color: #f0f0f0;\n  color: #000;\n}\n\n.react-datepicker__day--disabled,\n.react-datepicker__month-text--disabled,\n.react-datepicker__quarter-text--disabled,\n.react-datepicker__year-text--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day--disabled .overlay,\n.react-datepicker__month-text--disabled .overlay,\n.react-datepicker__quarter-text--disabled .overlay,\n.react-datepicker__year-text--disabled .overlay {\n  position: absolute;\n  bottom: 70%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__input-container {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n}\n\n.react-datepicker__input-container .react-datepicker__calendar-icon {\n  position: absolute;\n  padding: 0.625em;\n  box-sizing: content-box;\n}\n\n.react-datepicker__view-calendar-icon input {\n  padding: 6px 10px 5px 25px;\n}\n\n.react-datepicker__year-read-view,\n.react-datepicker__month-read-view,\n.react-datepicker__month-year-read-view {\n  border: 1px solid transparent;\n  border-radius: 0.3rem;\n  position: relative;\n}\n\n.react-datepicker__year-read-view:hover,\n.react-datepicker__month-read-view:hover,\n.react-datepicker__month-year-read-view:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__year-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__month-read-view--down-arrow {\n  border-top-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  transform: rotate(135deg);\n  right: -16px;\n  top: 0;\n}\n\n.react-datepicker__year-dropdown,\n.react-datepicker__month-dropdown,\n.react-datepicker__month-year-dropdown {\n  background-color: #f0f0f0;\n  position: absolute;\n  width: 50%;\n  left: 25%;\n  top: 30px;\n  z-index: 1;\n  text-align: center;\n  border-radius: 0.3rem;\n  border: 1px solid #aeaeae;\n}\n\n.react-datepicker__year-dropdown:hover,\n.react-datepicker__month-dropdown:hover,\n.react-datepicker__month-year-dropdown:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-dropdown--scrollable,\n.react-datepicker__month-dropdown--scrollable,\n.react-datepicker__month-year-dropdown--scrollable {\n  height: 150px;\n  overflow-y: scroll;\n}\n\n.react-datepicker__year-option,\n.react-datepicker__month-option,\n.react-datepicker__month-year-option {\n  line-height: 20px;\n  width: 100%;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__year-option:first-of-type,\n.react-datepicker__month-option:first-of-type,\n.react-datepicker__month-year-option:first-of-type {\n  border-top-left-radius: 0.3rem;\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:last-of-type,\n.react-datepicker__month-option:last-of-type,\n.react-datepicker__month-year-option:last-of-type {\n  -webkit-user-select: none;\n  -moz-user-select: none;\n  -ms-user-select: none;\n  user-select: none;\n  border-bottom-left-radius: 0.3rem;\n  border-bottom-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:hover,\n.react-datepicker__month-option:hover,\n.react-datepicker__month-year-option:hover {\n  background-color: #ccc;\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-upcoming {\n  border-bottom-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-previous {\n  border-top-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-option--selected,\n.react-datepicker__month-option--selected,\n.react-datepicker__month-year-option--selected {\n  position: absolute;\n  left: 15px;\n}\n\n.react-datepicker__close-icon {\n  cursor: pointer;\n  background-color: transparent;\n  border: 0;\n  outline: 0;\n  padding: 0 6px 0 0;\n  position: absolute;\n  top: 0;\n  right: 0;\n  height: 100%;\n  display: table-cell;\n  vertical-align: middle;\n}\n\n.react-datepicker__close-icon::after {\n  cursor: pointer;\n  background-color: #216ba5;\n  color: #fff;\n  border-radius: 50%;\n  height: 16px;\n  width: 16px;\n  padding: 2px;\n  font-size: 12px;\n  line-height: 1;\n  text-align: center;\n  display: table-cell;\n  vertical-align: middle;\n  content: \"×\";\n}\n\n.react-datepicker__close-icon--disabled {\n  cursor: default;\n}\n\n.react-datepicker__close-icon--disabled::after {\n  cursor: default;\n  background-color: #ccc;\n}\n\n.react-datepicker__today-button {\n  background: #f0f0f0;\n  border-top: 1px solid #aeaeae;\n  cursor: pointer;\n  text-align: center;\n  font-weight: bold;\n  padding: 5px 0;\n  clear: left;\n}\n\n.react-datepicker__portal {\n  position: fixed;\n  width: 100vw;\n  height: 100vh;\n  background-color: rgba(0, 0, 0, 0.8);\n  left: 0;\n  top: 0;\n  justify-content: center;\n  align-items: center;\n  display: flex;\n  z-index: 2147483647;\n}\n\n.react-datepicker__children-container {\n  width: 17.25em;\n  margin: 0.5em;\n  padding-right: 0.25em;\n  padding-left: 0.25em;\n  height: auto;\n}\n\n.react-datepicker__aria-live {\n  position: absolute;\n  clip-path: circle(0);\n  border: 0;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  padding: 0;\n  width: 1px;\n  white-space: nowrap;\n}\n\n.react-datepicker__calendar-icon {\n  width: 1em;\n  height: 1em;\n  vertical-align: -0.125em;\n}\n\n.react-datepicker-popper-offset {\n  margin-top: -0.7em;\n}");
 
 /**
  * Format a date for display
@@ -20197,7 +19562,7 @@ var ACTIVITY_BOOLEAN_FIELD_MAP = {
 function parseActivityInstanceExpressions(expressions, defaultMaxResults) {
     var _a;
     var query = {
-        sortBy: 'endTime',
+        sortBy: 'startTime',
         sortOrder: 'desc',
         maxResults: String(defaultMaxResults),
     };
@@ -20314,7 +19679,7 @@ function getDefaultActivityInstanceQuery(maxResults) {
     // every activity still running and leaves the statistics blind to work in progress.
     // startedAfter already bounds the query.
     return {
-        sortBy: 'endTime',
+        sortBy: 'startTime',
         sortOrder: 'desc',
         startedAfter: "".concat(weekAgo, "T00:00:00.000+0000"),
         maxResults: String(maxResults),
@@ -20739,7 +20104,7 @@ var ns = {
 
 var SVG_START = '<svg xmlns="' + ns.svg + '"';
 
-function parse(svg) {
+function parse$1(svg) {
 
   var unwrap = false;
 
@@ -20803,7 +20168,7 @@ function create(name, attrs) {
   name = name.trim();
 
   if (name.charAt(0) === '<') {
-    element = parse(name).firstChild;
+    element = parse$1(name).firstChild;
     element = document.importNode(element, true);
   } else {
     element = document.createElementNS(ns.svg, name);
@@ -20821,108 +20186,6 @@ function remove(element) {
 
   return element;
 }
-
-/**
- * UI and timing constants used across the application.
- * Centralizes magic numbers for easier maintenance and configuration.
- */
-// =============================================================================
-// UI Constants
-// =============================================================================
-/** Modal overlay z-index to ensure modals appear above other content */
-/** Default maximum results for history API queries */
-var DEFAULT_MAX_RESULTS = 1000;
-// =============================================================================
-// Heatmap Constants
-// =============================================================================
-/**
- * Layer index of the heatmap. Negative puts it *below* diagram-js's base layer, so
- * element borders, labels and flows stay crisp on top of the heat rather than being
- * tinted by it. Shapes paint a near-opaque white fill, so the heat reads as a halo
- * around them rather than a wash over them.
- */
-var HEATMAP_LAYER_INDEX = -1;
-/** Opacity of the heatmap layer. It sits behind the diagram, so it can be strong */
-var HEATMAP_OPACITY = 0.85;
-/** Gaussian blur applied to the whole heatmap group, in diagram units */
-var HEATMAP_BLUR = 12;
-/** Blob radius as a multiple of half the element's longest side */
-var HEATMAP_RADIUS_SCALE = 2.1;
-/** Smallest blob radius, so events and gateways still register */
-var HEATMAP_MIN_RADIUS = 46;
-/** Exponent lifting mid-range heat; 1 is a straight ratio, lower spreads the middle */
-var HEATMAP_GAMMA = 0.7;
-/** How much of a blob's radius follows intensity rather than the element's size */
-var HEATMAP_BLOOM = 0.35;
-/** Samples taken from the colour ramp to build the filter's transfer tables */
-var HEATMAP_RAMP_SAMPLES = 12;
-/** Width of the density smear drawn along a sequence flow, in diagram units */
-var HEATMAP_PATH_WIDTH = 30;
-/** Density floor, so a cold-but-executed element still joins the field */
-var HEATMAP_MIN_DENSITY = 0.1;
-/**
- * Amplifies the density field before it is coloured. Blurring spreads each
- * contribution and so lowers its peak; without a gain the hottest element never
- * reaches the top of the ramp and the map tops out orange.
- */
-var HEATMAP_DENSITY_GAIN = 1.25;
-/** Exponent on the opacity curve; above 1 it holds cold regions back */
-var HEATMAP_ALPHA_EXPONENT = 1.6;
-/** Slope of the opacity curve once it starts rising */
-var HEATMAP_ALPHA_SLOPE = 2.1;
-
-var componentEvent = {};
-
-var hasRequiredComponentEvent;
-
-function requireComponentEvent () {
-	if (hasRequiredComponentEvent) return componentEvent;
-	hasRequiredComponentEvent = 1;
-	var bind, unbind, prefix;
-
-	function detect () {
-	  bind = window.addEventListener ? 'addEventListener' : 'attachEvent';
-	  unbind = window.removeEventListener ? 'removeEventListener' : 'detachEvent';
-	  prefix = bind !== 'addEventListener' ? 'on' : '';
-	}
-
-	/**
-	 * Bind `el` event `type` to `fn`.
-	 *
-	 * @param {Element} el
-	 * @param {String} type
-	 * @param {Function} fn
-	 * @param {Boolean} capture
-	 * @return {Function}
-	 * @api public
-	 */
-
-	componentEvent.bind = function(el, type, fn, capture){
-	  if (!bind) detect();
-	  el[bind](prefix + type, fn, capture || false);
-	  return fn;
-	};
-
-	/**
-	 * Unbind `el` event `type`'s callback `fn`.
-	 *
-	 * @param {Element} el
-	 * @param {String} type
-	 * @param {Function} fn
-	 * @param {Boolean} capture
-	 * @return {Function}
-	 * @api public
-	 */
-
-	componentEvent.unbind = function(el, type, fn, capture){
-	  if (!unbind) detect();
-	  el[unbind](prefix + type, fn, capture || false);
-	  return fn;
-	};
-	return componentEvent;
-}
-
-requireComponentEvent();
 
 function query(selector, el) {
   el = el || document;
@@ -21394,6 +20657,628 @@ var clearHeatmap = function (nodes) {
     }
 };
 
+// Matches one or more consecutive percent-encoded bytes (e.g. `%C3%A5`).
+const token = '%[a-f0-9]{2}';
+const multiMatcher = new RegExp(`(${token})+`, 'gi');
+
+const hexPair = /^[a-f\d]{2}$/i;
+
+// Read a `%XX` sequence at `position`, returning the byte value and where to continue scanning.
+function parsePercentByte(input, position) {
+	if (input.codePointAt(position) !== 37 || position + 3 > input.length) {
+		return;
+	}
+
+	const digits = input.slice(position + 1, position + 3);
+
+	if (!hexPair.test(digits)) {
+		return;
+	}
+
+	return {byte: Number.parseInt(digits, 16), next: position + 3};
+}
+
+/**
+ * Return how many bytes a UTF-8 code point needs based on its lead byte.
+ * Returns 0 for continuation bytes and other invalid lead bytes.
+ */
+function utf8SequenceLength(byte) {
+	if (byte <= 0x7F) {
+		return 1;
+	}
+
+	// Start at 0xC2 to exclude overlong 2-byte encodings (0xC0/0xC1).
+	if (byte >= 0xC2 && byte <= 0xDF) {
+		return 2;
+	}
+
+	if (byte >= 0xE0 && byte <= 0xEF) {
+		return 3;
+	}
+
+	if (byte >= 0xF0 && byte <= 0xF4) {
+		return 4;
+	}
+
+	return 0;
+}
+
+function isContinuationByte(byte) {
+	return byte >= 0x80 && byte <= 0xBF;
+}
+
+/**
+ * Decode as much of `input` as possible without throwing.
+ *Scans left-to-right in O(n), decoding valid UTF-8 runs and leaving the rest literal.
+ */
+function decode$1(input) {
+	try {
+		return decodeURIComponent(input);
+	} catch {
+		let output = '';
+		let position = 0;
+
+		while (position < input.length) {
+			if (input.codePointAt(position) !== 37) {
+				output += input.charAt(position);
+				position++;
+				continue;
+			}
+
+			const firstByte = parsePercentByte(input, position);
+
+			// `%` not followed by two hex digits (e.g. `%` or `%G`).
+			if (!firstByte) {
+				output += input.charAt(position);
+				position++;
+				continue;
+			}
+
+			const sequenceLength = utf8SequenceLength(firstByte.byte);
+
+			// Continuation byte or invalid lead byte — emit one `%XX` literally.
+			if (sequenceLength === 0) {
+				const pair = input.slice(position, position + 6);
+
+				// UTF-16 BOM byte pairs become two replacement characters.
+				if (pair === '%FE%FF' || pair === '%FF%FE') {
+					output += '\uFFFD\uFFFD';
+					position += 6;
+					continue;
+				}
+
+				output += input.slice(position, position + 3);
+				position += 3;
+				continue;
+			}
+
+			let end = firstByte.next;
+			let validSequence = true;
+
+			for (let index = 1; index < sequenceLength; index++) {
+				const nextByte = parsePercentByte(input, end);
+
+				if (!nextByte || !isContinuationByte(nextByte.byte)) {
+					validSequence = false;
+					break;
+				}
+
+				end = nextByte.next;
+			}
+
+			if (validSequence) {
+				const encodedSequence = input.slice(position, end);
+
+				try {
+					output += decodeURIComponent(encodedSequence);
+					position = end;
+					continue;
+				} catch {
+					// Invalid UTF-8 despite correct structure — emit the first byte literally.
+				}
+			}
+
+			// Missing continuation bytes or decode failure — emit the first byte literally.
+			const literal = input.slice(position, position + 3);
+
+			// A truncated `%C2` becomes a replacement character.
+			output += literal === '%C2' ? '\uFFFD' : literal;
+			position += 3;
+		}
+
+		return output;
+	}
+}
+
+function customDecodeURIComponent(input) {
+	// Decode each percent-encoded run in place in a single pass. Decoded output is never rescanned.
+	return input.replace(multiMatcher, run => decode$1(run));
+}
+
+function decodeUriComponent(encodedURI) {
+	if (typeof encodedURI !== 'string') {
+		throw new TypeError(`Expected \`encodedURI\` to be of type \`string\`, got \`${typeof encodedURI}\``);
+	}
+
+	try {
+		// Try the built in decoder first
+		return decodeURIComponent(encodedURI);
+	} catch {
+		// Fallback to a more advanced decoder
+		return customDecodeURIComponent(encodedURI);
+	}
+}
+
+function splitOnFirst(string, separator) {
+	if (!(typeof string === 'string' && typeof separator === 'string')) {
+		throw new TypeError('Expected the arguments to be of type `string`');
+	}
+
+	if (string === '' || separator === '') {
+		return [];
+	}
+
+	const separatorIndex = string.indexOf(separator);
+
+	if (separatorIndex === -1) {
+		return [];
+	}
+
+	return [
+		string.slice(0, separatorIndex),
+		string.slice(separatorIndex + separator.length)
+	];
+}
+
+function parserForArrayFormat(options) {
+	let result;
+
+	switch (options.arrayFormat) {
+		case 'index': {
+			return (key, value, accumulator) => {
+				result = /\[(\d*)]$/.exec(key);
+
+				key = key.replace(/\[\d*]$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = {};
+				}
+
+				accumulator[key][result[1]] = value;
+			};
+		}
+
+		case 'bracket': {
+			return (key, value, accumulator) => {
+				result = /(\[])$/.exec(key);
+				key = key.replace(/\[]$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = [value];
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key], value];
+					return;
+				}
+
+				accumulator[key].push(value);
+			};
+		}
+
+		case 'colon-list-separator': {
+			return (key, value, accumulator) => {
+				result = /(:list)$/.exec(key);
+				key = key.replace(/:list$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = [value];
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key], value];
+					return;
+				}
+
+				accumulator[key].push(value);
+			};
+		}
+
+		case 'comma':
+		case 'separator': {
+			return (key, value, accumulator) => {
+				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
+				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
+				accumulator[key] = newValue;
+			};
+		}
+
+		case 'bracket-separator': {
+			return (key, value, accumulator) => {
+				const isArray = /(\[])$/.test(key);
+				key = key.replace(/\[]$/, '');
+
+				if (!isArray) {
+					accumulator[key] = value ? decode(value, options) : value;
+					return;
+				}
+
+				const arrayValue = value === null
+					? []
+					: decode(value, options).split(options.arrayFormatSeparator);
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = arrayValue;
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key]];
+				}
+
+				for (const item of arrayValue) {
+					accumulator[key].push(item);
+				}
+			};
+		}
+
+		default: {
+			return (key, value, accumulator) => {
+				if (accumulator[key] === undefined) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (Array.isArray(accumulator[key])) {
+					accumulator[key].push(value);
+					return;
+				}
+
+				accumulator[key] = [accumulator[key], value];
+			};
+		}
+	}
+}
+
+function validateArrayFormatSeparator(value) {
+	if (typeof value !== 'string' || value.length !== 1) {
+		throw new TypeError('arrayFormatSeparator must be single character string');
+	}
+}
+
+function decode(value, options) {
+	if (options.decode) {
+		return decodeUriComponent(value);
+	}
+
+	return value;
+}
+
+function keysSorter(input) {
+	if (Array.isArray(input)) {
+		return input.sort();
+	}
+
+	if (typeof input === 'object') {
+		return keysSorter(Object.keys(input))
+			.sort((a, b) => Number(a) - Number(b))
+			.map(key => input[key]);
+	}
+
+	return input;
+}
+
+function parseValue(value, options, type) {
+	if (type === 'string' && typeof value === 'string') {
+		return value;
+	}
+
+	if (typeof type === 'function' && typeof value === 'string') {
+		return type(value);
+	}
+
+	if (type === 'boolean' && value === null) {
+		return true;
+	}
+
+	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
+		return value.toLowerCase() === 'true';
+	}
+
+	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
+		return value.toLowerCase() === '1';
+	}
+
+	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
+		return [value];
+	}
+
+	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return [Number(value)];
+	}
+
+	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return Number(value);
+	}
+
+	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
+		return value.toLowerCase() === 'true';
+	}
+
+	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return Number(value);
+	}
+
+	return value;
+}
+
+function parse(query, options) {
+	options = {
+		decode: true,
+		sort: true,
+		arrayFormat: 'none',
+		arrayFormatSeparator: ',',
+		parseNumbers: false,
+		parseBooleans: false,
+		types: Object.create(null),
+		...options,
+	};
+
+	validateArrayFormatSeparator(options.arrayFormatSeparator);
+
+	const formatter = parserForArrayFormat(options);
+
+	// Create an object with no prototype
+	const returnValue = Object.create(null);
+
+	if (typeof query !== 'string') {
+		return returnValue;
+	}
+
+	query = query.trim().replace(/^[?#&]/, '');
+
+	if (!query) {
+		return returnValue;
+	}
+
+	if (/^&+$/.test(query)) {
+		return returnValue;
+	}
+
+	let parameterStart = 0;
+	let firstSeparator = query.indexOf('&');
+	if (firstSeparator === -1) {
+		firstSeparator = query.length;
+	}
+
+	for (let index = firstSeparator; index <= query.length; index++) {
+		if (index < query.length && query[index] !== '&') {
+			continue;
+		}
+
+		if (index === parameterStart) {
+			parameterStart = index + 1;
+			continue;
+		}
+
+		const parameter = query.slice(parameterStart, index);
+		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
+
+		let [key, value] = splitOnFirst(parameter_, '=');
+
+		if (key === undefined) {
+			key = parameter_;
+		}
+
+		// Missing `=` should be `null`:
+		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
+		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
+		formatter(decode(key, options), value, returnValue);
+
+		parameterStart = index + 1;
+	}
+
+	for (const [key, value] of Object.entries(returnValue)) {
+		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
+			for (const [key2, value2] of Object.entries(value)) {
+				const typeOption = options.types[key];
+				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
+				value[key2] = parseValue(value2, options, type);
+			}
+		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
+			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
+		} else {
+			returnValue[key] = parseValue(value, options, options.types[key]);
+		}
+	}
+
+	if (options.sort === false) {
+		return returnValue;
+	}
+
+	// TODO: Remove the use of `reduce`.
+	// eslint-disable-next-line unicorn/no-array-reduce
+	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
+		const value = returnValue[key];
+		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
+		return result;
+	}, Object.create(null));
+}
+
+/**
+ * Storage abstraction for testable localStorage access
+ *
+ * @module utils/storage
+ */
+/**
+ * Default localStorage implementation
+ */
+var LocalStorageAdapter = /** @class */ (function () {
+    function LocalStorageAdapter() {
+    }
+    /** Get a value from localStorage */
+    LocalStorageAdapter.prototype.get = function (key) {
+        try {
+            return localStorage.getItem(key);
+        }
+        catch (_a) {
+            return null;
+        }
+    };
+    /** Set a value in localStorage */
+    LocalStorageAdapter.prototype.set = function (key, value) {
+        try {
+            localStorage.setItem(key, value);
+        }
+        catch (_a) {
+            // Storage may be unavailable or full
+            console.warn("Failed to save to localStorage: ".concat(key));
+        }
+    };
+    /** Remove a value from localStorage */
+    LocalStorageAdapter.prototype.remove = function (key) {
+        try {
+            localStorage.removeItem(key);
+        }
+        catch (_a) {
+            // Storage may be unavailable
+        }
+    };
+    return LocalStorageAdapter;
+}());
+/** Default storage instance using localStorage */
+var currentStorage = new LocalStorageAdapter();
+/**
+ * Get the current storage instance
+ * @returns The active storage implementation
+ */
+function getStorage() {
+    return currentStorage;
+}
+
+/** Time constants for duration calculations */
+var TIME_CONSTANTS = {
+    MS_PER_SECOND: 1000,
+    SECONDS_PER_MINUTE: 60,
+    MINUTES_PER_HOUR: 60,
+    HOURS_PER_DAY: 24,
+    PADDING_THRESHOLD: 10,
+    MS_DIVISOR: 100,
+};
+/**
+ * Convert a duration in milliseconds to a human-readable time string
+ * @param duration - Duration in milliseconds
+ * @returns Formatted time string (HH:MM:SS.m)
+ */
+var asctime = function (duration) {
+    var milliseconds = parseInt(String((duration % TIME_CONSTANTS.MS_PER_SECOND) / TIME_CONSTANTS.MS_DIVISOR), TIME_CONSTANTS.PADDING_THRESHOLD);
+    var seconds = Math.floor((duration / TIME_CONSTANTS.MS_PER_SECOND) % TIME_CONSTANTS.SECONDS_PER_MINUTE);
+    var minutes = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE)) % TIME_CONSTANTS.MINUTES_PER_HOUR);
+    var hours = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE * TIME_CONSTANTS.MINUTES_PER_HOUR)) %
+        TIME_CONSTANTS.HOURS_PER_DAY);
+    var hoursStr = hours < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(hours)) : String(hours);
+    var minutesStr = minutes < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(minutes)) : String(minutes);
+    var secondsStr = seconds < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(seconds)) : String(seconds);
+    return "".concat(hoursStr, ":").concat(minutesStr, ":").concat(secondsStr, ".").concat(String(milliseconds));
+};
+/**
+ * Filter an iterable based on a condition
+ * @param iterable - Array to filter
+ * @param condition - Predicate function
+ * @returns Filtered array
+ */
+var filter = function (iterable, condition) {
+    var result = [];
+    for (var _i = 0, iterable_1 = iterable; _i < iterable_1.length; _i++) {
+        var item = iterable_1[_i];
+        if (condition(item)) {
+            result.push(item);
+        }
+    }
+    return result;
+};
+var SETTINGS_KEY = 'minimal-history-plugin';
+/** Default result cap for bounded history views */
+var DEFAULT_MAX_RESULTS = 1000;
+/** Default settings when none are stored */
+var DEFAULT_SETTINGS = {
+    leftPaneSize: null,
+    topPaneSize: null,
+    maxResults: DEFAULT_MAX_RESULTS,
+};
+/**
+ * Parse stored settings JSON safely
+ * @param jsonString - JSON string from localStorage
+ * @returns Parsed settings or empty object
+ */
+function parseStoredSettings(jsonString) {
+    if (jsonString === null) {
+        return {};
+    }
+    try {
+        return JSON.parse(jsonString);
+    }
+    catch (_a) {
+        return {};
+    }
+}
+/**
+ * Load plugin settings from localStorage and URL hash
+ * @returns Merged plugin settings
+ */
+var loadSettings = function () {
+    var _a, _b, _c;
+    var storage = getStorage();
+    var hashSplit = location.hash.split('?', 1)[0];
+    var parsed = parse(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
+    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
+    var autoRefreshParam = parsed['autoRefresh'];
+    var showHistoricBadgesParam = parsed['showHistoricBadges'];
+    var showSequenceFlowParam = parsed['showSequenceFlow'];
+    var showHeatmapParam = parsed['showHeatmap'];
+    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
+    var maxResultsParam = parsed['maxResults'];
+    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
+    return {
+        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
+        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
+        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
+        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
+        // Kept separate from showHeatmap: that one drives the definition diagram's
+        // statistics button, where it also implies the badges are on. Sharing it would
+        // mean switching heat on here silently switched badges on over there.
+        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
+        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
+        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
+        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
+    };
+};
+/**
+ * Save plugin settings to storage
+ * @param settings - The settings to save
+ */
+var saveSettings = function (settings) {
+    var storage = getStorage();
+    storage.set(SETTINGS_KEY, JSON.stringify(settings));
+};
+
 var Component = {};
 
 var toggleSelection;
@@ -21572,114 +21457,76 @@ function requireComponent () {
 	if (hasRequiredComponent) return Component;
 	hasRequiredComponent = 1;
 
-	function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
-
 	Object.defineProperty(Component, "__esModule", {
 	  value: true
 	});
 	Component.CopyToClipboard = void 0;
-
-	var _react = _interopRequireDefault(requireReact());
-
 	var _copyToClipboard = _interopRequireDefault(requireCopyToClipboard());
-
+	var _react = _interopRequireDefault(requireReact());
 	var _excluded = ["text", "onCopy", "options", "children"];
-
-	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { "default": obj }; }
-
-	function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
-
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), true).forEach(function (key) { _defineProperty(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
-
-	function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
-
-	function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
-
-	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
-
-	function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
-
-	function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); Object.defineProperty(Constructor, "prototype", { writable: false }); return Constructor; }
-
-	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); Object.defineProperty(subClass, "prototype", { writable: false }); if (superClass) _setPrototypeOf(subClass, superClass); }
-
-	function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
-
-	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
-
-	function _possibleConstructorReturn(self, call) { if (call && (_typeof(call) === "object" || typeof call === "function")) { return call; } else if (call !== void 0) { throw new TypeError("Derived constructors may only return object or undefined"); } return _assertThisInitialized(self); }
-
-	function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
-
-	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); return true; } catch (e) { return false; } }
-
-	function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
-
-	function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
-
-	var CopyToClipboard = /*#__PURE__*/function (_React$PureComponent) {
-	  _inherits(CopyToClipboard, _React$PureComponent);
-
-	  var _super = _createSuper(CopyToClipboard);
-
+	function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
+	function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+	function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+	function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), true).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+	function _objectWithoutProperties(e, t) { if (null == e) return {}; var o, r, i = _objectWithoutPropertiesLoose(e, t); if (Object.getOwnPropertySymbols) { var n = Object.getOwnPropertySymbols(e); for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]); } return i; }
+	function _objectWithoutPropertiesLoose(r, e) { if (null == r) return {}; var t = {}; for (var n in r) if ({}.hasOwnProperty.call(r, n)) { if (-1 !== e.indexOf(n)) continue; t[n] = r[n]; } return t; }
+	function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
+	function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
+	function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), Object.defineProperty(e, "prototype", { writable: false }), e; }
+	function _callSuper(t, o, e) { return o = _getPrototypeOf(o), _possibleConstructorReturn(t, _isNativeReflectConstruct() ? Reflect.construct(o, e || [], _getPrototypeOf(t).constructor) : o.apply(t, e)); }
+	function _possibleConstructorReturn(t, e) { if (e && ("object" == _typeof(e) || "function" == typeof e)) return e; if (void 0 !== e) throw new TypeError("Derived constructors may only return object or undefined"); return _assertThisInitialized(t); }
+	function _assertThisInitialized(e) { if (void 0 === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); return e; }
+	function _isNativeReflectConstruct() { try { var t = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); } catch (t) {} return (_isNativeReflectConstruct = function _isNativeReflectConstruct() { return !!t; })(); }
+	function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function (t) { return t.__proto__ || Object.getPrototypeOf(t); }, _getPrototypeOf(t); }
+	function _inherits(t, e) { if ("function" != typeof e && null !== e) throw new TypeError("Super expression must either be null or a function"); t.prototype = Object.create(e && e.prototype, { constructor: { value: t, writable: true, configurable: true } }), Object.defineProperty(t, "prototype", { writable: false }), e && _setPrototypeOf(t, e); }
+	function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function (t, e) { return t.__proto__ = e, t; }, _setPrototypeOf(t, e); }
+	function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
+	function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+	function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+	var CopyToClipboard = Component.CopyToClipboard = /*#__PURE__*/function (_React$PureComponent) {
 	  function CopyToClipboard() {
 	    var _this;
-
 	    _classCallCheck(this, CopyToClipboard);
-
 	    for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
 	      args[_key] = arguments[_key];
 	    }
-
-	    _this = _super.call.apply(_super, [this].concat(args));
-
-	    _defineProperty(_assertThisInitialized(_this), "onClick", function (event) {
+	    _this = _callSuper(this, CopyToClipboard, [].concat(args));
+	    _defineProperty(_this, "onClick", function (event) {
 	      var _this$props = _this.props,
-	          text = _this$props.text,
-	          onCopy = _this$props.onCopy,
-	          children = _this$props.children,
-	          options = _this$props.options;
-
+	        text = _this$props.text,
+	        onCopy = _this$props.onCopy,
+	        children = _this$props.children,
+	        options = _this$props.options;
 	      var elem = _react["default"].Children.only(children);
-
 	      var result = (0, _copyToClipboard["default"])(text, options);
-
 	      if (onCopy) {
 	        onCopy(text, result);
-	      } // Bypass onClick if it was present
+	      }
 
-
-	      if (elem && elem.props && typeof elem.props.onClick === 'function') {
+	      // Bypass onClick if it was present
+	      if (elem !== null && elem !== void 0 && elem.props && typeof elem.props.onClick === 'function') {
 	        elem.props.onClick(event);
 	      }
 	    });
-
 	    return _this;
 	  }
-
-	  _createClass(CopyToClipboard, [{
+	  _inherits(CopyToClipboard, _React$PureComponent);
+	  return _createClass(CopyToClipboard, [{
 	    key: "render",
 	    value: function render() {
 	      var _this$props2 = this.props;
-	          _this$props2.text;
-	          _this$props2.onCopy;
-	          _this$props2.options;
-	          var children = _this$props2.children,
-	          props = _objectWithoutProperties(_this$props2, _excluded);
-
+	        _this$props2.text;
+	        _this$props2.onCopy;
+	        _this$props2.options;
+	        var children = _this$props2.children,
+	        props = _objectWithoutProperties(_this$props2, _excluded);
 	      var elem = _react["default"].Children.only(children);
-
 	      return /*#__PURE__*/_react["default"].cloneElement(elem, _objectSpread(_objectSpread({}, props), {}, {
 	        onClick: this.onClick
 	      }));
 	    }
 	  }]);
-
-	  return CopyToClipboard;
 	}(_react["default"].PureComponent);
-
-	Component.CopyToClipboard = CopyToClipboard;
-
 	_defineProperty(CopyToClipboard, "defaultProps", {
 	  onCopy: undefined,
 	  options: undefined
@@ -21695,8 +21542,7 @@ function requireLib () {
 	hasRequiredLib = 1;
 
 	var _require = requireComponent(),
-	    CopyToClipboard = _require.CopyToClipboard;
-
+	  CopyToClipboard = _require.CopyToClipboard;
 	CopyToClipboard.CopyToClipboard = CopyToClipboard;
 	lib = CopyToClipboard;
 	return lib;
@@ -21715,12 +21561,12 @@ var DefaultContext = {
 var IconContext = React.createContext && /*#__PURE__*/React.createContext(DefaultContext);
 
 var _excluded = ["attr", "size", "title"];
-function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
-function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } } return target; }
-function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+function _objectWithoutProperties(e, t) { if (null == e) return {}; var o, r, i = _objectWithoutPropertiesLoose(e, t); if (Object.getOwnPropertySymbols) { var n = Object.getOwnPropertySymbols(e); for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]); } return i; }
+function _objectWithoutPropertiesLoose(r, e) { if (null == r) return {}; var t = {}; for (var n in r) if ({}.hasOwnProperty.call(r, n)) { if (-1 !== e.indexOf(n)) continue; t[n] = r[n]; } return t; }
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), true).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
-function _defineProperty(obj, key, value) { key = _toPropertyKey(key); if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
 function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == typeof i ? i : i + ""; }
 function _toPrimitive(t, r) { if ("object" != typeof t || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r); if ("object" != typeof i) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
 function Tree2Element(tree) {
@@ -21735,11 +21581,9 @@ function GenIcon(data) {
 }
 function IconBase(props) {
   var elem = conf => {
-    var {
-        attr,
-        size,
-        title
-      } = props,
+    var attr = props.attr,
+      size = props.size,
+      title = props.title,
       svgProps = _objectWithoutProperties(props, _excluded);
     var computedSize = size || conf.size || "1em";
     var className;
@@ -21763,10 +21607,10 @@ function IconBase(props) {
 }
 
 // THIS FILE IS AUTO GENERATED
-function HiCheck (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z","clipRule":"evenodd"},"child":[]}]})(props);
-}function HiClipboardCopy (props) {
+function HiClipboardCopy (props) {
   return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"d":"M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"},"child":[]},{"tag":"path","attr":{"d":"M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5zM15 11h2a1 1 0 110 2h-2v-2z"},"child":[]}]})(props);
+}function HiCheck (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z","clipRule":"evenodd"},"child":[]}]})(props);
 }
 
 var Clippy = function (_a) {
@@ -21804,10 +21648,10 @@ var Clippy = function (_a) {
 };
 
 // THIS FILE IS AUTO GENERATED
-function GoChevronDown (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
-}function GoChevronUp (props) {
+function GoChevronUp (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M18.78 15.78a.749.749 0 0 1-1.06 0L12 10.061 6.28 15.78a.749.749 0 1 1-1.06-1.06l6.25-6.25a.749.749 0 0 1 1.06 0l6.25 6.25a.749.749 0 0 1 0 1.06Z"},"child":[]}]})(props);
+}function GoChevronDown (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
 }
 
 // THIS FILE IS AUTO GENERATED
@@ -22084,10 +21928,10 @@ var WarningBox = function (_a) {
 };
 
 // THIS FILE IS AUTO GENERATED
-function FaFire (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 384 512"},"child":[{"tag":"path","attr":{"d":"M216 23.86c0-23.8-30.65-32.77-44.15-13.04C48 191.85 224 200 224 288c0 35.63-29.11 64.46-64.85 63.99-35.17-.45-63.15-29.77-63.15-64.94v-85.51c0-21.7-26.47-32.23-41.43-16.5C27.8 213.16 0 261.33 0 320c0 105.87 86.13 192 192 192s192-86.13 192-192c0-170.29-168-193-168-296.14z"},"child":[]}]})(props);
-}function FaHistory (props) {
+function FaHistory (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M504 255.531c.253 136.64-111.18 248.372-247.82 248.468-59.015.042-113.223-20.53-155.822-54.911-11.077-8.94-11.905-25.541-1.839-35.607l11.267-11.267c8.609-8.609 22.353-9.551 31.891-1.984C173.062 425.135 212.781 440 256 440c101.705 0 184-82.311 184-184 0-101.705-82.311-184-184-184-48.814 0-93.149 18.969-126.068 49.932l50.754 50.754c10.08 10.08 2.941 27.314-11.313 27.314H24c-8.837 0-16-7.163-16-16V38.627c0-14.254 17.234-21.393 27.314-11.314l49.372 49.372C129.209 34.136 189.552 8 256 8c136.81 0 247.747 110.78 248 247.531zm-180.912 78.784l9.823-12.63c8.138-10.463 6.253-25.542-4.21-33.679L288 256.349V152c0-13.255-10.745-24-24-24h-16c-13.255 0-24 10.745-24 24v135.651l65.409 50.874c10.463 8.137 25.541 6.253 33.679-4.21z"},"child":[]}]})(props);
+}function FaFire (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 384 512"},"child":[{"tag":"path","attr":{"d":"M216 23.86c0-23.8-30.65-32.77-44.15-13.04C48 191.85 224 200 224 288c0 35.63-29.11 64.46-64.85 63.99-35.17-.45-63.15-29.77-63.15-64.94v-85.51c0-21.7-26.47-32.23-41.43-16.5C27.8 213.16 0 261.33 0 320c0 105.87 86.13 192 192 192s192-86.13 192-192c0-170.29-168-193-168-296.14z"},"child":[]}]})(props);
 }
 
 /** The cycle the button walks on each click. */
@@ -22182,7 +22026,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get(this.api, '/history/activity-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getActivities(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -22211,7 +22055,7 @@ var HistoryService = /** @class */ (function () {
                                 cleanedParams[key] = typeof value === 'boolean' ? String(value) : value;
                             }
                         }
-                        return [4 /*yield*/, get(this.api, '/history/activity-instance', cleanedParams)];
+                        return [4 /*yield*/, getHistoryCollection(this.api, '/history/activity-instance', cleanedParams)];
                     case 1:
                         result = _c.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -22231,7 +22075,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get(this.api, '/history/variable-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getVariables(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -22251,7 +22095,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get(this.api, '/history/decision-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getDecisions(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -22464,7 +22308,7 @@ var Plugin = function (_a) {
             var defaultExpressions = [
                 { category: 'started', operator: 'after', value: weekAgo },
                 { category: 'version', operator: '==', value: String(processVersion) },
-                { category: 'maxResults', operator: 'is', value: String(DEFAULT_MAX_RESULTS) },
+                { category: 'maxResults', operator: 'is', value: String(DEFAULT_MAX_RESULTS$1) },
             ];
             setExpressions(defaultExpressions);
             setInitialFilterSet(true);
@@ -22487,7 +22331,7 @@ var Plugin = function (_a) {
                 switch (_b.label) {
                     case 0:
                         _b.trys.push([0, 2, , 3]);
-                        limit = Number((_a = query['maxResults']) !== null && _a !== void 0 ? _a : DEFAULT_MAX_RESULTS);
+                        limit = Number((_a = query['maxResults']) !== null && _a !== void 0 ? _a : DEFAULT_MAX_RESULTS$1);
                         probe = Number.isFinite(limit) && limit > 0 ? __assign(__assign({}, query), { maxResults: String(limit + 1) }) : query;
                         return [4 /*yield*/, historyService.getActivitiesByDefinition(processDefinitionId, probe)];
                     case 1:
@@ -22519,11 +22363,11 @@ var Plugin = function (_a) {
     }, [historyService, processDefinitionId, query]);
     reactExports.useEffect(function () {
         if (expressions.length > 0) {
-            var parsed = parseActivityInstanceExpressions(expressions, DEFAULT_MAX_RESULTS);
+            var parsed = parseActivityInstanceExpressions(expressions, DEFAULT_MAX_RESULTS$1);
             setQuery(activityInstanceQueryToRecord(parsed));
         }
         else {
-            setQuery(getDefaultActivityInstanceQuery(DEFAULT_MAX_RESULTS));
+            setQuery(getDefaultActivityInstanceQuery(DEFAULT_MAX_RESULTS$1));
         }
     }, [expressions]);
     // Overlay

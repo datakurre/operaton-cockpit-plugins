@@ -755,12 +755,12 @@ var DefaultContext = {
 var IconContext = React.createContext && /*#__PURE__*/React.createContext(DefaultContext);
 
 var _excluded = ["attr", "size", "title"];
-function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
-function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } } return target; }
-function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+function _objectWithoutProperties(e, t) { if (null == e) return {}; var o, r, i = _objectWithoutPropertiesLoose(e, t); if (Object.getOwnPropertySymbols) { var n = Object.getOwnPropertySymbols(e); for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]); } return i; }
+function _objectWithoutPropertiesLoose(r, e) { if (null == r) return {}; var t = {}; for (var n in r) if ({}.hasOwnProperty.call(r, n)) { if (-1 !== e.indexOf(n)) continue; t[n] = r[n]; } return t; }
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), true).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
-function _defineProperty(obj, key, value) { key = _toPropertyKey(key); if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
 function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == typeof i ? i : i + ""; }
 function _toPrimitive(t, r) { if ("object" != typeof t || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r); if ("object" != typeof i) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
 function Tree2Element(tree) {
@@ -775,11 +775,9 @@ function GenIcon(data) {
 }
 function IconBase(props) {
   var elem = conf => {
-    var {
-        attr,
-        size,
-        title
-      } = props,
+    var attr = props.attr,
+      size = props.size,
+      title = props.title,
       svgProps = _objectWithoutProperties(props, _excluded);
     var computedSize = size || conf.size || "1em";
     var className;
@@ -803,14 +801,14 @@ function IconBase(props) {
 }
 
 // THIS FILE IS AUTO GENERATED
-function GoCheck (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M21.03 5.72a.75.75 0 0 1 0 1.06l-11.5 11.5a.747.747 0 0 1-1.072-.012l-5.5-5.75a.75.75 0 1 1 1.084-1.036l4.97 5.195L19.97 5.72a.75.75 0 0 1 1.06 0Z"},"child":[]}]})(props);
-}function GoChevronDown (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
+function GoX (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.72 5.72a.75.75 0 0 1 1.06 0L12 10.94l5.22-5.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L13.06 12l5.22 5.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L12 13.06l-5.22 5.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L10.94 12 5.72 6.78a.75.75 0 0 1 0-1.06Z"},"child":[]}]})(props);
 }function GoChevronUp (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M18.78 15.78a.749.749 0 0 1-1.06 0L12 10.061 6.28 15.78a.749.749 0 1 1-1.06-1.06l6.25-6.25a.749.749 0 0 1 1.06 0l6.25 6.25a.749.749 0 0 1 0 1.06Z"},"child":[]}]})(props);
-}function GoX (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.72 5.72a.75.75 0 0 1 1.06 0L12 10.94l5.22-5.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L13.06 12l5.22 5.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L12 13.06l-5.22 5.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L10.94 12 5.72 6.78a.75.75 0 0 1 0-1.06Z"},"child":[]}]})(props);
+}function GoChevronDown (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
+}function GoCheck (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M21.03 5.72a.75.75 0 0 1 0 1.06l-11.5 11.5a.747.747 0 0 1-1.072-.012l-5.5-5.75a.75.75 0 1 1 1.084-1.036l4.97 5.195L19.97 5.72a.75.75 0 0 1 1.06 0Z"},"child":[]}]})(props);
 }
 
 /**
@@ -941,31 +939,31 @@ var DecisionSelector = function (_a) {
  * @return {T[]}
  */
 
-const nativeToString$8 = Object.prototype.toString;
-const nativeHasOwnProperty$6 = Object.prototype.hasOwnProperty;
+const nativeToString = Object.prototype.toString;
+const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
 
-function isUndefined$8(obj) {
+function isUndefined$2(obj) {
   return obj === undefined;
 }
 
-function isDefined$2(obj) {
+function isDefined(obj) {
   return obj !== undefined;
 }
 
-function isNil$6(obj) {
+function isNil(obj) {
   return obj == null;
 }
 
-function isArray$8(obj) {
-  return nativeToString$8.call(obj) === '[object Array]';
+function isArray$3(obj) {
+  return nativeToString.call(obj) === '[object Array]';
 }
 
-function isObject$3(obj) {
-  return nativeToString$8.call(obj) === '[object Object]';
+function isObject(obj) {
+  return nativeToString.call(obj) === '[object Object]';
 }
 
-function isNumber$3(obj) {
-  return nativeToString$8.call(obj) === '[object Number]';
+function isNumber$1(obj) {
+  return nativeToString.call(obj) === '[object Number]';
 }
 
 /**
@@ -973,8 +971,8 @@ function isNumber$3(obj) {
  *
  * @return {boolean}
  */
-function isFunction$5(obj) {
-  const tag = nativeToString$8.call(obj);
+function isFunction$1(obj) {
+  const tag = nativeToString.call(obj);
 
   return (
     tag === '[object Function]' ||
@@ -985,8 +983,8 @@ function isFunction$5(obj) {
   );
 }
 
-function isString$4(obj) {
-  return nativeToString$8.call(obj) === '[object String]';
+function isString$1(obj) {
+  return nativeToString.call(obj) === '[object String]';
 }
 
 /**
@@ -997,8 +995,8 @@ function isString$4(obj) {
  *
  * @return {Boolean}
  */
-function has$6(target, key) {
-  return !isNil$6(target) && nativeHasOwnProperty$6.call(target, key);
+function has(target, key) {
+  return !isNil(target) && nativeHasOwnProperty.call(target, key);
 }
 
 /**
@@ -1061,13 +1059,13 @@ function has$6(target, key) {
  *
  * @return {Object}
  */
-function find$4(collection, matcher) {
+function find$1(collection, matcher) {
 
-  const matchFn = toMatcher$3(matcher);
+  const matchFn = toMatcher(matcher);
 
   let match;
 
-  forEach$6(collection, function(val, key) {
+  forEach(collection, function(val, key) {
     if (matchFn(val, key)) {
       match = val;
 
@@ -1081,6 +1079,33 @@ function find$4(collection, matcher) {
 
 
 /**
+ * Find element index in collection.
+ *
+ * @template T
+ * @param {Collection<T>} collection
+ * @param {Matcher<T>} matcher
+ *
+ * @return {number | string | undefined}
+ */
+function findIndex(collection, matcher) {
+
+  const matchFn = toMatcher(matcher);
+
+  let idx = isArray$3(collection) ? -1 : undefined;
+
+  forEach(collection, function(val, key) {
+    if (matchFn(val, key)) {
+      idx = key;
+
+      return false;
+    }
+  });
+
+  return idx;
+}
+
+
+/**
  * Filter elements in collection.
  *
  * @template T
@@ -1089,13 +1114,13 @@ function find$4(collection, matcher) {
  *
  * @return {T[]} result
  */
-function filter$1(collection, matcher) {
+function filter(collection, matcher) {
 
-  const matchFn = toMatcher$3(matcher);
+  const matchFn = toMatcher(matcher);
 
   let result = [];
 
-  forEach$6(collection, function(val, key) {
+  forEach(collection, function(val, key) {
     if (matchFn(val, key)) {
       result.push(val);
     }
@@ -1115,20 +1140,20 @@ function filter$1(collection, matcher) {
  *
  * @return {T} return result that stopped the iteration
  */
-function forEach$6(collection, iterator) {
+function forEach(collection, iterator) {
 
   let val,
       result;
 
-  if (isUndefined$8(collection)) {
+  if (isUndefined$2(collection)) {
     return;
   }
 
-  const convertKey = isArray$8(collection) ? toNum$6 : identity$6;
+  const convertKey = isArray$3(collection) ? toNum : identity;
 
   for (let key in collection) {
 
-    if (has$6(collection, key)) {
+    if (has(collection, key)) {
       val = collection[key];
 
       result = iterator(val, convertKey(key));
@@ -1153,9 +1178,9 @@ function forEach$6(collection, iterator) {
  *
  * @return {V} result returned from last iterator
  */
-function reduce$1(collection, iterator, result) {
+function reduce(collection, iterator, result) {
 
-  forEach$6(collection, function(value, idx) {
+  forEach(collection, function(value, idx) {
     result = iterator(result, value, idx);
   });
 
@@ -1172,11 +1197,32 @@ function reduce$1(collection, iterator, result) {
  *
  * @return {Boolean}
  */
-function every$1(collection, matcher) {
+function every(collection, matcher) {
 
-  return !!reduce$1(collection, function(matches, val, key) {
+  return !!reduce(collection, function(matches, val, key) {
     return matches && matcher(val, key);
   }, true);
+}
+
+
+/**
+ * Transform a collection into another collection
+ * by piping each member through the given fn.
+ *
+ * @param  {Object|Array}   collection
+ * @param  {Function} fn
+ *
+ * @return {Array} transformed collection
+ */
+function map(collection, fn) {
+
+  let result = [];
+
+  forEach(collection, function(val, key) {
+    result.push(fn(val, key));
+  });
+
+  return result;
 }
 
 
@@ -1201,7 +1247,7 @@ function matchPattern(pattern) {
 
   return function(el) {
 
-    return every$1(pattern, function(val, key) {
+    return every(pattern, function(val, key) {
       return el[key] === val;
     });
 
@@ -1215,24 +1261,25 @@ function matchPattern(pattern) {
  *
  * @return {MatchFn<T>}
  */
-function toMatcher$3(matcher) {
-  return isFunction$5(matcher) ? matcher : (e) => {
+function toMatcher(matcher) {
+  return isFunction$1(matcher) ? matcher : (e) => {
     return e === matcher;
   };
 }
 
 
-function identity$6(arg) {
+function identity(arg) {
   return arg;
 }
 
-function toNum$6(arg) {
+function toNum(arg) {
   return Number(arg);
 }
 
 /**
+ * @template {(...args: any[]) => any} T
  * @typedef { {
- *   (...args: any[]): any;
+ *   (...args: Parameters<T>): void;
  *   flush: () => void;
  *   cancel: () => void;
  * } } DebouncedFunction
@@ -1245,12 +1292,14 @@ function toNum$6(arg) {
  * Lodash-style the function exposes methods to `#clear`
  * and `#flush` to control internal behavior.
  *
- * @param  {Function} fn
- * @param  {Number} timeout
+ * @template {(...args: any[]) => any} T
  *
- * @return {DebouncedFunction} debounced function
+ * @param  {T} fn
+ * @param  {number} timeout
+ *
+ * @return {DebouncedFunction<T>} debounced function
  */
-function debounce$1(fn, timeout) {
+function debounce(fn, timeout) {
 
   let timer;
 
@@ -1295,7 +1344,7 @@ function debounce$1(fn, timeout) {
   }
 
   /**
-   * @type { DebouncedFunction }
+   * @type {DebouncedFunction<T>}
    */
   function callback(...args) {
     lastNow = Date.now();
@@ -1316,6 +1365,35 @@ function debounce$1(fn, timeout) {
 }
 
 /**
+ * Throttle fn, calling at most once
+ * in the given interval.
+ *
+ * @template {(...args: any[]) => any} T
+ *
+ * @param  {T} fn
+ * @param  {number} interval
+ *
+ * @return {(...args: Parameters<T>) => void} throttled function
+ */
+function throttle(fn, interval) {
+  let throttling = false;
+
+  return function(...args) {
+
+    if (throttling) {
+      return;
+    }
+
+    fn(...args);
+    throttling = true;
+
+    setTimeout(() => {
+      throttling = false;
+    }, interval);
+  };
+}
+
+/**
  * Bind function against target <this>.
  *
  * @param  {Function} fn
@@ -1323,7 +1401,7 @@ function debounce$1(fn, timeout) {
  *
  * @return {Function} bound function
  */
-function bind$2(fn, target) {
+function bind$1(fn, target) {
   return fn.bind(target);
 }
 
@@ -1335,8 +1413,87 @@ function bind$2(fn, target) {
  *
  * @return {Object} the target
  */
-function assign$a(target, ...others) {
+function assign$1(target, ...others) {
   return Object.assign(target, ...others);
+}
+
+/**
+ * Sets a nested property of a given object to the specified value.
+ *
+ * This mutates the object and returns it.
+ *
+ * @template T
+ *
+ * @param {T} target The target of the set operation.
+ * @param {(string|number)[]} path The path to the nested value.
+ * @param {any} value The value to set.
+ *
+ * @return {T}
+ */
+function set(target, path, value) {
+
+  let currentTarget = target;
+
+  forEach(path, function(key, idx) {
+
+    if (typeof key !== 'number' && typeof key !== 'string') {
+      throw new Error('illegal key type: ' + typeof key + '. Key should be of type number or string.');
+    }
+
+    if (key === 'constructor') {
+      throw new Error('illegal key: constructor');
+    }
+
+    if (key === '__proto__') {
+      throw new Error('illegal key: __proto__');
+    }
+
+    let nextKey = path[idx + 1];
+    let nextTarget = currentTarget[key];
+
+    if (isDefined(nextKey) && isNil(nextTarget)) {
+      nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
+    }
+
+    if (isUndefined$2(nextKey)) {
+      if (isUndefined$2(value)) {
+        delete currentTarget[key];
+      } else {
+        currentTarget[key] = value;
+      }
+    } else {
+      currentTarget = nextTarget;
+    }
+  });
+
+  return target;
+}
+
+/**
+ * Pick properties from the given target.
+ *
+ * @template T
+ * @template {any[]} V
+ *
+ * @param {T} target
+ * @param {V} properties
+ *
+ * @return Pick<T, V>
+ */
+function pick(target, properties) {
+
+  let result = {};
+
+  let obj = Object(target);
+
+  forEach(properties, function(prop) {
+
+    if (prop in obj) {
+      result[prop] = target[prop];
+    }
+  });
+
+  return result;
 }
 
 var FN_REF = '__fn';
@@ -1480,11 +1637,11 @@ function EventBus() {
  *
  * Returning anything but `undefined` from a listener will stop the listener propagation.
  *
- * @template T
+ * @template {keyof EventMap} EventName
  *
- * @param {string|string[]} events to subscribe to
+ * @param {EventName} events to subscribe to
  * @param {number} [priority=1000] listen priority
- * @param {EventBusEventCallback<T>} callback
+ * @param {EventBusEventCallback<EventMap[EventName]>} callback
  * @param {any} [that] callback context
  */
 /**
@@ -1499,31 +1656,31 @@ function EventBus() {
  *
  * Returning anything but `undefined` from a listener will stop the listener propagation.
  *
- * @template {keyof EventMap} EventName
+ * @template T
  *
- * @param {EventName} events to subscribe to
+ * @param {string|string[]} events to subscribe to
  * @param {number} [priority=1000] listen priority
- * @param {EventBusEventCallback<EventMap[EventName]>} callback
+ * @param {EventBusEventCallback<T>} callback
  * @param {any} [that] callback context
  */
 EventBus.prototype.on = function(events, priority, callback, that) {
 
-  events = isArray$8(events) ? events : [ events ];
+  events = isArray$3(events) ? events : [ events ];
 
-  if (isFunction$5(priority)) {
+  if (isFunction$1(priority)) {
     that = callback;
     callback = priority;
     priority = DEFAULT_PRIORITY$2;
   }
 
-  if (!isNumber$3(priority)) {
+  if (!isNumber$1(priority)) {
     throw new Error('priority must be a number');
   }
 
   var actualCallback = callback;
 
   if (that) {
-    actualCallback = bind$2(callback, that);
+    actualCallback = bind$1(callback, that);
 
     // make sure we remember and are able to remove
     // bound callbacks via {@link #off} using the original
@@ -1547,16 +1704,6 @@ EventBus.prototype.on = function(events, priority, callback, that) {
  *
  * Register an event listener that is called only once.
  *
- * @template T
- *
- * @param {string|string[]} events to subscribe to
- * @param {number} [priority=1000] the listen priority
- * @param {EventBusEventCallback<T>} callback
- * @param {any} [that] callback context
- */
-/**
- * Register an event listener that is called only once.
- *
  * @template {keyof EventMap} EventName
  *
  * @param {EventName} events to subscribe to
@@ -1564,16 +1711,26 @@ EventBus.prototype.on = function(events, priority, callback, that) {
  * @param {EventBusEventCallback<EventMap[EventName]>} callback
  * @param {any} [that] callback context
  */
+/**
+ * Register an event listener that is called only once.
+ *
+ * @template T
+ *
+ * @param {string|string[]} events to subscribe to
+ * @param {number} [priority=1000] the listen priority
+ * @param {EventBusEventCallback<T>} callback
+ * @param {any} [that] callback context
+ */
 EventBus.prototype.once = function(events, priority, callback, that) {
   var self = this;
 
-  if (isFunction$5(priority)) {
+  if (isFunction$1(priority)) {
     that = callback;
     callback = priority;
     priority = DEFAULT_PRIORITY$2;
   }
 
-  if (!isNumber$3(priority)) {
+  if (!isNumber$1(priority)) {
     throw new Error('priority must be a number');
   }
 
@@ -1606,7 +1763,7 @@ EventBus.prototype.once = function(events, priority, callback, that) {
  */
 EventBus.prototype.off = function(events, callback) {
 
-  events = isArray$8(events) ? events : [ events ];
+  events = isArray$3(events) ? events : [ events ];
 
   var self = this;
 
@@ -1931,7 +2088,7 @@ InternalEvent.prototype.preventDefault = function() {
 };
 
 InternalEvent.prototype.init = function(data) {
-  assign$a(this, data || {});
+  assign$1(this, data || {});
 };
 
 
@@ -1945,231 +2102,6 @@ InternalEvent.prototype.init = function(data) {
  */
 function invokeFunction(fn, args) {
   return fn.apply(null, args);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$7 = Object.prototype.toString;
-
-function isString$3(obj) {
-  return nativeToString$7.call(obj) === '[object String]';
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$9(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$6 = Object.prototype.toString;
-const nativeHasOwnProperty$5 = Object.prototype.hasOwnProperty;
-
-function isUndefined$7(obj) {
-  return obj === undefined;
-}
-
-function isDefined$1(obj) {
-  return obj !== undefined;
-}
-
-function isNil$5(obj) {
-  return obj == null;
-}
-
-function isArray$7(obj) {
-  return nativeToString$6.call(obj) === '[object Array]';
-}
-
-function isObject$2(obj) {
-  return nativeToString$6.call(obj) === '[object Object]';
-}
-
-function isString$2(obj) {
-  return nativeToString$6.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$5(target, key) {
-  return !isNil$5(target) && nativeHasOwnProperty$5.call(target, key);
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$5(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$7(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$7(collection) ? toNum$5 : identity$5;
-
-  for (let key in collection) {
-
-    if (has$5(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-function identity$5(arg) {
-  return arg;
-}
-
-function toNum$5(arg) {
-  return Number(arg);
-}
-
-/**
- * Bind function against target <this>.
- *
- * @param  {Function} fn
- * @param  {Object}   target
- *
- * @return {Function} bound function
- */
-function bind$1(fn, target) {
-  return fn.bind(target);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$8(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Sets a nested property of a given object to the specified value.
- *
- * This mutates the object and returns it.
- *
- * @template T
- *
- * @param {T} target The target of the set operation.
- * @param {(string|number)[]} path The path to the nested value.
- * @param {any} value The value to set.
- *
- * @return {T}
- */
-function set(target, path, value) {
-
-  let currentTarget = target;
-
-  forEach$5(path, function(key, idx) {
-
-    if (typeof key !== 'number' && typeof key !== 'string') {
-      throw new Error('illegal key type: ' + typeof key + '. Key should be of type number or string.');
-    }
-
-    if (key === 'constructor') {
-      throw new Error('illegal key: constructor');
-    }
-
-    if (key === '__proto__') {
-      throw new Error('illegal key: __proto__');
-    }
-
-    let nextKey = path[idx + 1];
-    let nextTarget = currentTarget[key];
-
-    if (isDefined$1(nextKey) && isNil$5(nextTarget)) {
-      nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
-    }
-
-    if (isUndefined$7(nextKey)) {
-      if (isUndefined$7(value)) {
-        delete currentTarget[key];
-      } else {
-        currentTarget[key] = value;
-      }
-    } else {
-      currentTarget = nextTarget;
-    }
-  });
-
-  return target;
-}
-
-/**
- * Pick properties from the given target.
- *
- * @template T
- * @template {any[]} V
- *
- * @param {T} target
- * @param {V} properties
- *
- * @return Pick<T, V>
- */
-function pick$1(target, properties) {
-
-  let result = {};
-
-  let obj = Object(target);
-
-  forEach$5(properties, function(prop) {
-
-    if (prop in obj) {
-      result[prop] = target[prop];
-    }
-  });
-
-  return result;
 }
 
 /**
@@ -2312,7 +2244,7 @@ Factory.prototype.createType = function(descriptor) {
       prototype = Object.create(Base$1.prototype);
 
   // initialize default values
-  forEach$5(descriptor.properties, function(p) {
+  forEach(descriptor.properties, function(p) {
     if (!p.isMany && p.default !== undefined) {
       prototype[p.name] = p.default;
     }
@@ -2333,7 +2265,7 @@ Factory.prototype.createType = function(descriptor) {
     props.define(this, '$attrs', { value: {} });
     props.define(this, '$parent', { writable: true });
 
-    forEach$5(attrs, bind$1(function(val, key) {
+    forEach(attrs, bind$1(function(val, key) {
       this.set(key, val);
     }, this));
   }
@@ -2352,23 +2284,23 @@ Factory.prototype.createType = function(descriptor) {
 /**
  * Built-in moddle types
  */
-var BUILTINS = {
+var BUILTINS = assign$1(Object.create(null), {
   String: true,
   Boolean: true,
   Integer: true,
   Real: true,
   Element: true
-};
+});
 
 /**
  * Converters for built-in types from string representations
  */
-var TYPE_CONVERTERS = {
+var TYPE_CONVERTERS = assign$1(Object.create(null), {
   String: function(s) { return s; },
   Boolean: function(s) { return s === 'true'; },
   Integer: function(s) { return parseInt(s, 10); },
   Real: function(s) { return parseFloat(s); }
-};
+});
 
 /**
  * @typedef {'String'} StringType
@@ -2572,7 +2504,7 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, RegisteredTypeDef>}
    */
-  this.allTypesByName = {};
+  this.allTypesByName = Object.create(null);
 
   /**
    * @private
@@ -2584,14 +2516,14 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, PropertyDescriptor>}
    */
-  this.propertiesByName = {};
+  this.propertiesByName = Object.create(null);
 }
 
 /**
  * @return {EffectiveDescriptor}
  */
 DescriptorBuilder.prototype.build = function() {
-  return pick$1(this, [
+  return pick(this, [
     'ns',
     'name',
     'allTypes',
@@ -2818,10 +2750,10 @@ DescriptorBuilder.prototype.addTrait = function(t, inherited) {
     return;
   }
 
-  forEach$5(t.properties, bind$1(function(p) {
+  forEach(t.properties, bind$1(function(p) {
 
     // clone property to allow extensions
-    p = assign$8({}, p, {
+    p = assign$1({}, p, {
       name: p.ns.localName,
       inherited: inherited
     });
@@ -2898,12 +2830,12 @@ function Registry(packages, properties) {
    * @private
    * @type {Record<string, RegisteredPackage>} registered packages map
    */
-  this.packageMap = {};
+  this.packageMap = Object.create(null);
 
   /**
    * @type {Record<string,RegisteredTypeDef>}
    */
-  this.typeMap = {};
+  this.typeMap = Object.create(null);
 
   /**
    * @private
@@ -2917,7 +2849,7 @@ function Registry(packages, properties) {
    */
   this.properties = properties;
 
-  forEach$5(packages, bind$1(this.registerPackage, this));
+  forEach(packages, bind$1(this.registerPackage, this));
 }
 
 /**
@@ -2942,7 +2874,7 @@ Registry.prototype.getPackages = function() {
 Registry.prototype.registerPackage = function(pkg) {
 
   // copy package
-  pkg = assign$8({}, pkg);
+  pkg = assign$1({}, pkg);
 
   var pkgMap = this.packageMap;
 
@@ -2950,7 +2882,7 @@ Registry.prototype.registerPackage = function(pkg) {
   ensureAvailable(pkgMap, pkg, 'uri');
 
   // register types
-  forEach$5(pkg.types, bind$1(function(descriptor) {
+  forEach(pkg.types, bind$1(function(descriptor) {
     this.registerType(descriptor, pkg);
   }, this));
 
@@ -2965,19 +2897,19 @@ Registry.prototype.registerPackage = function(pkg) {
  * @param {RegisteredPackage} pkg
  */
 Registry.prototype.registerType = function(type, pkg) {
-  type = assign$8({}, type, {
+  type = assign$1({}, type, {
     superClass: (type.superClass || []).slice(),
     extends: (type.extends || []).slice(),
     properties: (type.properties || []).slice(),
-    meta: assign$8((type.meta || {}))
+    meta: assign$1({}, type.meta || {})
   });
 
   var ns = parseName(type.name, pkg.prefix),
       name = ns.name,
-      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = {};
+      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = Object.create(null);
 
   // parse properties
-  forEach$5(type.properties, bind$1(function(p) {
+  forEach(type.properties, bind$1(function(p) {
 
     // namespace property names
     var propertyNs = parseName(p.name, ns.prefix),
@@ -2988,7 +2920,7 @@ Registry.prototype.registerType = function(type, pkg) {
       p.type = parseName(p.type, propertyNs.prefix).name;
     }
 
-    assign$8(p, {
+    assign$1(p, {
       ns: propertyNs,
       name: propertyName
     });
@@ -2997,13 +2929,13 @@ Registry.prototype.registerType = function(type, pkg) {
   }, this));
 
   // update ns + name
-  assign$8(type, {
+  assign$1(type, {
     ns: ns,
     name: name,
     propertiesByName: propertiesByName
   });
 
-  forEach$5(type.extends, bind$1(function(extendsName) {
+  forEach(type.extends, bind$1(function(extendsName) {
     var extendsNameNs = parseName(extendsName, ns.prefix);
 
     var extended = this.typeMap[extendsNameNs.name];
@@ -3074,12 +3006,12 @@ Registry.prototype.mapTypes = function(nsName, iterator, trait) {
     throw new Error('unknown type <' + nsName.name + '>');
   }
 
-  forEach$5(type.superClass, trait ? traverseTrait : traverseSuper);
+  forEach(type.superClass, trait ? traverseTrait : traverseSuper);
 
   // call iterator with (type, inherited=!trait)
   iterator(type, !trait);
 
-  forEach$5(type.traits, traverseTrait);
+  forEach(type.traits, traverseTrait);
 };
 
 /**
@@ -3160,7 +3092,7 @@ function Properties(model) {
  */
 Properties.prototype.set = function(target, name, value) {
 
-  if (!isString$2(name) || !name.length) {
+  if (!isString$1(name) || !name.length) {
     throw new TypeError('property name must be a non-empty string');
   }
 
@@ -3168,7 +3100,7 @@ Properties.prototype.set = function(target, name, value) {
 
   var propertyName = property && property.name;
 
-  if (isUndefined$6(value)) {
+  if (isUndefined$1(value)) {
 
     // unset the property, if the specified value is undefined;
     // delete from $attrs (for extensions) or the target itself
@@ -3234,7 +3166,7 @@ Properties.prototype.define = function(target, name, options) {
 
     // use getters for read-only variables to support ES6 proxies
     // cf. https://github.com/bpmn-io/internal-docs/issues/386
-    options = assign$8({}, options, {
+    options = assign$1({}, options, {
       get: function() { return value; }
     });
 
@@ -3302,7 +3234,7 @@ Properties.prototype.getProperty = function(target, name) {
   return null;
 };
 
-function isUndefined$6(val) {
+function isUndefined$1(val) {
   return typeof val === 'undefined';
 }
 
@@ -3434,7 +3366,7 @@ function Moddle(packages, config = {}) {
   /**
    * @type {Record<string,ModdleElementType>}
    */
-  this.typeCache = {};
+  this.typeCache = Object.create(null);
 
   /**
    * @type {Readonly<{readonly strict?: boolean}>}
@@ -3485,7 +3417,7 @@ Moddle.prototype.getType = function(descriptor) {
 
   var cache = this.typeCache;
 
-  var name = isString$2(descriptor) ? descriptor : descriptor.ns.name;
+  var name = isString$1(descriptor) ? descriptor : descriptor.ns.name;
 
   var type = cache[name];
 
@@ -3560,8 +3492,8 @@ Moddle.prototype.createAny = function(name, nsUri, properties) {
   this.properties.define(element, '$parent', { enumerable: false, writable: true });
   this.properties.define(element, '$instanceOf', { enumerable: false, writable: true });
 
-  forEach$5(properties, function(a, key) {
-    if (isObject$2(a) && a.value !== undefined) {
+  forEach(properties, function(a, key) {
+    if (isObject(a) && a.value !== undefined) {
       element[a.name] = a.value;
     } else {
       element[key] = a;
@@ -3641,264 +3573,6 @@ Moddle.prototype.getTypeDescriptor = function(type) {
   return this.registry.typeMap[type];
 };
 
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$5 = Object.prototype.toString;
-const nativeHasOwnProperty$4 = Object.prototype.hasOwnProperty;
-
-function isUndefined$5(obj) {
-  return obj === undefined;
-}
-
-function isNil$4(obj) {
-  return obj == null;
-}
-
-function isArray$6(obj) {
-  return nativeToString$5.call(obj) === '[object Array]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction$4(obj) {
-  const tag = nativeToString$5.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-function isString$1(obj) {
-  return nativeToString$5.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$4(target, key) {
-  return !isNil$4(target) && nativeHasOwnProperty$4.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find$3(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let match;
-
-  forEach$4(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Find element index in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {number | string | undefined}
- */
-function findIndex(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let idx = isArray$6(collection) ? -1 : undefined;
-
-  forEach$4(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      idx = key;
-
-      return false;
-    }
-  });
-
-  return idx;
-}
-
-
-/**
- * Filter elements in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {T[]} result
- */
-function filter(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let result = [];
-
-  forEach$4(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      result.push(val);
-    }
-  });
-
-  return result;
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$4(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$5(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$6(collection) ? toNum$4 : identity$4;
-
-  for (let key in collection) {
-
-    if (has$4(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher$2(matcher) {
-  return isFunction$4(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity$4(arg) {
-  return arg;
-}
-
-function toNum$4(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$7(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
 var fromCharCode = String.fromCharCode;
 
 var hasOwnProperty$1 = Object.prototype.hasOwnProperty;
@@ -3976,12 +3650,41 @@ function getter(getFn) {
   };
 }
 
-function cloneNsMatrix(nsMatrix) {
-  var clone = {}, key;
-  for (key in nsMatrix) {
-    clone[key] = nsMatrix[key];
+/**
+ * Set a namespace matrix entry, recording the previous
+ * value on the given change log for later restoration.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ * @param {string} key
+ * @param {string} value
+ */
+function setNsEntry(nsMatrix, changes, key, value) {
+  if (!(key in changes)) {
+    changes[key] = key in nsMatrix ? nsMatrix[key] : null;
   }
-  return clone;
+
+  nsMatrix[key] = value;
+}
+
+/**
+ * Restore a namespace matrix, applying the given change log.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ */
+function restoreNsMatrix(nsMatrix, changes) {
+  var key, value;
+
+  for (key in changes) {
+    value = changes[key];
+
+    if (value === null) {
+      delete nsMatrix[key];
+    } else {
+      nsMatrix[key] = value;
+    }
+  }
 }
 
 function uriPrefix(prefix) {
@@ -3989,7 +3692,7 @@ function uriPrefix(prefix) {
 }
 
 function buildNsMatrix(nsUriToPrefix) {
-  var nsMatrix = {},
+  var nsMatrix = Object.create(null),
       uri,
       prefix;
 
@@ -4017,10 +3720,10 @@ function throwFunc(err) {
  *
  * @param  {!Object<string, ?>=} options
  */
-function Parser$1(options) {
+function Parser(options) {
 
   if (!this) {
-    return new Parser$1(options);
+    return new Parser(options);
   }
 
   var proxy = options && options['proxy'];
@@ -4036,6 +3739,33 @@ function Parser$1(options) {
       onAttention;
 
   var getContext = noopGetContext;
+
+  /**
+   * Are we currently consuming a chunked stream of XML,
+   * i.e. is a `write` call in progress that may be followed
+   * by more chunks?
+   *
+   * @type {boolean}
+   */
+  var streaming = false;
+
+  /**
+   * Did we already encounter the root tag?
+   *
+   * Persisted across `write` calls so we can detect a missing
+   * start tag once the stream ends.
+   *
+   * @type {boolean}
+   */
+  var rootTagFound = false;
+
+  /**
+   * Not yet parsed remainder of the previously written chunk,
+   * i.e. an incomplete token that awaits more input.
+   *
+   * @type {string}
+   */
+  var leftoverXml = '';
 
   /**
    * Do we need to parse the current elements attributes for namespaces?
@@ -4064,6 +3794,13 @@ function Parser$1(options) {
    * @type {boolean}
    */
   var parseStop = false;
+
+  /**
+   * Namespace + node state shared across (streamed) parse runs.
+   */
+  var nsChangesStack,
+      nsMatrix,
+      nodeStack;
 
   /**
    * A map of { uri: prefix } used by the parser.
@@ -4163,7 +3900,7 @@ function Parser$1(options) {
       throw error$1('required args <nsMap={}>');
     }
 
-    var _nsUriToPrefix = {}, k;
+    var _nsUriToPrefix = Object.create(null), k;
 
     for (k in nsMap) {
       _nsUriToPrefix[k] = nsMap[k];
@@ -4176,7 +3913,22 @@ function Parser$1(options) {
   };
 
   /**
-   * Parse xml string.
+   * Reset the parser state before a (streamed) parse run.
+   */
+  function resetState() {
+    nsChangesStack = isNamespace ? [] : null;
+    nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null;
+    nodeStack = [];
+
+    getContext = noopGetContext;
+    parseStop = false;
+    returnError = null;
+    rootTagFound = false;
+    leftoverXml = '';
+  }
+
+  /**
+   * Parse a complete xml string.
    *
    * @param  {string} xml
    *
@@ -4187,10 +3939,68 @@ function Parser$1(options) {
       throw error$1('required args <xml=string>');
     }
 
-    returnError = null;
+    if (streaming) {
+      throw error$1('parse during stream; call end() first');
+    }
+
+    resetState();
 
     parse(xml);
 
+    getContext = noopGetContext;
+    parseStop = false;
+
+    return returnError;
+  };
+
+  /**
+   * Write the next chunk of a streamed xml string.
+   *
+   * Parse events are emitted for all complete tokens; an
+   * incomplete trailing token is buffered until the next
+   * `write` or, ultimately, reported as an error on `end`.
+   *
+   * @param  {string} xml
+   *
+   * @return {Parser} self
+   */
+  this['write'] = function(xml) {
+    if (typeof xml !== 'string') {
+      throw error$1('required args <xml=string>');
+    }
+
+    if (!streaming) {
+      resetState();
+      streaming = true;
+    }
+
+    if (!returnError) {
+      leftoverXml = parse(leftoverXml + xml, true) || '';
+    }
+
+    return this;
+  };
+
+  /**
+   * Finish parsing a streamed xml string, i.e. signal that
+   * no more chunks will be written.
+   *
+   * @return {Error} returnError, if not thrown
+   */
+  this['end'] = function() {
+    if (!streaming) {
+      resetState();
+    }
+
+    // flush the buffered remainder, now treating an incomplete
+    // trailing token as a hard error
+    streaming = false;
+
+    if (!returnError) {
+      parse(leftoverXml);
+    }
+
+    leftoverXml = '';
     getContext = noopGetContext;
     parseStop = false;
 
@@ -4207,13 +4017,26 @@ function Parser$1(options) {
   /**
    * Parse string, invoking configured listeners on element.
    *
-   * @param  {string} xml
+   * Namespace and node stack state is shared across (streamed)
+   * invocations via the enclosing parser scope.
+   *
+   * Internal note: while `streaming`, an incomplete trailing token
+   * is not treated as an error but returned so `write` can buffer it
+   * and prepend it to the next chunk. This buffered remainder is an
+   * implementation detail of the streaming buffer, not a public API;
+   * outside of that case the return value is `undefined`.
+   *
+   * @param {string} xml
+   * @param {boolean} streaming
+   *
+   * @return {string|undefined} buffered remainder, streaming internal use only
    */
-  function parse(xml) {
-    var nsMatrixStack = isNamespace ? [] : null,
-        nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null,
-        _nsMatrix,
-        nodeStack = [],
+  function parse(xml, streaming = false) {
+
+    var elNameCache = null;
+
+    var nsChanges,
+        nsSnapshot,
         anonymousNsCount = 0,
         tagStart = false,
         tagEnd = false,
@@ -4231,6 +4054,36 @@ function Parser$1(options) {
         ;
 
     /**
+     * Normalize a namespaced attribute name against the current
+     * namespace matrix.
+     *
+     * @param {string} name
+     * @param {string|boolean} defaultAlias
+     *
+     * @return {string|null} normalized name, or `null` when the prefix
+     *                       has no namespace (a warning is emitted)
+     */
+    function normalizeAttrName(name, defaultAlias) {
+      var w = name.indexOf(':');
+
+      if (w === -1) {
+        return name;
+      }
+
+      // normalize ns attribute name
+      var nsName = nsMatrix[name.substring(0, w)];
+
+      if (!nsName) {
+        handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
+        return null;
+      }
+
+      return defaultAlias === nsName
+        ? name.substr(w + 1)
+        : nsName + name.substr(w);
+    }
+
+    /**
      * Parse attributes on demand and returns the parsed attributes.
      *
      * Return semantics: (1) `false` on attribute parse error,
@@ -4245,19 +4098,17 @@ function Parser$1(options) {
 
       var nsUri,
           nsUriPrefix,
-          nsName,
           defaultAlias = isNamespace && nsMatrix['xmlns'],
           attrList = isNamespace && maybeNS ? [] : null,
           i = attrsStart,
           s = attrsString,
           l = s.length,
-          hasNewMatrix,
           newalias,
           value,
           alias,
           name,
           attrs = {},
-          seenAttrs = {},
+          seenAttrs = new Set(),
           skipAttr,
           w,
           j;
@@ -4313,6 +4164,7 @@ function Parser$1(options) {
 
         name = s.substring(i, j);
 
+        // by definition bound to `xmlns`, must not be declared - https://www.w3.org/TR/xml-names/#ns-decl
         if (name === 'xmlns:xmlns') {
           handleWarning('illegal declaration of xmlns');
           skipAttr = true;
@@ -4370,6 +4222,11 @@ function Parser$1(options) {
           value = s.substring(i, j);
         }
 
+        // namespace fixed, must not be re-declared - https://www.w3.org/TR/xml-names/#ns-decl
+        if (name === 'xmlns:xml' && value !== 'http://www.w3.org/XML/1998/namespace') {
+          handleError('illegal value of xmlns:xml');
+        }
+
         i = j;
 
         // ensure SPACE follows attribute
@@ -4397,12 +4254,12 @@ function Parser$1(options) {
         }
 
         // check attribute re-declaration
-        if (name in seenAttrs) {
+        if (seenAttrs.has(name)) {
           handleWarning('attribute <' + name + '> already defined');
           continue;
         }
 
-        seenAttrs[name] = true;
+        seenAttrs.add(name);
 
         if (!isNamespace) {
           attrs[name] = value;
@@ -4446,18 +4303,25 @@ function Parser$1(options) {
             }
 
             if (nsMatrix[newalias] !== alias) {
-              if (!hasNewMatrix) {
-                nsMatrix = cloneNsMatrix(nsMatrix);
-                hasNewMatrix = true;
+
+              // mutate matrix in place, tracking changes
+              // for restoration once the element closes;
+              // null prototype guards against special keys
+              if (!nsChanges) {
+                nsChanges = Object.create(null);
               }
 
-              nsMatrix[newalias] = alias;
+              // invalidate cached element names + ns snapshot
+              elNameCache = null;
+              nsSnapshot = null;
+
+              setNsEntry(nsMatrix, nsChanges, newalias, alias);
               if (newalias === 'xmlns') {
-                nsMatrix[uriPrefix(alias)] = nsUri;
+                setNsEntry(nsMatrix, nsChanges, uriPrefix(alias), nsUri);
                 defaultAlias = alias;
               }
 
-              nsMatrix[nsUriPrefix] = nsUri;
+              setNsEntry(nsMatrix, nsChanges, nsUriPrefix, nsUri);
             }
 
             // expose xmlns(:asd)="..." in attributes
@@ -4474,23 +4338,11 @@ function Parser$1(options) {
 
         // handle attributes on element without
         // namespace declarations
-        w = name.indexOf(':');
-        if (w === -1) {
-          attrs[name] = value;
+        name = normalizeAttrName(name, defaultAlias);
+
+        if (name === null) {
           continue;
         }
-
-        // normalize ns attribute name
-        if (!(nsName = nsMatrix[name.substring(0, w)])) {
-          handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-          continue;
-        }
-
-        name = defaultAlias === nsName
-          ? name.substr(w + 1)
-          : nsName + name.substr(w);
-
-        // end: normalize ns attribute name
 
         attrs[name] = value;
       }
@@ -4502,24 +4354,11 @@ function Parser$1(options) {
         // normalize captured attributes
         for (i = 0, l = attrList.length; i < l; i++) {
 
-          name = attrList[i++];
+          name = normalizeAttrName(attrList[i++], defaultAlias);
           value = attrList[i];
 
-          w = name.indexOf(':');
-
-          if (w !== -1) {
-
-            // normalize ns attribute name
-            if (!(nsName = nsMatrix[name.substring(0, w)])) {
-              handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-              continue;
-            }
-
-            name = defaultAlias === nsName
-              ? name.substr(w + 1)
-              : nsName + name.substr(w);
-
-            // end: normalize ns attribute name
+          if (name === null) {
+            continue;
           }
 
           attrs[name] = value;
@@ -4605,7 +4444,14 @@ function Parser$1(options) {
         }),
         'attrs': getter(getAttrs),
         'ns': getter(function() {
-          return nsMatrix;
+
+          // expose a stable snapshot of the current namespace
+          // matrix, cached until the matrix changes
+          if (!nsSnapshot) {
+            nsSnapshot = Object.assign(Object.create(null), nsMatrix);
+          }
+
+          return nsSnapshot;
         })
       });
     }
@@ -4619,13 +4465,19 @@ function Parser$1(options) {
         i = xml.indexOf('<', j);
       }
 
-      // parse end
+      // no (more) tags found
       if (i === -1) {
+
+        // buffer the remainder for the next chunk
+        if (streaming) {
+          return xml.substring(j);
+        }
+
         if (nodeStack.length) {
           return handleError('unexpected end of file');
         }
 
-        if (j === 0) {
+        if (!rootTagFound) {
           return handleError('missing start tag');
         }
 
@@ -4636,6 +4488,11 @@ function Parser$1(options) {
         }
 
         return;
+      }
+
+      // remember that we saw the root tag
+      if (!rootTagFound) {
+        rootTagFound = true;
       }
 
       // parse text
@@ -4670,6 +4527,9 @@ function Parser$1(options) {
         if (q === 91 && xml.substr(i + 3, 6) === 'CDATA[') { // 91 == "["
           j = xml.indexOf(']]>', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed cdata');
           }
 
@@ -4688,6 +4548,9 @@ function Parser$1(options) {
         if (q === 45 && xml.charCodeAt(i + 3) === 45) { // 45 == "-"
           j = xml.indexOf('-->', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed comment');
           }
 
@@ -4708,6 +4571,9 @@ function Parser$1(options) {
       if (w === 63) { // "?"
         j = xml.indexOf('?>', i);
         if (j === -1) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           return handleError('unclosed question');
         }
 
@@ -4728,6 +4594,9 @@ function Parser$1(options) {
       for (x = i + 1; ; x++) {
         v = xml.charCodeAt(x);
         if (isNaN(v)) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           j = -1;
           return handleError('unclosed tag');
         }
@@ -4839,15 +4708,11 @@ function Parser$1(options) {
 
       if (isNamespace) {
 
-        _nsMatrix = nsMatrix;
-
         if (tagStart) {
 
-          // remember old namespace
-          // unless we're self-closing
-          if (!tagEnd) {
-            nsMatrixStack.push(_nsMatrix);
-          }
+          // track namespace changes on this element
+          // for later restoration
+          nsChanges = null;
 
           if (cachedAttrs === null) {
 
@@ -4863,34 +4728,56 @@ function Parser$1(options) {
               maybeNS = false;
             }
           }
+
+          // remember changes made by this element
+          // unless we're self-closing
+          if (!tagEnd) {
+            nsChangesStack.push(nsChanges);
+          }
         }
 
         _elementName = elementName;
 
-        w = elementName.indexOf(':');
-        if (w !== -1) {
-          xmlns = nsMatrix[elementName.substring(0, w)];
-
-          // prefix given; namespace must exist
-          if (!xmlns) {
-            return handleError('missing namespace on <' + _elementName + '>');
-          }
-
-          elementName = elementName.substr(w + 1);
-        } else {
-          xmlns = nsMatrix['xmlns'];
-
-          // if no default namespace is defined,
-          // we'll import the element as anonymous.
-          //
-          // it is up to users to correct that to the document defined
-          // targetNamespace, or whatever their undersanding of the
-          // XML spec mandates.
+        // memoize normalized names per namespace state; tag names
+        // typically repeat heavily and the matrix rarely changes.
+        // the cache is rebuilt whenever the matrix changed.
+        if (elNameCache === null) {
+          elNameCache = Object.create(null);
         }
 
-        // adjust namespace prefixs as configured
-        if (xmlns) {
-          elementName = xmlns + ':' + elementName;
+        var _cachedName = elNameCache[elementName];
+
+        if (_cachedName !== undefined) {
+          elementName = _cachedName;
+        } else {
+
+          w = elementName.indexOf(':');
+          if (w !== -1) {
+            xmlns = nsMatrix[elementName.substring(0, w)];
+
+            // prefix given; namespace must exist
+            if (!xmlns) {
+              return handleError('missing namespace on <' + _elementName + '>');
+            }
+
+            elementName = elementName.substr(w + 1);
+          } else {
+            xmlns = nsMatrix['xmlns'];
+
+            // if no default namespace is defined,
+            // we'll import the element as anonymous.
+            //
+            // it is up to users to correct that to the document defined
+            // targetNamespace, or whatever their undersanding of the
+            // XML spec mandates.
+          }
+
+          // adjust namespace prefixs as configured
+          if (xmlns) {
+            elementName = xmlns + ':' + elementName;
+          }
+
+          elNameCache[_elementName] = elementName;
         }
 
       }
@@ -4926,9 +4813,16 @@ function Parser$1(options) {
         // restore old namespace
         if (isNamespace) {
           if (!tagStart) {
-            nsMatrix = nsMatrixStack.pop();
-          } else {
-            nsMatrix = _nsMatrix;
+            nsChanges = nsChangesStack.pop();
+          }
+
+          if (nsChanges) {
+            restoreNsMatrix(nsMatrix, nsChanges);
+            nsChanges = null;
+
+            // invalidate cached element names + ns snapshot
+            elNameCache = null;
+            nsSnapshot = null;
           }
         }
       }
@@ -5045,9 +4939,9 @@ function Context(options) {
    * @property {Boolean} lax
    */
 
-  assign$7(this, options);
+  assign$1(this, options);
 
-  this.elementsById = {};
+  this.elementsById = Object.create(null);
   this.references = [];
   this.warnings = [];
 
@@ -5266,7 +5160,7 @@ ElementHandler.prototype.createElement = function(node) {
       model = this.model,
       propNameNs;
 
-  forEach$4(attributes, function(value, name) {
+  forEach(attributes, function(value, name) {
 
     var prop = descriptor.propertiesByName[name],
         values;
@@ -5284,7 +5178,7 @@ ElementHandler.prototype.createElement = function(node) {
         // IDREFS: parse references as whitespace-separated list
         values = value.split(' ');
 
-        forEach$4(values, function(v) {
+        forEach(values, function(v) {
           context.addReference({
             element: instance,
             property: prop.ns.name,
@@ -5353,7 +5247,7 @@ ElementHandler.prototype.getPropertyForNode = function(node) {
 
         const elementType = model.getType(normalizedTypeName);
 
-        return assign$7({}, property, {
+        return assign$1({}, property, {
           effectiveType: getModdleDescriptor(elementType).name
         });
       }
@@ -5370,19 +5264,19 @@ ElementHandler.prototype.getPropertyForNode = function(node) {
     const elementType = model.getType(elementTypeName);
 
     // search for collection members later
-    property = find$3(descriptor.properties, function(p) {
+    property = find$1(descriptor.properties, function(p) {
       return !p.isVirtual && !p.isReference && !p.isAttribute && elementType.hasType(p.type);
     });
 
     if (property) {
-      return assign$7({}, property, {
+      return assign$1({}, property, {
         effectiveType: getModdleDescriptor(elementType).name
       });
     }
   } else {
 
     // parse unknown element (maybe extension)
-    property = find$3(descriptor.properties, function(p) {
+    property = find$1(descriptor.properties, function(p) {
       return !p.isReference && !p.isAttribute && p.type === 'Element';
     });
 
@@ -5450,7 +5344,7 @@ ElementHandler.prototype.handleChild = function(node) {
     }
 
     if (propertyDesc.isReference) {
-      assign$7(newElement, {
+      assign$1(newElement, {
         element: element
       });
 
@@ -5559,7 +5453,7 @@ function Reader(options) {
     };
   }
 
-  assign$7(this, { lax: false }, options);
+  assign$1(this, { lax: false }, options);
 }
 
 /**
@@ -5614,8 +5508,8 @@ Reader.prototype.fromXML = function(xml, options, done) {
   var model = this.model,
       lax = this.lax;
 
-  var context = new Context(assign$7({}, options, { rootHandler: rootHandler })),
-      parser = new Parser$1({ proxy: true }),
+  var context = new Context(assign$1({}, options, { rootHandler: rootHandler })),
+      parser = new Parser({ proxy: true }),
       stack = createStack();
 
   rootHandler.context = context;
@@ -5914,10 +5808,48 @@ Namespaces.prototype.defaultUriByPrefix = function(prefix) {
   return this.defaultPrefixMap[prefix];
 };
 
+/**
+ * Return the first truthy `fn(scope)` walking this scope and its ancestors.
+ *
+ * @param {(scope: Namespaces) => any} fn
+ *
+ * @return {any}
+ */
+Namespaces.prototype.resolve = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    var resolved = fn(scope);
+
+    if (resolved) {
+      return resolved;
+    }
+
+    scope = scope.parent;
+  }
+};
+
+/**
+ * Call `fn(scope)` for this scope and each of its ancestors.
+ *
+ * @param {(scope: Namespaces) => void} fn
+ */
+Namespaces.prototype.eachScope = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    fn(scope);
+
+    scope = scope.parent;
+  }
+};
+
 Namespaces.prototype.byUri = function(uri) {
-  return this.uriMap[uri] || (
-    this.parent && this.parent.byUri(uri)
-  );
+  return this.resolve(function(scope) {
+    return scope.uriMap[uri];
+  });
 };
 
 Namespaces.prototype.add = function(ns, isWellknown) {
@@ -5934,9 +5866,11 @@ Namespaces.prototype.add = function(ns, isWellknown) {
 };
 
 Namespaces.prototype.uriByPrefix = function(prefix) {
-  return this.prefixMap[prefix || 'xmlns'] || (
-    this.parent && this.parent.uriByPrefix(prefix)
-  );
+  var key = prefix || 'xmlns';
+
+  return this.resolve(function(scope) {
+    return scope.prefixMap[key];
+  });
 };
 
 Namespaces.prototype.mapPrefix = function(prefix, uri) {
@@ -5952,12 +5886,12 @@ Namespaces.prototype.logUsed = function(ns) {
   var uri = ns.uri;
   var nsKey = this.getNSKey(ns);
 
-  this.used[nsKey] = this.byUri(uri);
+  // all scopes resolve to the same entry, so resolve once
+  var resolved = this.byUri(uri);
 
-  // Inform parent recursively about the usage of this NS
-  if (this.parent) {
-    this.parent.logUsed(ns);
-  }
+  this.eachScope(function(scope) {
+    scope.used[nsKey] = resolved;
+  });
 };
 
 Namespaces.prototype.getUsed = function(ns) {
@@ -6012,21 +5946,21 @@ function getNsAttrs(namespaces) {
     return ns.prefix !== 'xml';
   }).map(function(ns) {
     var name = 'xmlns' + (ns.prefix ? ':' + ns.prefix : '');
-    return { name: name, value: ns.uri };
+    return { name: name, value: escapeAttr(ns.uri) };
   });
 
 }
 
 function getElementNs(ns, descriptor) {
   if (descriptor.isGeneric) {
-    return assign$7({ localName: descriptor.ns.localName }, ns);
+    return assign$1({ localName: descriptor.ns.localName }, ns);
   } else {
-    return assign$7({ localName: nameToAlias(descriptor.ns.localName, descriptor.$pkg) }, ns);
+    return assign$1({ localName: nameToAlias(descriptor.ns.localName, descriptor.$pkg) }, ns);
   }
 }
 
 function getPropertyNs(ns, descriptor) {
-  return assign$7({ localName: descriptor.ns.localName }, ns);
+  return assign$1({ localName: descriptor.ns.localName }, ns);
 }
 
 function getSerializableProperties(element) {
@@ -6040,7 +5974,7 @@ function getSerializableProperties(element) {
     }
 
     // do not serialize defaults
-    if (!has$4(element, name)) {
+    if (!has(element, name)) {
       return false;
     }
 
@@ -6121,7 +6055,7 @@ ReferenceSerializer.prototype.build = function(element) {
 ReferenceSerializer.prototype.serializeTo = function(writer) {
   writer
     .appendIndent()
-    .append('<' + this.tagName + '>' + this.element.id + '</' + this.tagName + '>')
+    .append('<' + this.tagName + '>' + escapeBody(this.element.id) + '</' + this.tagName + '>')
     .appendNewLine();
 };
 
@@ -6171,23 +6105,37 @@ function ElementSerializer(parent, propertyDescriptor) {
 
   this.parent = parent;
   this.propertyDescriptor = propertyDescriptor;
+
+  this.context = parent && parent.context;
 }
 
 ElementSerializer.prototype.build = function(element) {
+  buildTree(this, element);
+
+  return this;
+};
+
+/**
+ * Enter the element during the build walk: register its namespaces, tag
+ * name and attributes, then return the deferred, ordered work to build its
+ * child nodes (empty when it has none).
+ *
+ * @param {Object} element
+ *
+ * @return {Array<Object>} ordered, deferred work items to build the children
+ */
+ElementSerializer.prototype.enter = function(element) {
   this.element = element;
 
   var elementDescriptor = element.$descriptor,
       propertyDescriptor = this.propertyDescriptor;
 
-  var otherAttrs,
-      properties;
-
   var isGeneric = elementDescriptor.isGeneric;
 
   if (isGeneric) {
-    otherAttrs = this.parseGenericNsAttributes(element);
+    this.otherAttrs = this.parseGenericNsAttributes(element);
   } else {
-    otherAttrs = this.parseNsAttributes(element);
+    this.otherAttrs = this.parseNsAttributes(element);
   }
 
   if (propertyDescriptor) {
@@ -6196,21 +6144,26 @@ ElementSerializer.prototype.build = function(element) {
     this.ns = this.nsTagName(elementDescriptor);
   }
 
-  // compute tag name
   this.tagName = this.addTagName(this.ns);
 
   if (isGeneric) {
-    this.parseGenericContainments(element);
-  } else {
-    properties = getSerializableProperties(element);
-
-    this.parseAttributes(filterAttributes(properties));
-    this.parseContainments(filterContained(properties));
+    return this.collectGenericContainments(element);
   }
 
-  this.parseGenericAttributes(element, otherAttrs);
+  var properties = getSerializableProperties(element);
 
-  return this;
+  this.parseAttributes(filterAttributes(properties));
+
+  return this.collectContainments(filterContained(properties));
+};
+
+/**
+ * Exit the element during the build walk: register its generic attributes,
+ * which must happen after the children so namespace usage is logged in
+ * document order.
+ */
+ElementSerializer.prototype.exit = function() {
+  this.parseGenericAttributes(this.element, this.otherAttrs);
 };
 
 ElementSerializer.prototype.nsTagName = function(descriptor) {
@@ -6260,7 +6213,7 @@ ElementSerializer.prototype.nsAttributeName = function(element) {
   if (this.isLocalNs(effectiveNs)) {
     return { localName: ns.localName };
   } else {
-    return assign$7({ localName: ns.localName }, effectiveNs);
+    return assign$1({ localName: ns.localName }, effectiveNs);
   }
 };
 
@@ -6273,20 +6226,34 @@ ElementSerializer.prototype.parseGenericNsAttributes = function(element) {
   );
 };
 
-ElementSerializer.prototype.parseGenericContainments = function(element) {
-  var body = element.$body;
+ElementSerializer.prototype.collectGenericContainments = function(element) {
+  var self = this,
+      children = [];
 
-  if (body) {
-    this.body.push(new BodySerializer().build({ type: 'String' }, body));
-  }
+  var bodyText = element.$body;
 
-  var children = element.$children;
-
-  if (children) {
-    forEach$4(children, child => {
-      this.body.push(new ElementSerializer(this).build(child));
+  if (bodyText) {
+    children.push({
+      create: function() {
+        return new BodySerializer().build({ type: 'String' }, bodyText);
+      }
     });
   }
+
+  var genericChildren = element.$children;
+
+  if (genericChildren) {
+    forEach(genericChildren, function(child) {
+      children.push({
+        create: function() {
+          return new ElementSerializer(self);
+        },
+        element: child
+      });
+    });
+  }
+
+  return children;
 };
 
 ElementSerializer.prototype.parseNsAttribute = function(element, name, value) {
@@ -6343,7 +6310,7 @@ ElementSerializer.prototype.parseNsAttributes = function(element) {
   // parse namespace attributes first
   // and log them. push non namespace attributes to a list
   // and process them later
-  forEach$4(genericAttrs, function(value, name) {
+  forEach(genericAttrs, function(value, name) {
 
     var nonNsAttr = self.parseNsAttribute(element, name, value);
 
@@ -6359,29 +6326,29 @@ ElementSerializer.prototype.parseGenericAttributes = function(element, attribute
 
   var self = this;
 
-  forEach$4(attributes, function(attr) {
+  forEach(attributes, function(attr) {
 
     try {
       self.addAttribute(self.nsAttributeName(attr.name), attr.value);
-    } catch (e) {
-
-      // eslint-disable-next-line no-undef
-      typeof console !== 'undefined' && console.warn(
-        `missing namespace information for <${
-          attr.name
-        }=${ attr.value }> on`, element, e
-      );
+    } catch (error) {
+      self.context.addWarning({
+        message: 'missing namespace information for <' + attr.name + '=' + attr.value + '>',
+        element: element,
+        property: attr.name,
+        value: attr.value,
+        error: error
+      });
     }
   });
 };
 
-ElementSerializer.prototype.parseContainments = function(properties) {
+ElementSerializer.prototype.collectContainments = function(properties) {
 
   var self = this,
-      body = this.body,
-      element = this.element;
+      element = this.element,
+      children = [];
 
-  forEach$4(properties, function(p) {
+  forEach(properties, function(p) {
     var value = element.get(p.name),
         isReference = p.isReference,
         isMany = p.isMany;
@@ -6391,14 +6358,26 @@ ElementSerializer.prototype.parseContainments = function(properties) {
     }
 
     if (p.isBody) {
-      body.push(new BodySerializer().build(p, value[0]));
+      children.push({
+        create: function() {
+          return new BodySerializer().build(p, value[0]);
+        }
+      });
     } else if (isSimple(p.type)) {
-      forEach$4(value, function(v) {
-        body.push(new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v));
+      forEach(value, function(v) {
+        children.push({
+          create: function() {
+            return new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v);
+          }
+        });
       });
     } else if (isReference) {
-      forEach$4(value, function(v) {
-        body.push(new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v));
+      forEach(value, function(v) {
+        children.push({
+          create: function() {
+            return new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v);
+          }
+        });
       });
     } else {
 
@@ -6406,33 +6385,34 @@ ElementSerializer.prototype.parseContainments = function(properties) {
       // rather than element name
       var serialization = getSerialization(p);
 
-      forEach$4(value, function(v) {
-        var serializer;
+      forEach(value, function(v) {
+        children.push({
+          create: function() {
+            if (serialization) {
+              if (serialization === SERIALIZE_PROPERTY) {
+                return new ElementSerializer(self, p);
+              }
 
-        if (serialization) {
-          if (serialization === SERIALIZE_PROPERTY) {
-            serializer = new ElementSerializer(self, p);
-          } else {
-            serializer = new TypeSerializer(self, p, serialization);
-          }
-        } else {
-          serializer = new ElementSerializer(self);
-        }
+              return new TypeSerializer(self, p, serialization);
+            }
 
-        body.push(serializer.build(v));
+            return new ElementSerializer(self);
+          },
+          element: v
+        });
       });
     }
   });
+
+  return children;
 };
 
 ElementSerializer.prototype.getNamespaces = function(local) {
 
-  var namespaces = this.namespaces,
-      parent = this.parent,
-      parentNamespaces;
+  var namespaces = this.namespaces;
 
   if (!namespaces) {
-    parentNamespaces = parent && parent.getNamespaces();
+    var parentNamespaces = this.getParentNamespaces();
 
     if (local || !parentNamespaces) {
       this.namespaces = namespaces = new Namespaces(parentNamespaces);
@@ -6442,6 +6422,38 @@ ElementSerializer.prototype.getNamespaces = function(local) {
   }
 
   return namespaces;
+};
+
+/**
+ * Resolve, and memoize, the namespaces scope owned by the closest
+ * ancestor serializer.
+ *
+ * @return {Namespaces|null}
+ */
+ElementSerializer.prototype.getParentNamespaces = function() {
+
+  if (this.parentNamespaces !== undefined) {
+    return this.parentNamespaces;
+  }
+
+  var scope = null,
+      ancestor = this.parent;
+
+  while (ancestor) {
+    if (ancestor.namespaces) {
+      scope = ancestor.namespaces;
+      break;
+    }
+
+    if (ancestor.parentNamespaces !== undefined) {
+      scope = ancestor.parentNamespaces;
+      break;
+    }
+
+    ancestor = ancestor.parent;
+  }
+
+  return (this.parentNamespaces = scope);
 };
 
 ElementSerializer.prototype.logNamespace = function(ns, wellknown, local) {
@@ -6518,7 +6530,7 @@ ElementSerializer.prototype.parseAttributes = function(properties) {
   var self = this,
       element = this.element;
 
-  forEach$4(properties, function(p) {
+  forEach(properties, function(p) {
 
     var value = element.get(p.name);
 
@@ -6528,7 +6540,7 @@ ElementSerializer.prototype.parseAttributes = function(properties) {
         value = value.id;
       } else {
         var values = [];
-        forEach$4(value, function(v) {
+        forEach(value, function(v) {
           values.push(v.id);
         });
 
@@ -6584,7 +6596,7 @@ ElementSerializer.prototype.serializeAttributes = function(writer) {
     attrs = getNsAttrs(namespaces).concat(attrs);
   }
 
-  forEach$4(attrs, function(a) {
+  forEach(attrs, function(a) {
     writer
       .append(' ')
       .append(nsName(a.name)).append('="').append(a.value).append('"');
@@ -6592,40 +6604,77 @@ ElementSerializer.prototype.serializeAttributes = function(writer) {
 };
 
 ElementSerializer.prototype.serializeTo = function(writer) {
-  var firstBody = this.body[0],
-      indent = firstBody && firstBody.constructor !== BodySerializer;
+  serializeTree(this, writer);
+};
 
-  writer
-    .appendIndent()
-    .append('<' + this.tagName);
+/**
+ * Serialize the serializer tree rooted at the given element serializer to
+ * the writer, using an explicit stack to stay flat for nested documents.
+ *
+ * @param {ElementSerializer} root
+ * @param {Object} writer
+ */
+function serializeTree(root, writer) {
 
-  this.serializeAttributes(writer);
+  var stack = [ { serializer: root, index: 0, opened: false, indent: false } ];
 
-  writer.append(firstBody ? '>' : ' />');
+  while (stack.length) {
+    var frame = stack[stack.length - 1],
+        serializer = frame.serializer;
 
-  if (firstBody) {
+    if (!frame.opened) {
+      var firstBody = serializer.body[0];
 
-    if (indent) {
+      frame.indent = firstBody && firstBody.constructor !== BodySerializer;
+
       writer
-        .appendNewLine()
-        .indent();
+        .appendIndent()
+        .append('<' + serializer.tagName);
+
+      serializer.serializeAttributes(writer);
+
+      writer.append(firstBody ? '>' : ' />');
+
+      frame.opened = true;
+
+      if (!firstBody) {
+        writer.appendNewLine();
+        stack.pop();
+        continue;
+      }
+
+      if (frame.indent) {
+        writer
+          .appendNewLine()
+          .indent();
+      }
     }
 
-    forEach$4(this.body, function(b) {
-      b.serializeTo(writer);
-    });
+    if (frame.index < serializer.body.length) {
+      var child = serializer.body[frame.index++];
 
-    if (indent) {
+      if (child instanceof ElementSerializer) {
+        stack.push({ serializer: child, index: 0, opened: false, indent: false });
+      } else {
+        child.serializeTo(writer);
+      }
+
+      continue;
+    }
+
+    if (frame.indent) {
       writer
         .unindent()
         .appendIndent();
     }
 
-    writer.append('</' + this.tagName + '>');
-  }
+    writer
+      .append('</' + serializer.tagName + '>')
+      .appendNewLine();
 
-  writer.appendNewLine();
-};
+    stack.pop();
+  }
+}
 
 /**
  * A serializer for types that handles serialization of data types
@@ -6720,33 +6769,101 @@ function FormatingWriter(out, format) {
 }
 
 /**
+ * A serialization context, shared by all serializers of a document.
+ *
+ * @class
+ */
+function SerializationContext() {
+  this.warnings = [];
+
+  /**
+   * Add a serialization warning.
+   *
+   * @param {Object} warning
+   * @param {String} warning.message
+   * @param {Object} [warning.element]
+   * @param {String} [warning.property]
+   * @param {any} [warning.value]
+   * @param {Error} [warning.error]
+   */
+  this.addWarning = function(warning) {
+    this.warnings.push(warning);
+  };
+}
+
+/**
+ * The toXML result.
+ *
+ * @typedef {Object} SerializationResult
+ *
+ * @property {String} [xml] - the serialized document, unless a custom writer is passed
+ * @property {Array<Object>} warnings
+ */
+
+/**
+ * The toXML error.
+ *
+ * @typedef {Error} SerializationError
+ *
+ * @property {Array<Object>} warnings
+ */
+
+/**
  * A writer for meta-model backed document trees
  *
  * @param {Object} options output options to pass into the writer
  */
 function Writer(options) {
 
-  options = assign$7({ format: false, preamble: true }, options || {});
+  options = assign$1({ format: false, preamble: true }, options || {});
 
+  /**
+   * Serialize the given document tree to XML.
+   *
+   * @param {ModdleElement} tree
+   * @param {Object} [writer] custom writer to append the output to
+   *
+   * @throws {SerializationError}
+   *
+   * @return {SerializationResult}
+   */
   function toXML(tree, writer) {
     var internalWriter = writer || new SavingWriter();
     var formatingWriter = new FormatingWriter(internalWriter, options.format);
 
-    if (options.preamble) {
-      formatingWriter.append(XML_PREAMBLE);
-    }
-
+    var context = new SerializationContext();
     var serializer = new ElementSerializer();
 
-    var model = tree.$model;
+    serializer.context = context;
 
-    serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+    try {
+      if (options.preamble) {
+        formatingWriter.append(XML_PREAMBLE);
+      }
 
-    serializer.build(tree).serializeTo(formatingWriter);
+      var model = tree.$model;
 
-    if (!writer) {
-      return internalWriter.value;
+      serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+
+      serializer.build(tree).serializeTo(formatingWriter);
+    } catch (error) {
+      if (error instanceof Error) {
+        error.warnings = context.warnings;
+      }
+
+      throw error;
     }
+
+    if (writer) {
+      return {
+        warnings: context.warnings
+      };
+    }
+
+    return {
+      xml: internalWriter.value,
+      warnings: context.warnings
+    };
   }
 
   return {
@@ -6756,6 +6873,51 @@ function Writer(options) {
 
 
 // helpers ///////////
+
+/**
+ * Build the serializer tree for the given root element, iterating an
+ * explicit stack rather than recursing so deeply nested documents stay
+ * flat.
+ *
+ * Elements are visited pre-order so namespaces register in document order:
+ * `enter` opens an element and returns its children, `exit` runs once its
+ * subtree is built.
+ *
+ * @param {ElementSerializer} rootSerializer
+ * @param {Object} rootElement
+ */
+function buildTree(rootSerializer, rootElement) {
+
+  var stack = [ {
+    serializer: rootSerializer,
+    children: rootSerializer.enter(rootElement),
+    index: 0
+  } ];
+
+  while (stack.length) {
+    var frame = stack[stack.length - 1];
+
+    if (frame.index >= frame.children.length) {
+      frame.serializer.exit();
+      stack.pop();
+      continue;
+    }
+
+    var child = frame.children[frame.index++];
+
+    var childSerializer = child.create();
+
+    frame.serializer.body.push(childSerializer);
+
+    if (child.element) {
+      stack.push({
+        serializer: childSerializer,
+        children: childSerializer.enter(child.element),
+        index: 0
+      });
+    }
+  }
+}
 
 /**
  * @param {Moddle} model
@@ -6832,12 +6994,12 @@ DmnModdle.prototype = Object.create(Moddle.prototype);
  */
 DmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
 
-  if (!isString$3(typeName)) {
+  if (!isString$1(typeName)) {
     options = typeName;
     typeName = 'dmn:Definitions';
   }
 
-  var reader = new Reader(assign$9({ model: this, lax: true }, options));
+  var reader = new Reader(assign$1({ model: this, lax: true }, options));
   var rootHandler = reader.handler(typeName);
 
   return reader.fromXML(xmlStr, rootHandler);
@@ -6849,6 +7011,7 @@ DmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
  * @typedef {Object} SerializationResult
  *
  * @property {String} xml
+ * @property {Array<Object>} warnings
  */
 
 /**
@@ -6868,7 +7031,8 @@ DmnModdle.prototype.toXML = function(element, options) {
       var result = writer.toXML(element);
 
       return resolve({
-        xml: result
+        xml: result.xml,
+        warnings: result.warnings
       });
     } catch (err) {
       return reject(err);
@@ -8512,7 +8676,7 @@ var DmnDiPackage = {
 	enumerations: enumerations
 };
 
-var name$5 = "bpmn.io DI for DMN";
+var name = "bpmn.io DI for DMN";
 var uri = "http://bpmn.io/schema/dmn/biodi/2.0";
 var prefix = "biodi";
 var xml = {
@@ -8563,7 +8727,7 @@ var types$5 = [
 	}
 ];
 var BioDiPackage = {
-	name: name$5,
+	name: name,
 	uri: uri,
 	prefix: prefix,
 	xml: xml,
@@ -8579,91 +8743,9 @@ var packages = {
 };
 
 function simple(additionalPackages, options) {
-  var pks = assign$9({}, packages, additionalPackages);
+  var pks = assign$1({}, packages, additionalPackages);
 
   return new DmnModdle(pks, options);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$4 = Object.prototype.toString;
-const nativeHasOwnProperty$3 = Object.prototype.hasOwnProperty;
-
-function isUndefined$4(obj) {
-  return obj === undefined;
-}
-
-function isNil$3(obj) {
-  return obj == null;
-}
-
-function isArray$5(obj) {
-  return nativeToString$4.call(obj) === '[object Array]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$3(target, key) {
-  return !isNil$3(target) && nativeHasOwnProperty$3.call(target, key);
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$3(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$4(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$5(collection) ? toNum$3 : identity$3;
-
-  for (let key in collection) {
-
-    if (has$3(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-function identity$3(arg) {
-  return arg;
-}
-
-function toNum$3(arg) {
-  return Number(arg);
 }
 
 /* eslint-disable no-multi-assign */
@@ -8770,15 +8852,15 @@ function _mergeNamespaces$1(n, m) {
  *
  * @return {Element} the element
  */
-function assign$6(element, ...styleSources) {
+function assign(element, ...styleSources) {
   const target = element.style;
 
-  forEach$3(styleSources, function(style) {
+  forEach(styleSources, function(style) {
     if (!style) {
       return;
     }
 
-    forEach$3(style, function(value, key) {
+    forEach(style, function(value, key) {
       target[key] = value;
     });
   });
@@ -9120,344 +9202,6 @@ function remove$4(el) {
   el.parentNode && el.parentNode.removeChild(el);
 }
 
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$3 = Object.prototype.toString;
-const nativeHasOwnProperty$2 = Object.prototype.hasOwnProperty;
-
-function isUndefined$3(obj) {
-  return obj === undefined;
-}
-
-function isDefined(obj) {
-  return obj !== undefined;
-}
-
-function isNil$2(obj) {
-  return obj == null;
-}
-
-function isArray$4(obj) {
-  return nativeToString$3.call(obj) === '[object Array]';
-}
-
-function isObject$1(obj) {
-  return nativeToString$3.call(obj) === '[object Object]';
-}
-
-function isNumber$2(obj) {
-  return nativeToString$3.call(obj) === '[object Number]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction$3(obj) {
-  const tag = nativeToString$3.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$2(target, key) {
-  return !isNil$2(target) && nativeHasOwnProperty$2.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find$2(collection, matcher) {
-
-  const matchFn = toMatcher$1(matcher);
-
-  let match;
-
-  forEach$2(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$2(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$3(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$4(collection) ? toNum$2 : identity$2;
-
-  for (let key in collection) {
-
-    if (has$2(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * Reduce collection, returning a single result.
- *
- * @template T
- * @template V
- *
- * @param {Collection<T>} collection
- * @param {(result: V, entry: T, index: any) => V} iterator
- * @param {V} result
- *
- * @return {V} result returned from last iterator
- */
-function reduce(collection, iterator, result) {
-
-  forEach$2(collection, function(value, idx) {
-    result = iterator(result, value, idx);
-  });
-
-  return result;
-}
-
-
-/**
- * Return true if every element in the collection
- * matches the criteria.
- *
- * @param  {Object|Array} collection
- * @param  {Function} matcher
- *
- * @return {Boolean}
- */
-function every(collection, matcher) {
-
-  return !!reduce(collection, function(matches, val, key) {
-    return matches && matcher(val, key);
-  }, true);
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher$1(matcher) {
-  return isFunction$3(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity$2(arg) {
-  return arg;
-}
-
-function toNum$2(arg) {
-  return Number(arg);
-}
-
-/**
- * @typedef { {
- *   (...args: any[]): any;
- *   flush: () => void;
- *   cancel: () => void;
- * } } DebouncedFunction
- */
-
-/**
- * Debounce fn, calling it only once if the given time
- * elapsed between calls.
- *
- * Lodash-style the function exposes methods to `#clear`
- * and `#flush` to control internal behavior.
- *
- * @param  {Function} fn
- * @param  {Number} timeout
- *
- * @return {DebouncedFunction} debounced function
- */
-function debounce(fn, timeout) {
-
-  let timer;
-
-  let lastArgs;
-  let lastThis;
-
-  let lastNow;
-
-  function fire(force) {
-
-    let now = Date.now();
-
-    let scheduledDiff = force ? 0 : (lastNow + timeout) - now;
-
-    if (scheduledDiff > 0) {
-      return schedule(scheduledDiff);
-    }
-
-    fn.apply(lastThis, lastArgs);
-
-    clear();
-  }
-
-  function schedule(timeout) {
-    timer = setTimeout(fire, timeout);
-  }
-
-  function clear() {
-    if (timer) {
-      clearTimeout(timer);
-    }
-
-    timer = lastNow = lastArgs = lastThis = undefined;
-  }
-
-  function flush() {
-    if (timer) {
-      fire(true);
-    }
-
-    clear();
-  }
-
-  /**
-   * @type { DebouncedFunction }
-   */
-  function callback(...args) {
-    lastNow = Date.now();
-
-    lastArgs = args;
-    lastThis = this;
-
-    // ensure an execution is scheduled
-    if (!timer) {
-      schedule(timeout);
-    }
-  }
-
-  callback.flush = flush;
-  callback.cancel = clear;
-
-  return callback;
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$5(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
 // TODO: remove with future dmn-js version
 
 /**
@@ -9474,7 +9218,7 @@ function wrapForCompatibility(api) {
       throw new Error('Promises is not supported in this environment.' + ' Please polyfill Promise.');
     }
     var argLen = arguments.length;
-    if (argLen >= 1 && isFunction$3(arguments[argLen - 1])) {
+    if (argLen >= 1 && isFunction$1(arguments[argLen - 1])) {
       var callback = arguments[argLen - 1];
       console.warn(new Error('Passing callbacks to ' + replaceBoundPrefix(api.name) + ' is deprecated and will be removed in a future major release. ' + 'Please switch to promises: https://bpmn.io/l/moving-to-promises.html'));
       var argsWithoutCallback = Array.prototype.slice.call(arguments, 0, -1);
@@ -9864,9 +9608,9 @@ class Manager {
     this._moddle = this._createModdle(options);
     this._viewers = {};
     this._views = [];
-    const container = domify('<div class="dmn-js-parent"></div>');
-    const containerOptions = assign$5({}, DEFAULT_CONTAINER_OPTIONS, options);
-    assign$5(container.style, {
+    const container = domify('<div class="dmn-js-parent bio-theme-parent"></div>');
+    const containerOptions = assign$1({}, DEFAULT_CONTAINER_OPTIONS, options);
+    assign$1(container.style, {
       width: ensureUnit(containerOptions.width),
       height: ensureUnit(containerOptions.height),
       position: containerOptions.position
@@ -9919,7 +9663,7 @@ class Manager {
     var views = this._views,
       newViews = [];
     for (var element of displayableElements) {
-      var provider = find$2(viewProviders, function (provider) {
+      var provider = find$1(viewProviders, function (provider) {
         if (typeof provider.opens === 'string') {
           return provider.opens === element.$type;
         } else {
@@ -9941,7 +9685,7 @@ class Manager {
       newActiveView;
     if (activeView) {
       // check the new active view
-      newActiveView = find$2(newViews, function (view) {
+      newActiveView = find$1(newViews, function (view) {
         return viewsEqual(activeView, view);
       }) || this._getInitialView(newViews);
       if (!newActiveView) {
@@ -9956,7 +9700,7 @@ class Manager {
     // not all views equal
     var activeViewChanged = !viewsEqual(activeView, newActiveView) || viewNameChanged(activeView, newActiveView);
     var viewsChanged = views.length !== newViews.length || !every(newViews, function (newView) {
-      return find$2(views, function (view) {
+      return find$1(views, function (view) {
         return viewsEqual(view, newView) && !viewNameChanged(view, newView);
       });
     });
@@ -9969,9 +9713,9 @@ class Manager {
   _getInitialView(views, preferredView) {
     var initialView;
     if (preferredView) {
-      initialView = find$2(views, function (view) {
+      initialView = find$1(views, function (view) {
         return viewsEqual(view, preferredView);
-      }) || find$2(views, function (view) {
+      }) || find$1(views, function (view) {
         return view.type === preferredView;
       });
     }
@@ -10051,7 +9795,7 @@ class Manager {
     return viewer;
   }
   _createViewer(id) {
-    var provider = find$2(this._getViewProviders(), function (provider) {
+    var provider = find$1(this._getViewProviders(), function (provider) {
       return provider.id === id;
     });
     if (!provider) {
@@ -10098,7 +9842,7 @@ class Manager {
  * Ensure the passed argument is a proper unit (defaulting to px)
  */
 function ensureUnit(val) {
-  return val + (isNumber$2(val) ? 'px' : '');
+  return val + (isNumber$1(val) ? 'px' : '');
 }
 function checkDMNCompatibilityError(err, xml) {
   // check if we can indicate opening of old DMN 1.1 or DMN 1.2 diagrams
@@ -10145,12 +9889,12 @@ function viewNameChanged(a, b) {
   return !a || !b || a.name !== b.name;
 }
 function safeExecute(viewer, method) {
-  if (isFunction$3(viewer[method])) {
+  if (isFunction$1(viewer[method])) {
     viewer[method]();
   }
 }
 
-const CLASS_PATTERN = /^class[ {]/;
+const CLASS_PATTERN$1 = /^class[ {]/;
 
 
 /**
@@ -10158,8 +9902,8 @@ const CLASS_PATTERN = /^class[ {]/;
  *
  * @return {boolean}
  */
-function isClass(fn) {
-  return CLASS_PATTERN.test(fn.toString());
+function isClass$1(fn) {
+  return CLASS_PATTERN$1.test(fn.toString());
 }
 
 /**
@@ -10167,7 +9911,7 @@ function isClass(fn) {
  *
  * @return {boolean}
  */
-function isArray$3(obj) {
+function isArray$2(obj) {
   return Array.isArray(obj);
 }
 
@@ -10177,7 +9921,7 @@ function isArray$3(obj) {
  *
  * @return {boolean}
  */
-function hasOwnProp(obj, prop) {
+function hasOwnProp$1(obj, prop) {
   return Object.prototype.hasOwnProperty.call(obj, prop);
 }
 
@@ -10192,9 +9936,9 @@ function hasOwnProp(obj, prop) {
  *
  * @return {T & InjectAnnotated}
  */
-function annotate(...args) {
+function annotate$1(...args) {
 
-  if (args.length === 1 && isArray$3(args[0])) {
+  if (args.length === 1 && isArray$2(args[0])) {
     args = args[0];
   }
 
@@ -10220,23 +9964,25 @@ function annotate(...args) {
 // - can't reliably auto-annotate constructor; we'll match the
 // first constructor(...) pattern found which may be the one
 // of a nested class, too.
+//
+// - can't parse default values containing "," or ")"
 
-const CONSTRUCTOR_ARGS = /constructor\s*[^(]*\(\s*([^)]*)\)/m;
-const FN_ARGS = /^(?:async\s+)?(?:function\s*[^(]*)?(?:\(\s*([^)]*)\)|(\w+))/m;
-const FN_ARG = /\/\*([^*]*)\*\//m;
+const CONSTRUCTOR_ARGS$1 = /constructor\s*[^(]*\(\s*([^)]*)\)/m;
+const FN_ARGS$1 = /^(?:async\s+)?(?:function\s*[^(]*)?(?:\(\s*([^)]*)\)|(\w+))/m;
+const FN_ARG$1 = /\/\*([^*]*)\*\//m;
 
 /**
  * @param {unknown} fn
  *
  * @return {string[]}
  */
-function parseAnnotations(fn) {
+function parseAnnotations$1(fn) {
 
   if (typeof fn !== 'function') {
     throw new Error(`Cannot annotate "${fn}". Expected a function!`);
   }
 
-  const match = fn.toString().match(isClass(fn) ? CONSTRUCTOR_ARGS : FN_ARGS);
+  const match = fn.toString().match(isClass$1(fn) ? CONSTRUCTOR_ARGS$1 : FN_ARGS$1);
 
   // may parse class without constructor
   if (!match) {
@@ -10246,8 +9992,12 @@ function parseAnnotations(fn) {
   const args = match[1] || match[2];
 
   return args && args.split(',').map(arg => {
-    const argMatch = arg.match(FN_ARG);
-    return (argMatch && argMatch[1] || arg).trim();
+    const argMatch = arg.match(FN_ARG$1);
+    const [ argName, defaultValue ] = arg.replace(FN_ARG$1, '').split('=');
+    const name = (argMatch && argMatch[1] || argName).trim();
+
+    // arguments with default values are optional, i.e. `a.b = 1` => `a.b?`
+    return defaultValue !== undefined && !name.endsWith('?') ? name + '?' : name;
   }) || [];
 }
 
@@ -10265,17 +10015,17 @@ function parseAnnotations(fn) {
  * @param {ModuleDefinition[]} modules
  * @param {InjectorContext} [_parent]
  */
-function Injector(modules, _parent) {
+function Injector$1(modules, _parent) {
 
   const parent = _parent || /** @type InjectorContext */ ({
     get: function(name, strict) {
+      if (strict === false) {
+        return undefined;
+      }
+
       currentlyResolving.push(name);
 
-      if (strict === false) {
-        return null;
-      } else {
-        throw error(`No provider for "${ name }"!`);
-      }
+      throw error(`No provider for "${ name }"!`);
     }
   });
 
@@ -10295,28 +10045,44 @@ function Injector(modules, _parent) {
    * Return a named service.
    *
    * @param {string} name
-   * @param {boolean} [strict=true] if false, resolve missing services to null
+   * @param {boolean} [strict=true] if false, resolve missing services to undefined
    *
    * @return {any}
    */
   function get(name, strict) {
+    const optionalIdx = name.lastIndexOf('?');
+
+    // optional chaining, i.e. `a.b?.c`
+    if (optionalIdx !== -1) {
+      const pivot = get(name.slice(0, optionalIdx), false);
+      const path = name.slice(optionalIdx + 2);
+
+      if (path && pivot == null) {
+        return undefined;
+      }
+
+      return path ? path.split('.').reduce((pivot, key) => pivot[key], pivot) : pivot;
+    }
+
     if (!providers[name] && name.includes('.')) {
 
       const parts = name.split('.');
-      let pivot = get(/** @type { string } */ (parts.shift()));
+      let pivot = get(/** @type { string } */ (parts.shift()), strict);
 
       while (parts.length) {
-        pivot = pivot[/** @type { string } */ (parts.shift())];
+        const key = /** @type { string } */ (parts.shift());
+
+        pivot = strict === false ? pivot?.[key] : pivot[key];
       }
 
       return pivot;
     }
 
-    if (hasOwnProp(instances, name)) {
+    if (hasOwnProp$1(instances, name)) {
       return instances[name];
     }
 
-    if (hasOwnProp(providers, name)) {
+    if (hasOwnProp$1(providers, name)) {
       if (currentlyResolving.indexOf(name) !== -1) {
         currentlyResolving.push(name);
         throw error('Cannot resolve circular dependency!');
@@ -10339,8 +10105,8 @@ function Injector(modules, _parent) {
     }
 
     if (typeof fn !== 'function') {
-      if (isArray$3(fn)) {
-        fn = annotate(fn.slice());
+      if (isArray$2(fn)) {
+        fn = annotate$1(fn.slice());
       } else {
         throw error(`Cannot invoke "${ fn }". Expected a function!`);
       }
@@ -10349,13 +10115,11 @@ function Injector(modules, _parent) {
     /**
      * @type {string[]}
      */
-    const inject = fn.$inject || parseAnnotations(fn);
+    const inject = fn.$inject || parseAnnotations$1(fn);
     const dependencies = inject.map(dep => {
-      if (hasOwnProp(locals, dep)) {
-        return locals[dep];
-      } else {
-        return get(dep);
-      }
+      const local = dep.replace(/\?$/, '');
+
+      return hasOwnProp$1(locals, local) ? locals[local] : get(dep);
     });
 
     return {
@@ -10411,7 +10175,7 @@ function Injector(modules, _parent) {
    * @return {Function}
    */
   function createPrivateInjectorFactory(childInjector) {
-    return annotate(key => childInjector.get(key));
+    return annotate$1(key => childInjector.get(key));
   }
 
   /**
@@ -10476,7 +10240,7 @@ function Injector(modules, _parent) {
       modules.unshift(fromParentModule);
     }
 
-    return new Injector(modules, self);
+    return new Injector$1(modules, self);
   }
 
   const factoryMap = {
@@ -10531,7 +10295,7 @@ function Injector(modules, _parent) {
       const childModules = (nestedModules || []).concat(clonedModule);
 
       const privateInjector = createChild(childModules);
-      const getFromPrivateInjector = annotate(function(key) {
+      const getFromPrivateInjector = annotate$1(function(key) {
         return privateInjector.get(key);
       });
 
@@ -10572,7 +10336,7 @@ function Injector(modules, _parent) {
       const type = typeDeclaration[0];
       const value = typeDeclaration[1];
 
-      providers[key] = [ factoryMap[type], arrayUnwrap(type, value), type ];
+      providers[key] = [ factoryMap[type], arrayUnwrap$1(type, value), type ];
     });
 
     return createInitializer(moduleDefinition, self);
@@ -10637,9 +10401,9 @@ function Injector(modules, _parent) {
 
 // helpers ///////////////
 
-function arrayUnwrap(type, value) {
-  if (type !== 'value' && isArray$3(value)) {
-    value = annotate(value.slice());
+function arrayUnwrap$1(type, value) {
+  if (type !== 'value' && isArray$2(value)) {
+    value = annotate$1(value.slice());
   }
 
   return value;
@@ -10650,11 +10414,11 @@ function e(e,t){t&&(e.super_=t,e.prototype=Object.create(t.prototype,{constructo
 var DEFAULT_RENDER_PRIORITY$1 = 1000;
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
- * @typedef {import('../core/Types').ShapeLike} Shape
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../core/EventBus').default} EventBus
+ * @typedef {import('../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -11062,7 +10826,7 @@ var ns = {
 
 var SVG_START = '<svg xmlns="' + ns.svg + '"';
 
-function parse$1(svg) {
+function parse(svg) {
 
   var unwrap = false;
 
@@ -11126,7 +10890,7 @@ function create$2(name, attrs) {
   name = name.trim();
 
   if (name.charAt(0) === '<') {
-    element = parse$1(name).firstChild;
+    element = parse(name).firstChild;
     element = document.importNode(element, true);
   } else {
     element = document.createElementNS(ns.svg, name);
@@ -11357,7 +11121,7 @@ function transform(node, transforms) {
 /**
  * @typedef {(string|number)[]} Component
  *
- * @typedef {import('../util/Types').Point} Point
+ * @typedef {import('./Types.js').Point} Point
  */
 
 /**
@@ -11473,7 +11237,7 @@ function vectorLength(x, y) {
  */
 function createLine(points, attrs, radius) {
 
-  if (isNumber$3(attrs)) {
+  if (isNumber$1(attrs)) {
     radius = attrs;
     attrs = null;
   }
@@ -11484,7 +11248,7 @@ function createLine(points, attrs, radius) {
 
   const line = create$2('path', attrs);
 
-  if (isNumber$3(radius)) {
+  if (isNumber$1(radius)) {
     line.dataset.cornerRadius = String(radius);
   }
 
@@ -11520,7 +11284,7 @@ function updateLine(gfx, points) {
 function getBBox(elements, stopRecursion) {
 
   stopRecursion = !!stopRecursion;
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = [ elements ];
   }
 
@@ -11529,7 +11293,7 @@ function getBBox(elements, stopRecursion) {
       maxX,
       maxY;
 
-  forEach$6(elements, function(element) {
+  forEach(elements, function(element) {
 
     // If element is a connection the bbox must be computed first
     var bbox = element;
@@ -11595,8 +11359,8 @@ function isFrameElement(element) {
 }
 
 /**
- * @typedef {import('../core/EventBus').default} EventBus
- * @typedef {import('./Styles').default} Styles
+ * @typedef {import('../core/EventBus.js').default} EventBus
+ * @typedef {import('./Styles.js').default} Styles
  */
 
 // apply default renderer with lowest possible priority
@@ -11642,9 +11406,9 @@ DefaultRenderer.prototype.drawShape = function drawShape(visuals, element, attrs
   });
 
   if (isFrameElement(element)) {
-    attr(rect, assign$a({}, this.FRAME_STYLE, attrs || {}));
+    attr(rect, assign$1({}, this.FRAME_STYLE, attrs || {}));
   } else {
-    attr(rect, assign$a({}, this.SHAPE_STYLE, attrs || {}));
+    attr(rect, assign$1({}, this.SHAPE_STYLE, attrs || {}));
   }
 
   append(visuals, rect);
@@ -11657,7 +11421,7 @@ DefaultRenderer.prototype.drawShape = function drawShape(visuals, element, attrs
  */
 DefaultRenderer.prototype.drawConnection = function drawConnection(visuals, connection, attrs) {
 
-  var line = createLine(connection.waypoints, assign$a({}, this.CONNECTION_STYLE, attrs || {}));
+  var line = createLine(connection.waypoints, assign$1({}, this.CONNECTION_STYLE, attrs || {}));
   append(visuals, line);
 
   return line;
@@ -11739,7 +11503,7 @@ function Styles() {
   this.cls = function(className, traits, additionalAttrs) {
     var attrs = this.style(traits, additionalAttrs);
 
-    return assign$a(attrs, { 'class': className });
+    return assign$1(attrs, { 'class': className });
   };
 
   /**
@@ -11753,16 +11517,16 @@ function Styles() {
    */
   this.style = function(traits, additionalAttrs) {
 
-    if (!isArray$8(traits) && !additionalAttrs) {
+    if (!isArray$3(traits) && !additionalAttrs) {
       additionalAttrs = traits;
       traits = [];
     }
 
-    var attrs = reduce$1(traits, function(attrs, t) {
-      return assign$a(attrs, defaultTraits[t] || {});
+    var attrs = reduce(traits, function(attrs, t) {
+      return assign$1(attrs, defaultTraits[t] || {});
     }, {});
 
-    return additionalAttrs ? assign$a(attrs, additionalAttrs) : attrs;
+    return additionalAttrs ? assign$1(attrs, additionalAttrs) : attrs;
   };
 
 
@@ -11777,12 +11541,12 @@ function Styles() {
    * @return {Object} the style definition
    */
   this.computeStyle = function(custom, traits, defaultStyles) {
-    if (!isArray$8(traits)) {
+    if (!isArray$3(traits)) {
       defaultStyles = traits;
       traits = [];
     }
 
-    return self.style(traits || [], assign$a({}, defaultStyles, custom || {}));
+    return self.style(traits || [], assign$1({}, defaultStyles, custom || {}));
   };
 }
 
@@ -11826,7 +11590,7 @@ function remove$2(collection, element) {
  * @param {Object} element
  * @param {number} [idx]
  */
-function add$2(collection, element, idx) {
+function add$1(collection, element, idx) {
 
   if (!collection || !element) {
     return;
@@ -11886,10 +11650,12 @@ function asTRBL(bounds) {
 }
 
 /**
- * @typedef {import('./Types').ConnectionLike} ConnectionLike
- * @typedef {import('./Types').RootLike} RootLike
- * @typedef {import('./Types').ParentLike } ParentLike
- * @typedef {import('./Types').ShapeLike} ShapeLike
+ * @typedef {import('./Types.js').ConnectionLike} ConnectionLike
+ * @typedef {import('./Types.js').RootLike} RootLike
+ * @typedef {import('./Types.js').ParentLike } ParentLike
+ * @typedef {import('./Types.js').ShapeLike} ShapeLike
+ *
+ * @typedef {ShapeLike|ConnectionLike|RootLike|string} ElementOrIdentifier
  *
  * @typedef { {
  *   container?: HTMLElement;
@@ -11916,15 +11682,15 @@ function asTRBL(bounds) {
  *   outer: Dimensions;
  * } & Rect } CanvasViewbox
  *
- * @typedef {import('./ElementRegistry').default} ElementRegistry
- * @typedef {import('./EventBus').default} EventBus
- * @typedef {import('./GraphicsFactory').default} GraphicsFactory
+ * @typedef {import('./ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('./EventBus.js').default} EventBus
+ * @typedef {import('./GraphicsFactory.js').default} GraphicsFactory
  *
- * @typedef {import('../util/Types').Dimensions} Dimensions
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
- * @typedef {import('../util/Types').RectTRBL} RectTRBL
- * @typedef {import('../util/Types').ScrollDelta} ScrollDelta
+ * @typedef {import('../util/Types.js').Dimensions} Dimensions
+ * @typedef {import('../util/Types.js').Point} Point
+ * @typedef {import('../util/Types.js').Rect} Rect
+ * @typedef {import('../util/Types.js').RectTRBL} RectTRBL
+ * @typedef {import('../util/Types.js').ScrollDelta} ScrollDelta
  */
 
 function round(number, resolution) {
@@ -11932,7 +11698,7 @@ function round(number, resolution) {
 }
 
 function ensurePx(number) {
-  return isNumber$3(number) ? number + 'px' : number;
+  return isNumber$1(number) ? number + 'px' : number;
 }
 
 function findRoot(element) {
@@ -11953,7 +11719,7 @@ function findRoot(element) {
  */
 function createContainer(options) {
 
-  options = assign$a({}, { width: '100%', height: '100%' }, options);
+  options = assign$1({}, { width: '100%', height: '100%' }, options);
 
   const container = options.container || document.body;
 
@@ -11961,9 +11727,9 @@ function createContainer(options) {
   // this way we can always get the correct container size
   // (this is impossible for <svg> elements at the moment)
   const parent = document.createElement('div');
-  parent.setAttribute('class', 'djs-container djs-parent');
+  parent.setAttribute('class', 'djs-container djs-parent bio-theme-parent');
 
-  assign$6(parent, {
+  assign(parent, {
     position: 'relative',
     overflow: 'hidden',
     width: ensurePx(options.width),
@@ -12114,8 +11880,15 @@ Canvas.prototype._init = function(config) {
   // debounce canvas.viewbox.changed events when deferUpdate is set
   // to help with potential performance issues
   if (config.deferUpdate) {
-    this._viewboxChanged = debounce$1(bind$2(this._viewboxChanged, this), 300);
+    this._viewboxChanged = debounce(this._viewboxChanged, 300);
   }
+
+  /**
+   * Schedule focus restoration.
+   *
+   * @type {import('min-dash').DebouncedFunction<typeof this.restoreFocus>}
+   */
+  this._restoreFocus = debounce(this._restoreFocus, 0);
 
   eventBus.on('diagram.init', () => {
 
@@ -12155,6 +11928,8 @@ Canvas.prototype._init = function(config) {
 };
 
 Canvas.prototype._destroy = function() {
+  this._restoreFocus.cancel();
+
   this._eventBus.fire('canvas.destroy', {
     svg: this._svg,
     viewport: this._viewport
@@ -12218,9 +11993,17 @@ Canvas.prototype.focus = function() {
 };
 
 /**
-* Sets focus on the canvas SVG element if `document.body` is currently focused.
-*/
+ * Restores focus on the canvas SVG element if `document.body` is
+ * currently focused.
+ *
+ * Safely executes on the next render cycle - never prevents pending
+ * (in flight) user clicks.
+ */
 Canvas.prototype.restoreFocus = function() {
+  this._restoreFocus();
+};
+
+Canvas.prototype._restoreFocus = function() {
   if (document.activeElement === document.body) {
     this.focus();
   }
@@ -12292,7 +12075,7 @@ Canvas.prototype.getLayer = function(name, index) {
  * @return {number}
  */
 Canvas.prototype._getChildIndex = function(index) {
-  return reduce$1(this._layers, function(childIndex, layer) {
+  return reduce(this._layers, function(childIndex, layer) {
     if (layer.visible && index >= layer.index) {
       childIndex++;
     }
@@ -12422,26 +12205,40 @@ Canvas.prototype.getActiveLayer = function() {
 
 
 /**
- * Returns the plane which contains the given element.
+ * Returns the plane which contains the given element(s).
  *
- * @param {ShapeLike|ConnectionLike|string} element The element or its ID.
+ * If multiple elements are passed, the shared plane is returned
+ * (or undefined if no shared plane exists).
+ *
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} element
  *
  * @return {RootLike|undefined} The root of the element.
  */
 Canvas.prototype.findRoot = function(element) {
-  if (typeof element === 'string') {
-    element = this._elementRegistry.get(element);
+
+  const elements = this._resolveElements(element);
+
+  let root;
+
+  for (const element of elements) {
+    const plane = this._findPlaneForRoot(
+      findRoot(element)
+    );
+
+    if (!plane) {
+      return;
+    }
+
+    if (root && plane.rootElement !== root) {
+
+      // no shared root
+      return undefined;
+    }
+
+    root = plane.rootElement;
   }
 
-  if (!element) {
-    return;
-  }
-
-  const plane = this._findPlaneForRoot(
-    findRoot(element)
-  ) || {};
-
-  return plane.rootElement;
+  return root;
 };
 
 /**
@@ -12456,11 +12253,38 @@ Canvas.prototype.getRootElements = function() {
 };
 
 Canvas.prototype._findPlaneForRoot = function(rootElement) {
-  return find$4(this._planes, function(plane) {
+  return find$1(this._planes, function(plane) {
     return plane.rootElement === rootElement;
   });
 };
 
+/**
+ * @param {ElementOrIdentifier} element
+ *
+ * @return {ShapeLike|ConnectionLike|RootLike|undefined}
+ */
+Canvas.prototype._resolveElement = function(element) {
+
+  if (typeof element === 'string') {
+    return this._elementRegistry.get(element);
+  }
+
+  return element;
+};
+
+/**
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} elements
+ *
+ * @return {Array<ShapeLike|ConnectionLike|RootLike>}
+ */
+Canvas.prototype._resolveElements = function(elements) {
+
+  if (!isArray$3(elements)) {
+    elements = [ elements ];
+  }
+
+  return elements.map(element => this._resolveElement(element)).filter(Boolean);
+};
 
 /**
  * Returns the html element that encloses the
@@ -12478,9 +12302,7 @@ Canvas.prototype.getContainer = function() {
 Canvas.prototype._updateMarker = function(element, marker, add) {
   let container;
 
-  if (!element.id) {
-    element = this._elementRegistry.get(element);
-  }
+  element = this._resolveElement(element);
 
   element.markers = element.markers || new Set();
 
@@ -12491,7 +12313,7 @@ Canvas.prototype._updateMarker = function(element, marker, add) {
     return;
   }
 
-  forEach$6([ container.gfx, container.secondaryGfx ], function(gfx) {
+  forEach([ container.gfx, container.secondaryGfx ], function(gfx) {
     if (gfx) {
 
       // invoke either addClass or removeClass based on mode
@@ -12563,9 +12385,7 @@ Canvas.prototype.removeMarker = function(element, marker) {
  * @param {string} marker The marker.
  */
 Canvas.prototype.hasMarker = function(element, marker) {
-  if (!element.id) {
-    element = this._elementRegistry.get(element);
-  }
+  element = this._resolveElement(element);
 
   if (!element.markers) {
     return false;
@@ -12662,9 +12482,7 @@ Canvas.prototype.addRootElement = function(rootElement) {
  */
 Canvas.prototype.removeRootElement = function(rootElement) {
 
-  if (typeof rootElement === 'string') {
-    rootElement = this._elementRegistry.get(rootElement);
-  }
+  rootElement = this._resolveElement(rootElement);
 
   const plane = this._findPlaneForRoot(rootElement);
 
@@ -12792,7 +12610,7 @@ Canvas.prototype._ensureValid = function(type, element) {
 
   const requiredAttrs = REQUIRED_MODEL_ATTRS[type];
 
-  const valid = every$1(requiredAttrs, function(attr) {
+  const valid = every(requiredAttrs, function(attr) {
     return typeof element[attr] !== 'undefined';
   });
 
@@ -12803,7 +12621,7 @@ Canvas.prototype._ensureValid = function(type, element) {
 };
 
 Canvas.prototype._setParent = function(element, parent, parentIndex) {
-  add$2(parent.children, element, parentIndex);
+  add$1(parent.children, element, parentIndex);
   element.parent = parent;
 };
 
@@ -13149,7 +12967,7 @@ Canvas.prototype.scroll = function(delta) {
 
   if (delta) {
     this._changeViewbox(function() {
-      delta = assign$a({ dx: 0, dy: 0 }, delta || {});
+      delta = assign$1({ dx: 0, dy: 0 }, delta || {});
 
       matrix = this._svg.createSVGMatrix().translate(delta.dx, delta.dy).multiply(matrix);
 
@@ -13161,34 +12979,44 @@ Canvas.prototype.scroll = function(delta) {
 };
 
 /**
- * Scrolls the viewbox to contain the given element.
+ * Scrolls the viewbox to contain the given element or elements.
  * Optionally specify a padding to be applied to the edges.
  *
- * @param {ShapeLike|ConnectionLike|string} element The element to scroll to or its ID.
+ * The canvas navigates to the shared root of the element(s). If no shared
+ * root can be found, no navigation is performed.
+ *
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} element The element(s) to scroll to or their ID(s).
  * @param {RectTRBL|number} [padding=100] The padding to be applied. Can also specify top, bottom, left and right.
  */
 Canvas.prototype.scrollToElement = function(element, padding) {
   let defaultPadding = 100;
 
-  if (typeof element === 'string') {
-    element = this._elementRegistry.get(element);
+  const elements = this._resolveElements(element);
+
+  if (!elements.length) {
+    return;
   }
 
-  // set to correct rootElement
-  const rootElement = this.findRoot(element);
+  const rootElement = this.findRoot(elements);
+
+  if (!rootElement) {
+    return;
+  }
 
   if (rootElement !== this.getRootElement()) {
     this.setRootElement(rootElement);
   }
 
-  // element is rootElement, do not change viewport
-  if (rootElement === element) {
+  const visibleElements = elements.filter(e => e != rootElement);
+
+  if (!visibleElements.length) {
     return;
   }
 
   if (!padding) {
     padding = {};
   }
+
   if (typeof padding === 'number') {
     defaultPadding = padding;
   }
@@ -13200,7 +13028,7 @@ Canvas.prototype.scrollToElement = function(element, padding) {
     left: padding.left || defaultPadding
   };
 
-  const elementBounds = getBBox(element),
+  const elementBounds = getBBox(visibleElements),
         elementTrbl = asTRBL(elementBounds),
         viewboxBounds = this.viewbox(),
         zoom = this.zoom();
@@ -13348,7 +13176,7 @@ Canvas.prototype._setZoom = function(scale, center) {
   const currentScale = currentMatrix.a;
 
   if (center) {
-    centerPoint = assign$a(point, center);
+    centerPoint = assign$1(point, center);
 
     // revert applied viewport transformations
     originalPoint = centerPoint.matrixTransform(currentMatrix.inverse());
@@ -13439,9 +13267,9 @@ Canvas.prototype.resized = function() {
 var ELEMENT_ID = 'data-element-id';
 
 /**
- * @typedef {import('./Types').ElementLike} ElementLike
+ * @typedef {import('./Types.js').ElementLike} ElementLike
  *
- * @typedef {import('./EventBus').default} EventBus
+ * @typedef {import('./EventBus.js').default} EventBus
  *
  * @typedef { (element: ElementLike, gfx: SVGElement) => boolean|any } ElementRegistryFilterCallback
  * @typedef { (element: ElementLike, gfx: SVGElement) => any } ElementRegistryForEachCallback
@@ -13980,11 +13808,11 @@ var parentRefs = new Refs({ name: 'children', enumerable: true, collection: true
     incomingRefs = new Refs({ name: 'incoming', collection: true }, { name: 'target' });
 
 /**
- * @typedef {import('./Types').Element} Element
- * @typedef {import('./Types').Shape} Shape
- * @typedef {import('./Types').Root} Root
- * @typedef {import('./Types').Label} Label
- * @typedef {import('./Types').Connection} Connection
+ * @typedef {import('./Types.js').Element} Element
+ * @typedef {import('./Types.js').Shape} Shape
+ * @typedef {import('./Types.js').Root} Root
+ * @typedef {import('./Types.js').Label} Label
+ * @typedef {import('./Types.js').Connection} Connection
  */
 
 /**
@@ -14288,15 +14116,15 @@ function create$1(type, attrs) {
   if (!Type) {
     throw new Error('unknown type: <' + type + '>');
   }
-  return assign$a(new Type(), attrs);
+  return assign$1(new Type(), attrs);
 }
 
 /**
- * @typedef {import('../model/Types').Element} Element
- * @typedef {import('../model/Types').Connection} Connection
- * @typedef {import('../model/Types').Label} Label
- * @typedef {import('../model/Types').Root} Root
- * @typedef {import('../model/Types').Shape} Shape
+ * @typedef {import('../model/Types.js').Element} Element
+ * @typedef {import('../model/Types.js').Connection} Connection
+ * @typedef {import('../model/Types.js').Label} Label
+ * @typedef {import('../model/Types.js').Root} Root
+ * @typedef {import('../model/Types.js').Shape} Shape
  */
 
 /**
@@ -14388,7 +14216,7 @@ ElementFactory$1.prototype.createConnection = function(attrs) {
  */
 ElementFactory$1.prototype.create = function(type, attrs) {
 
-  attrs = assign$a({}, attrs || {});
+  attrs = assign$1({}, attrs || {});
 
   if (!attrs.id) {
     attrs.id = type + '_' + (this._uid++);
@@ -14421,7 +14249,7 @@ function getVisual(gfx) {
  * @param {SVGElement} gfx
  * @return {SVGElement}
  */
-function getChildren$1(gfx) {
+function getChildren(gfx) {
   return gfx.parentNode.childNodes[1];
 }
 
@@ -14438,12 +14266,12 @@ function translate$1(gfx, x, y) {
 }
 
 /**
- * @typedef {import('./Types').ConnectionLike} ConnectionLike
- * @typedef {import('./Types').ElementLike} ElementLike
- * @typedef {import('./Types').ShapeLike} ShapeLike
+ * @typedef {import('./Types.js').ConnectionLike} ConnectionLike
+ * @typedef {import('./Types.js').ElementLike} ElementLike
+ * @typedef {import('./Types.js').ShapeLike} ShapeLike
  *
- * @typedef {import('./ElementRegistry').default} ElementRegistry
- * @typedef {import('./EventBus').default} EventBus
+ * @typedef {import('./ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('./EventBus.js').default} EventBus
  */
 
 /**
@@ -14473,7 +14301,7 @@ GraphicsFactory.prototype._getChildrenContainer = function(element) {
   if (!element.parent) {
     childrenGfx = gfx;
   } else {
-    childrenGfx = getChildren$1(gfx);
+    childrenGfx = getChildren(gfx);
     if (!childrenGfx) {
       childrenGfx = create$2('g');
       classes(childrenGfx).add('djs-children');
@@ -14581,7 +14409,7 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
       elementRegistry = this._elementRegistry,
       parents;
 
-  parents = reduce$1(elements, function(map, e) {
+  parents = reduce(elements, function(map, e) {
 
     if (e.parent) {
       map[e.parent.id] = e.parent;
@@ -14592,7 +14420,7 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
 
   // update all parents of changed and reorganized their children
   // in the correct order (as indicated in our model)
-  forEach$6(parents, function(parent) {
+  forEach(parents, function(parent) {
 
     var children = parent.children;
 
@@ -14602,10 +14430,21 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
 
     var childrenGfx = self._getChildrenContainer(parent);
 
-    forEach$6(children.slice().reverse(), function(child) {
-      var childGfx = elementRegistry.getGraphics(child);
+    // only (re-)insert children that are not already in their expected
+    // position; needlessly detaching and re-attaching siblings that did
+    // not move breaks in-progress pointer interactions (the browser drops
+    // the native `click` when the moused-down node is momentarily removed)
+    // and causes unnecessary DOM churn
+    var expected = childrenGfx.firstChild;
 
-      prependTo(childGfx.parentNode, childrenGfx);
+    forEach(children, function(child) {
+      var childGfx = elementRegistry.getGraphics(child).parentNode;
+
+      if (childGfx === expected) {
+        expected = expected.nextSibling;
+      } else {
+        childrenGfx.insertBefore(childGfx, expected);
+      }
     });
   });
 };
@@ -14719,7 +14558,7 @@ GraphicsFactory.prototype.remove = function(element) {
 function prependTo(newNode, parentNode, siblingNode) {
   var node = siblingNode || parentNode.firstChild;
 
-  // do not prepend node to itself to prevent IE from crashing
+  // do not prepend node to itself
   // https://github.com/bpmn-io/bpmn-js/issues/746
   if (newNode === node) {
     return;
@@ -14769,7 +14608,7 @@ var CoreModule$2 = {
  * @return {Injector} a injector to use to access the components
  */
 function bootstrap(modules) {
-  var injector = new Injector(modules);
+  var injector = new Injector$1(modules);
 
   injector.init();
 
@@ -14886,44 +14725,44 @@ function Diagram(options, injector) {
  *
  * Resolves a diagram service.
  *
- * @template T
- *
- * @param {string} name The name of the service to get.
- *
- * @return {T}
- */
-/**
- * @overlord
- *
- * Resolves a diagram service.
- *
- * @template T
- *
- * @param {string} name The name of the service to get.
- * @param {true} strict If false, resolve missing services to null.
- *
- * @return {T}
- */
-/**
- * @overlord
- *
- * Resolves a diagram service.
- *
- * @template T
- *
- * @param {string} name The name of the service to get.
- * @param {boolean} strict If false, resolve missing services to null.
- *
- * @return {T|null}
- */
-/**
- * Resolves a diagram service.
- *
  * @template {keyof ServiceMap} Name
  *
  * @param {Name} name The name of the service to get.
  *
  * @return {ServiceMap[Name]}
+ */
+/**
+ * @overlord
+ *
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ * @param {true} strict If true, throw if the service is missing.
+ *
+ * @return {T}
+ */
+/**
+ * @overlord
+ *
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ * @param {boolean} strict If false, resolve missing services to undefined.
+ *
+ * @return {T|undefined}
+ */
+/**
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ *
+ * @return {T}
  */
 Diagram.prototype.get = function(name, strict) {
   return this._injector.get(name, strict);
@@ -14973,125 +14812,6 @@ Diagram.prototype.clear = function() {
 };
 
 /**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$2 = Object.prototype.toString;
-const nativeHasOwnProperty$1 = Object.prototype.hasOwnProperty;
-
-function isUndefined$2(obj) {
-  return obj === undefined;
-}
-
-function isNil$1(obj) {
-  return obj == null;
-}
-
-function isArray$2(obj) {
-  return nativeToString$2.call(obj) === '[object Array]';
-}
-
-function isObject(obj) {
-  return nativeToString$2.call(obj) === '[object Object]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$1(target, key) {
-  return !isNil$1(target) && nativeHasOwnProperty$1.call(target, key);
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$1(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$2(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$2(collection) ? toNum$1 : identity$1;
-
-  for (let key in collection) {
-
-    if (has$1(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * Transform a collection into another collection
- * by piping each member through the given fn.
- *
- * @param  {Object|Array}   collection
- * @param  {Function} fn
- *
- * @return {Array} transformed collection
- */
-function map(collection, fn) {
-
-  let result = [];
-
-  forEach$1(collection, function(val, key) {
-    result.push(fn(val, key));
-  });
-
-  return result;
-}
-
-
-function identity$1(arg) {
-  return arg;
-}
-
-function toNum$1(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$4(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
  * Is an element of the given DMN type?
  *
  * @param  {tjs.model.Base|ModdleElement} element
@@ -15134,6 +14854,18 @@ function getBoxedExpression(decisionOrBkm) {
   }
 }
 
+/**
+ * Get the id of the element a (possibly URI-prefixed) href points to,
+ * i.e. the text after the final `#`.
+ *
+ * @param {string} href
+ *
+ * @return {string}
+ */
+function getIdFromHref(href) {
+  return href.split('#').pop();
+}
+
 var diRefs = new Refs({
   name: 'dmnElementRef',
   enumerable: true
@@ -15144,8 +14876,12 @@ var diRefs = new Refs({
 function DRDTreeWalker(handler, options) {
   // list of elements to handle deferred to ensure
   // prerequisites are drawn
-  var deferred = [];
-  function visit(element) {
+  var deferred = [],
+    refToParent = new Map();
+  function mapRefToParent(ref, parent) {
+    refToParent.set(getIdFromHref(ref.href), parent);
+  }
+  function visit(element, parentSemantic) {
     var gfx = element.gfx;
 
     // avoid multiple rendering of elements
@@ -15154,14 +14890,14 @@ function DRDTreeWalker(handler, options) {
     }
 
     // call handler
-    return handler.element(element);
+    return handler.element(element, parentSemantic);
   }
   function visitRoot(element) {
     return handler.root(element);
   }
-  function visitIfDi(element) {
+  function visitIfDi(element, parentSemantic) {
     try {
-      var gfx = element.di && visit(element);
+      var gfx = element.di && visit(element, parentSemantic);
       return gfx;
     } catch (e) {
       logError(e.message, {
@@ -15211,13 +14947,21 @@ function DRDTreeWalker(handler, options) {
     handleDeferred();
   }
   function handleDrgElements(elements) {
-    forEach$1(elements, function (element) {
-      visitIfDi(element);
+    forEach(elements, function (element) {
+      if (is(element, 'dmn:DecisionService')) {
+        handleDecisionService(element);
+      } else if (is(element, 'dmn:Decision')) {
+        handleDecision(element);
+      } else {
+        visitIfDi(element);
+      }
+    });
+    forEach(elements, function (element) {
       handleRequirements(element);
     });
   }
   function handleArtifacts(elements) {
-    forEach$1(elements, function (element) {
+    forEach(elements, function (element) {
       if (is(element, 'dmn:Association')) {
         handleAssociation(element);
       } else {
@@ -15243,18 +14987,33 @@ function DRDTreeWalker(handler, options) {
    * @param {ModdleElement} element
    */
   function handleRequirements(element) {
-    forEach$1(['informationRequirement', 'knowledgeRequirement', 'authorityRequirement'], function (requirements) {
-      forEach$1(element[requirements], function (requirement) {
+    forEach(['informationRequirement', 'knowledgeRequirement', 'authorityRequirement'], function (requirements) {
+      forEach(element[requirements], function (requirement) {
         defer(function () {
           visitIfDi(requirement);
         });
       });
     });
   }
+  function handleDecisionService(element) {
+    visitIfDi(element);
+    forEach(element.get('encapsulatedDecision'), function (decisionRef) {
+      mapRefToParent(decisionRef, element);
+    });
+    forEach(element.get('outputDecision'), function (decisionRef) {
+      mapRefToParent(decisionRef, element);
+    });
+  }
+  function handleDecision(element) {
+    defer(function () {
+      var parent = refToParent.get(element.id);
+      visitIfDi(element, parent);
+    });
+  }
 
   // DI handling //////////////////////
   function handleDiagram(diagram) {
-    forEach$1(diagram.diagramElements, handleDiagramElement);
+    forEach(diagram.diagramElements, handleDiagramElement);
   }
   function handleDiagramElement(diagramElement) {
     registerDi(diagramElement);
@@ -15280,7 +15039,7 @@ function DRDTreeWalker(handler, options) {
     deferred.push(fn);
   }
   function handleDeferred() {
-    forEach$1(deferred, function (d) {
+    forEach(deferred, function (d) {
       d();
     });
   }
@@ -15315,8 +15074,8 @@ function importDRD(drd, definitions, done) {
       root: function (element) {
         return importer.root(element);
       },
-      element: function (element, di) {
-        return importer.add(element, di);
+      element: function (element, parentSemantic) {
+        return importer.add(element, parentSemantic);
       },
       error: function (message, context) {
         warnings.push({
@@ -15353,18 +15112,18 @@ function isStringOrNumber(o) {
   return type === 'string' || type === 'number';
 }
 function isNullOrUndef(o) {
-  return isUndefined$1(o) || isNull(o);
+  return isUndefined(o) || isNull(o);
 }
 function isInvalid(o) {
-  return isNull(o) || o === false || isTrue(o) || isUndefined$1(o);
+  return isNull(o) || o === false || isTrue(o) || isUndefined(o);
 }
-function isFunction$2(o) {
+function isFunction(o) {
   return typeof o === 'function';
 }
 function isString(o) {
   return typeof o === 'string';
 }
-function isNumber$1(o) {
+function isNumber(o) {
   return typeof o === 'number';
 }
 function isNull(o) {
@@ -15373,7 +15132,7 @@ function isNull(o) {
 function isTrue(o) {
   return o === true;
 }
-function isUndefined$1(o) {
+function isUndefined(o) {
   return o === void 0;
 }
 function throwError(message) {
@@ -15422,7 +15181,7 @@ function createVNode(flags, type, className, children, childFlags, props, key, r
 }
 function createComponentVNode(flags, type, props, key, ref) {
   if ((flags & 2 /* VNodeFlags.ComponentUnknown */) > 0) {
-    flags = type.prototype && isFunction$2(type.prototype.render) ? 4 /* VNodeFlags.ComponentClass */ : 8 /* VNodeFlags.ComponentFunction */;
+    flags = type.prototype && isFunction(type.prototype.render) ? 4 /* VNodeFlags.ComponentClass */ : 8 /* VNodeFlags.ComponentFunction */;
   }
   // set default props
   var defaultProps = type.defaultProps;
@@ -15431,7 +15190,7 @@ function createComponentVNode(flags, type, props, key, ref) {
       props = {}; // Props can be referenced and modified at application level so always create new object
     }
     for (var prop in defaultProps) {
-      if (isUndefined$1(props[prop])) {
+      if (isUndefined(props[prop])) {
         props[prop] = defaultProps[prop];
       }
     }
@@ -15444,7 +15203,7 @@ function createComponentVNode(flags, type, props, key, ref) {
         ref = defaultHooks;
       } else {
         for (var _prop in defaultHooks) {
-          if (isUndefined$1(ref[_prop])) {
+          if (isUndefined(ref[_prop])) {
             ref[_prop] = defaultHooks[_prop];
           }
         }
@@ -15453,7 +15212,7 @@ function createComponentVNode(flags, type, props, key, ref) {
   }
   var vNode = getVNode(1 /* ChildFlags.HasInvalidChildren */, null, null, flags, key, props, ref, type);
   var optsVNode = options.createVNode;
-  if (isFunction$2(optsVNode)) {
+  if (isFunction(optsVNode)) {
     optsVNode(vNode);
   }
   return vNode;
@@ -15550,7 +15309,7 @@ function normalizeChildren(vNode, children) {
   } else if (isString(children)) {
     newChildFlags = 2 /* ChildFlags.HasVNodeChildren */;
     newChildren = createTextVNode(children);
-  } else if (isNumber$1(children)) {
+  } else if (isNumber(children)) {
     newChildFlags = 2 /* ChildFlags.HasVNodeChildren */;
     newChildren = createTextVNode(children + '');
   } else if (isArray$1(children)) {
@@ -15693,7 +15452,7 @@ function handleEvent(name, nextEvent, dom) {
 }
 // When browsers fully support event.composedPath we could loop it through instead of using parentNode property
 function getTargetNode(event) {
-  return isFunction$2(event.composedPath) ? event.composedPath()[0] : event.target;
+  return isFunction(event.composedPath) ? event.composedPath()[0] : event.target;
 }
 function dispatchEvents(event, isClick, name, eventData) {
   var dom = getTargetNode(event);
@@ -15802,7 +15561,7 @@ function createWrappedFunction(methodName, applyValue) {
         triggerEventListener(props, methodName[i], e);
       }
     }
-    if (isFunction$2(applyValue)) {
+    if (isFunction(applyValue)) {
       var newVNode = this.$V;
       var newProps = newVNode.props || EMPTY_OBJ;
       applyValue(newProps, dom, false, newVNode);
@@ -15990,7 +15749,7 @@ function unmount(vNode) {
   if (flags & 481 /* VNodeFlags.Element */) {
     var ref = vNode.ref;
     var props = vNode.props;
-    if (isFunction$2(ref)) {
+    if (isFunction(ref)) {
       ref(null);
     }
     var children = vNode.children;
@@ -16029,10 +15788,10 @@ function unmount(vNode) {
       if (flags & 14 /* VNodeFlags.Component */) {
         var _ref = vNode.ref;
         if (flags & 4 /* VNodeFlags.ComponentClass */) {
-          if (isFunction$2(_children.componentWillUnmount)) {
+          if (isFunction(_children.componentWillUnmount)) {
             _children.componentWillUnmount();
           }
-          if (isFunction$2(_ref)) {
+          if (isFunction(_ref)) {
             _ref(null);
           }
           _children.$UN = true;
@@ -16040,7 +15799,7 @@ function unmount(vNode) {
             unmount(_children.$LI);
           }
         } else {
-          if (!isNullOrUndef(_ref) && isFunction$2(_ref.onComponentWillUnmount)) {
+          if (!isNullOrUndef(_ref) && isFunction(_ref.onComponentWillUnmount)) {
             _ref.onComponentWillUnmount(vNode.dom, vNode.props || EMPTY_OBJ);
           }
           unmount(_children);
@@ -16068,9 +15827,9 @@ function createLinkEvent(linkEvent, nextValue) {
 }
 function patchEvent(name, nextValue, dom) {
   var nameLowerCase = name.toLowerCase();
-  if (!isFunction$2(nextValue) && !isNullOrUndef(nextValue)) {
+  if (!isFunction(nextValue) && !isNullOrUndef(nextValue)) {
     var linkEvent = nextValue.event;
-    if (linkEvent && isFunction$2(linkEvent)) {
+    if (linkEvent && isFunction(linkEvent)) {
       dom[nameLowerCase] = createLinkEvent(linkEvent, nextValue);
     }
   } else {
@@ -16137,7 +15896,7 @@ function patchStyle(lastAttrValue, nextAttrValue, dom) {
       // do not add a hasOwnProperty check here, it affects performance
       value = nextAttrValue[style];
       if (value !== lastAttrValue[style]) {
-        domStyle[style] = isNumber$1(value) ? getNumberStyleValue(style, value) : value;
+        domStyle[style] = isNumber(value) ? getNumberStyleValue(style, value) : value;
       }
     }
     for (style in lastAttrValue) {
@@ -16148,7 +15907,7 @@ function patchStyle(lastAttrValue, nextAttrValue, dom) {
   } else {
     for (style in nextAttrValue) {
       value = nextAttrValue[style];
-      domStyle[style] = isNumber$1(value) ? getNumberStyleValue(style, value) : value;
+      domStyle[style] = isNumber(value) ? getNumberStyleValue(style, value) : value;
     }
   }
 }
@@ -16276,7 +16035,7 @@ function createClassComponentInstance(vNode, Component, props, context) {
     instance.props = props;
   }
   instance.$UN = false;
-  if (isFunction$2(instance.componentWillMount)) {
+  if (isFunction(instance.componentWillMount)) {
     instance.$BR = true;
     instance.componentWillMount();
     if (instance.$PSS) {
@@ -16294,12 +16053,12 @@ function createClassComponentInstance(vNode, Component, props, context) {
     }
     instance.$BR = false;
   }
-  if (isFunction$2(options.beforeRender)) {
+  if (isFunction(options.beforeRender)) {
     options.beforeRender(instance);
   }
   var input = handleComponentInput(instance.render(props, instance.state, context), vNode);
   var childContext;
-  if (isFunction$2(instance.getChildContext)) {
+  if (isFunction(instance.getChildContext)) {
     childContext = instance.getChildContext();
   }
   if (isNullOrUndef(childContext)) {
@@ -16307,7 +16066,7 @@ function createClassComponentInstance(vNode, Component, props, context) {
   } else {
     instance.$CX = combineFrom(context, childContext);
   }
-  if (isFunction$2(options.afterRender)) {
+  if (isFunction(options.afterRender)) {
     options.afterRender(instance);
   }
   instance.$LI = input;
@@ -16386,7 +16145,7 @@ function mountElement(vNode, parentDom, context, isSVG) {
   if (!isNull(props)) {
     mountProps(vNode, flags, props, dom, isSVG);
   }
-  if (isFunction$2(ref)) {
+  if (isFunction(ref)) {
     mountRef(dom, ref);
   }
   return dom;
@@ -16429,10 +16188,10 @@ function createClassMountCallback(instance) {
   };
 }
 function mountClassComponentCallbacks(vNode, ref, instance) {
-  if (isFunction$2(ref)) {
+  if (isFunction(ref)) {
     ref(instance);
   }
-  if (isFunction$2(instance.componentDidMount)) {
+  if (isFunction(instance.componentDidMount)) {
     LIFECYCLE.push(createClassMountCallback(instance));
   }
 }
@@ -16443,10 +16202,10 @@ function createOnMountCallback(ref, dom, props) {
 }
 function mountFunctionalComponentCallbacks(props, ref, dom) {
   if (!isNullOrUndef(ref)) {
-    if (isFunction$2(ref.onComponentWillMount)) {
+    if (isFunction(ref.onComponentWillMount)) {
       ref.onComponentWillMount(props);
     }
-    if (isFunction$2(ref.onComponentDidMount)) {
+    if (isFunction(ref.onComponentDidMount)) {
       LIFECYCLE.push(createOnMountCallback(ref, dom, props));
     }
   }
@@ -16550,7 +16309,7 @@ function hydrateElement(vNode, dom, context, isSVG) {
     } else {
       dom.className = className;
     }
-    if (isFunction$2(ref)) {
+    if (isFunction(ref)) {
       mountRef(dom, ref);
     }
   }
@@ -16598,7 +16357,7 @@ function hydrate(input, parentDom, callback) {
     callAll(LIFECYCLE);
   }
   parentDom.$V = input;
-  if (isFunction$2(callback)) {
+  if (isFunction(callback)) {
     callback();
   }
 }
@@ -16701,7 +16460,7 @@ function patchElement(lastVNode, nextVNode, parentDom, context, isSVG, nextFlags
         dom.className = nextClassName;
       }
     }
-    if (isFunction$2(nextRef) && lastVNode.ref !== nextRef) {
+    if (isFunction(nextRef) && lastVNode.ref !== nextRef) {
       mountRef(dom, nextRef);
     }
   }
@@ -16768,7 +16527,7 @@ function updateClassComponent(instance, nextState, nextVNode, nextProps, parentD
     return;
   }
   if (lastProps !== nextProps || nextProps === EMPTY_OBJ) {
-    if (!fromSetState && isFunction$2(instance.componentWillReceiveProps)) {
+    if (!fromSetState && isFunction(instance.componentWillReceiveProps)) {
       instance.$BR = true;
       instance.componentWillReceiveProps(nextProps, context);
       // If instance component was removed during its own update do nothing.
@@ -16786,7 +16545,7 @@ function updateClassComponent(instance, nextState, nextVNode, nextProps, parentD
   /* Update if scu is not defined, or it returns truthy value or force */
   var hasSCU = Boolean(instance.shouldComponentUpdate);
   if (force || !hasSCU || hasSCU && instance.shouldComponentUpdate(nextProps, nextState, context)) {
-    if (isFunction$2(instance.componentWillUpdate)) {
+    if (isFunction(instance.componentWillUpdate)) {
       instance.$BS = true;
       instance.componentWillUpdate(nextProps, nextState, context);
       instance.$BS = false;
@@ -16794,16 +16553,16 @@ function updateClassComponent(instance, nextState, nextVNode, nextProps, parentD
     instance.props = nextProps;
     instance.state = nextState;
     instance.context = context;
-    if (isFunction$2(options.beforeRender)) {
+    if (isFunction(options.beforeRender)) {
       options.beforeRender(instance);
     }
     renderOutput = instance.render(nextProps, nextState, context);
-    if (isFunction$2(options.afterRender)) {
+    if (isFunction(options.afterRender)) {
       options.afterRender(instance);
     }
     var didUpdate = renderOutput !== NO_OP;
     var childContext;
-    if (isFunction$2(instance.getChildContext)) {
+    if (isFunction(instance.getChildContext)) {
       childContext = instance.getChildContext();
     }
     if (isNullOrUndef(childContext)) {
@@ -16817,7 +16576,7 @@ function updateClassComponent(instance, nextState, nextVNode, nextProps, parentD
       var nextInput = handleComponentInput(renderOutput, nextVNode);
       patch(lastInput, nextInput, parentDom, childContext, isSVG);
       instance.$LI = nextInput;
-      if (isFunction$2(instance.componentDidUpdate)) {
+      if (isFunction(instance.componentDidUpdate)) {
         instance.componentDidUpdate(lastProps, lastState);
       }
     }
@@ -16850,11 +16609,11 @@ function patchComponent(lastVNode, nextVNode, parentDom, context, isSVG, isClass
       var lastInput = lastVNode.children;
       nextVNode.dom = lastVNode.dom;
       nextVNode.children = lastInput;
-      if (nextHooksDefined && isFunction$2(nextHooks.onComponentShouldUpdate)) {
+      if (nextHooksDefined && isFunction(nextHooks.onComponentShouldUpdate)) {
         shouldUpdate = nextHooks.onComponentShouldUpdate(lastProps, nextProps);
       }
       if (shouldUpdate !== false) {
-        if (nextHooksDefined && isFunction$2(nextHooks.onComponentWillUpdate)) {
+        if (nextHooksDefined && isFunction(nextHooks.onComponentWillUpdate)) {
           nextHooks.onComponentWillUpdate(lastProps, nextProps);
         }
         var nextInput = nextType(nextProps, context);
@@ -16863,7 +16622,7 @@ function patchComponent(lastVNode, nextVNode, parentDom, context, isSVG, isClass
           patch(lastInput, nextInput, parentDom, context, isSVG);
           nextVNode.children = nextInput;
           nextVNode.dom = nextInput.dom;
-          if (nextHooksDefined && isFunction$2(nextHooks.onComponentDidUpdate)) {
+          if (nextHooksDefined && isFunction(nextHooks.onComponentDidUpdate)) {
             nextHooks.onComponentDidUpdate(lastProps, nextProps);
           }
         }
@@ -17179,10 +16938,10 @@ function render(input, parentDom, callback) {
   if (LIFECYCLE.length > 0) {
     callAll(LIFECYCLE);
   }
-  if (isFunction$2(callback)) {
+  if (isFunction(callback)) {
     callback();
   }
-  if (isFunction$2(options.renderComplete)) {
+  if (isFunction(options.renderComplete)) {
     options.renderComplete(rootInput);
   }
   if (rootInput && rootInput.flags & 14 /* VNodeFlags.Component */) {
@@ -17203,7 +16962,7 @@ function nextTick(fn) {
   return fallbackMethod(fn);
 }
 function queueStateChanges(component, newState, callback, force) {
-  if (isFunction$2(newState)) {
+  if (isFunction(newState)) {
     newState = newState(component.state, component.props, component.context);
   }
   var pending = component.$PS;
@@ -17227,13 +16986,13 @@ function queueStateChanges(component, newState, callback, force) {
         queue = component.$QU = [];
         nextTick(promiseCallback(component, queue));
       }
-      if (isFunction$2(callback)) {
+      if (isFunction(callback)) {
         queue.push(callback);
       }
     }
   } else {
     component.$PSS = true;
-    if (component.$BR && isFunction$2(callback)) {
+    if (component.$BR && isFunction(callback)) {
       LIFECYCLE.push(callback.bind(component));
     }
   }
@@ -17284,7 +17043,7 @@ function applyState(component, force, callback) {
     component.state = component.$PS;
     component.$PS = null;
   }
-  if (isFunction$2(callback)) {
+  if (isFunction(callback)) {
     callback.call(component);
   }
 }
@@ -17574,6 +17333,11 @@ Ids.prototype.clear = function() {
 var RENDERER_IDS = new Ids();
 var black = 'hsl(225, 10%, 15%)';
 
+// matches bpmn-js's default activity/sub-process fill opacity, so that
+// elements rendered underneath a decision service remain visible to some
+// degree (cf. bpmn-js/lib/draw/BpmnRenderer.js DEFAULT_OPACITY)
+var DEFAULT_FILL_OPACITY = 0.95;
+
 /**
  * Renderer for the DRD view. The default colors are configurable.
  * When default label color is not provided, it will take the default
@@ -17618,7 +17382,7 @@ function DrdRenderer(config, eventBus, pathMap, styles, textRenderer, canvas) {
     return 'url(#' + id + ')';
   }
   function addMarker(id, options) {
-    var attrs = assign$4({
+    var attrs = assign$1({
       strokeWidth: 1,
       strokeLinecap: 'round',
       strokeDasharray: 'none'
@@ -17779,7 +17543,7 @@ function DrdRenderer(config, eventBus, pathMap, styles, textRenderer, canvas) {
   }
   function renderEmbeddedLabel(p, element, align, options) {
     var name = getName(element);
-    options = assign$4({
+    options = assign$1({
       box: element,
       align: align,
       padding: 5,
@@ -17855,6 +17619,60 @@ function DrdRenderer(config, eventBus, pathMap, styles, textRenderer, canvas) {
         fill: getFillColor(element, defaultFillColor)
       });
       renderEmbeddedLabel(p, element, 'center-middle');
+      return rect;
+    },
+    'dmn:DecisionService': function (p, element) {
+      var rect = drawRect(p, element.width, element.height, 12, {
+        stroke: getStrokeColor(element, defaultStrokeColor),
+        strokeWidth: 4,
+        fill: getFillColor(element, defaultFillColor),
+        fillOpacity: DEFAULT_FILL_OPACITY
+      });
+      var dividerY = element.height * getDecisionServiceDividerRatio(element.businessObject);
+      var line = create$2('line');
+      attr(line, {
+        x1: 0,
+        y1: dividerY,
+        x2: element.width,
+        y2: dividerY,
+        stroke: getStrokeColor(element, defaultStrokeColor),
+        strokeWidth: 2
+      });
+      attr$1(line, 'class', 'dmn-decision-service-divider');
+      append(p, line);
+      var outputText = create$2('text');
+      attr(outputText, {
+        x: element.width / 2,
+        y: dividerY - 10,
+        fill: getLabelColor(element, defaultLabelColor, defaultStrokeColor),
+        'font-family': 'Arial, sans-serif',
+        'font-weight': 'bold',
+        'font-size': '12px',
+        'text-anchor': 'middle',
+        'dominant-baseline': 'middle'
+      });
+      outputText.textContent = 'OUTPUT';
+      attr$1(outputText, 'class', 'djs-label dmn-decision-service-label');
+      attr$1(outputText, 'display', 'none');
+      append(p, outputText);
+      var encapsulatedText = create$2('text');
+      attr(encapsulatedText, {
+        x: element.width / 2,
+        y: dividerY + 10,
+        fill: getLabelColor(element, defaultLabelColor, defaultStrokeColor),
+        'font-family': 'Arial, sans-serif',
+        'font-weight': 'bold',
+        'font-size': '12px',
+        'text-anchor': 'middle',
+        'dominant-baseline': 'middle'
+      });
+      encapsulatedText.textContent = 'ENCAPSULATED';
+      attr$1(encapsulatedText, 'class', 'djs-label dmn-decision-service-label');
+      attr$1(encapsulatedText, 'display', 'none');
+      append(p, encapsulatedText);
+      renderEmbeddedLabel(p, element, 'center-top', {
+        padding: 10
+      });
       return rect;
     },
     'dmn:TextAnnotation': function (p, element) {
@@ -18002,9 +17820,19 @@ function getFillColor(element, defaultColor) {
 function getLabelColor(element, defaultColor, defaultStrokeColor) {
   return defaultColor || getStrokeColor(element, defaultStrokeColor);
 }
+function getDecisionServiceDividerRatio(businessObject) {
+  var di = businessObject && businessObject.di;
+  var dividerLine = di && di.decisionServiceDividerLine;
+  var bounds = di && di.bounds;
+  if (!dividerLine || !dividerLine.waypoint || dividerLine.waypoint.length !== 2 || !bounds || !bounds.height) {
+    return 0.5;
+  }
+  var ratio = (dividerLine.waypoint[0].y - bounds.y) / bounds.height;
+  return Math.max(0, Math.min(1, ratio));
+}
 
 /**
- * @typedef {import('../util/Types').Dimensions} Dimensions
+ * @typedef {import('./Types.js').Dimensions} Dimensions
  *
  * @typedef { {
  *   top: number;
@@ -18071,8 +17899,8 @@ function parseAlign(align) {
  */
 function parsePadding(padding) {
 
-  if (isObject$3(padding)) {
-    return assign$a({ top: 0, left: 0, right: 0, bottom: 0 }, padding);
+  if (isObject(padding)) {
+    return assign$1({ top: 0, left: 0, right: 0, bottom: 0 }, padding);
   } else {
     return {
       top: padding,
@@ -18154,7 +17982,7 @@ function buildLength(value) {
  * @param {string} text
  * @param {Record<string, number | string>} style
  *
- * @return {import('../util/Types').Dimensions}
+ * @return {import('./Types.js').Dimensions}
  */
 function getTextBBox(text, style) {
   var ctx = getCanvasContext();
@@ -18173,7 +18001,7 @@ function getTextBBox(text, style) {
 
   // strip trailing whitespace so measurement matches the browser's
   // native rendering used by direct editing
-  var measurable = emptyLine ? 'dummy' : text.replace(/\s+$/, '');
+  var measurable = emptyLine ? 'dummy' : text.trimEnd();
   var metrics = ctx.measureText(measurable);
 
   return {
@@ -18209,7 +18037,7 @@ function layoutNext(lines, maxWidth, style) {
     textBBox.width = fitLine ? textBBox.width : 0;
 
     // try to fit
-    if (fitLine === ' ' || fitLine === '' || textBBox.width < Math.round(maxWidth) || fitLine.length < 2) {
+    if (fitLine === ' ' || fitLine === '' || textBBox.width <= maxWidth || fitLine.length < 2) {
       return fit(lines, fitLine, originalLine, textBBox);
     }
 
@@ -18318,7 +18146,7 @@ function shortenLine(line, width, maxWidth) {
  */
 function Text$1(config) {
 
-  this._config = assign$a({}, {
+  this._config = assign$1({}, {
     size: DEFAULT_LABEL_SIZE,
     padding: DEFAULT_BOX_PADDING,
     style: {},
@@ -18362,8 +18190,8 @@ Text$1.prototype.getDimensions = function(text, options) {
  * } }
  */
 Text$1.prototype.layoutText = function(text, options) {
-  var box = assign$a({}, this._config.size, options.box),
-      style = assign$a({}, this._config.style, options.style),
+  var box = assign$1({}, this._config.size, options.box),
+      style = assign$1({}, this._config.style, options.style),
       align = parseAlign(options.align || this._config.align),
       padding = parsePadding(options.padding !== undefined ? options.padding : this._config.padding),
       fitBox = options.fitBox || false;
@@ -18385,11 +18213,11 @@ Text$1.prototype.layoutText = function(text, options) {
     padding.top = padding.bottom = 0;
   }
 
-  var totalHeight = reduce$1(layouted, function(sum, line, idx) {
+  var totalHeight = reduce(layouted, function(sum, line, idx) {
     return sum + (lineHeight || line.height);
   }, 0) + padding.top + padding.bottom;
 
-  var maxLineWidth = reduce$1(layouted, function(sum, line, idx) {
+  var maxLineWidth = reduce(layouted, function(sum, line, idx) {
     return line.width > sum ? line.width : sum;
   }, 0);
 
@@ -18410,7 +18238,7 @@ Text$1.prototype.layoutText = function(text, options) {
 
   // layout each line taking into account that parent
   // shape might resize to fit text size
-  forEach$6(layouted, function(line) {
+  forEach(layouted, function(line) {
 
     var x;
 
@@ -18463,14 +18291,14 @@ var DEFAULT_FONT_SIZE = 12;
 var LINE_HEIGHT_RATIO = 1.2;
 var MIN_TEXT_ANNOTATION_HEIGHT = 30;
 function TextRenderer(config) {
-  var defaultStyle = assign$4({
+  var defaultStyle = assign$1({
     fontFamily: 'Arial, sans-serif',
     fontSize: DEFAULT_FONT_SIZE,
     fontWeight: 'normal',
     lineHeight: LINE_HEIGHT_RATIO
   }, config && config.defaultStyle || {});
   var fontSize = parseInt(defaultStyle.fontSize, 10) - 1;
-  var externalStyle = assign$4({}, defaultStyle, {
+  var externalStyle = assign$1({}, defaultStyle, {
     fontSize: fontSize
   }, config && config.externalStyle || {});
   var textUtil = new Text$1({
@@ -18764,11 +18592,13 @@ DrdImporter.prototype.root = function (semantic) {
 /**
  * Add drd element (semantic) to the canvas.
  */
-DrdImporter.prototype.add = function (semantic) {
+DrdImporter.prototype.add = function (semantic, parentSemantic) {
   var elementFactory = this._elementFactory,
     canvas = this._canvas,
     eventBus = this._eventBus,
-    di = semantic.di;
+    di = semantic.di,
+    parent;
+  parent = parentSemantic && this._getShape(parentSemantic.id);
   var element, waypoints, source, target, elementDefinition, bounds;
   if (di.$instanceOf('dmndi:DMNShape')) {
     bounds = di.bounds;
@@ -18779,7 +18609,7 @@ DrdImporter.prototype.add = function (semantic) {
       height: Math.round(bounds.height)
     });
     element = elementFactory.createShape(elementDefinition);
-    canvas.addShape(element);
+    canvas.addShape(element, parent);
     eventBus.fire('drdElement.added', {
       element: element,
       di: di
@@ -18837,7 +18667,7 @@ DrdImporter.prototype._getShape = function (id) {
 
 // helper /////
 function elementData$1(semantic, attrs) {
-  return assign$4({
+  return assign$1({
     id: semantic.id,
     type: semantic.$type,
     businessObject: semantic
@@ -18851,14 +18681,11 @@ function collectWaypoints(edge) {
         x: waypoint.x,
         y: waypoint.y
       };
-      return assign$4({
+      return assign$1({
         original: position
       }, position);
     });
   }
-}
-function getIdFromHref(href) {
-  return href.split('#').pop();
 }
 
 var ImportModule = {
@@ -18912,12 +18739,12 @@ var TranslateModule = {
 };
 
 /**
- * @typedef {import('../util/Types').Point} Point
+ * @typedef {import('./Types.js').Point} Point
  */
 
 
 /**
- * @param {import('../core/EventBus').Event} event
+ * @param {import('../core/EventBus.js').Event} event
  *
  * @return {Event}
  */
@@ -18969,13 +18796,13 @@ function hasSecondaryModifier(event) {
 }
 
 /**
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../draw/Styles').default} Styles
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../draw/Styles.js').default} Styles
  *
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../util/Types.js').Point} Point
  */
 
 function allowAll(event) { return true; }
@@ -19146,13 +18973,13 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
   }
 
   function registerEvents(svg) {
-    forEach$6(bindings, function(val, key) {
+    forEach(bindings, function(val, key) {
       registerEvent(svg, key, val);
     });
   }
 
   function unregisterEvents(svg) {
-    forEach$6(bindings, function(val, key) {
+    forEach(bindings, function(val, key) {
       unregisterEvent(svg, key, val);
     });
   }
@@ -19223,7 +19050,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
 
   function createHitStyle(classNames, attrs) {
 
-    attrs = assign$a({
+    attrs = assign$1({
       stroke: 'white',
       strokeWidth: 15
     }, attrs || {});
@@ -19262,7 +19089,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
   this.removeHits = function(gfx) {
     var hits = all('.djs-hit', gfx);
 
-    forEach$6(hits, remove$3);
+    forEach(hits, remove$3);
   };
 
   /**
@@ -19321,7 +19148,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
    */
   this.createBoxHit = function(gfx, type, attrs) {
 
-    attrs = assign$a({
+    attrs = assign$1({
       x: 0,
       y: 0
     }, attrs);
@@ -19470,8 +19297,8 @@ var InteractionEventsModule = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -19487,9 +19314,9 @@ function Selection(eventBus, canvas) {
   this._canvas = canvas;
 
   /**
-   * @type {Object[]}
+   * @type {Set<Object>}
    */
-  this._selectedElements = [];
+  this._selectedElements = new Set();
 
   var self = this;
 
@@ -19511,17 +19338,18 @@ Selection.$inject = [ 'eventBus', 'canvas' ];
  * @param {Object} element The element to deselect.
  */
 Selection.prototype.deselect = function(element) {
-  var selectedElements = this._selectedElements;
-
-  var idx = selectedElements.indexOf(element);
-
-  if (idx !== -1) {
-    var oldSelection = selectedElements.slice();
-
-    selectedElements.splice(idx, 1);
-
-    this._eventBus.fire('selection.changed', { oldSelection: oldSelection, newSelection: selectedElements });
+  if (!this._selectedElements.has(element)) {
+    return;
   }
+
+  var oldSelection = this.get();
+
+  this._selectedElements.delete(element);
+
+  this._eventBus.fire('selection.changed', {
+    oldSelection: oldSelection,
+    newSelection: this.get()
+  });
 };
 
 /**
@@ -19530,7 +19358,7 @@ Selection.prototype.deselect = function(element) {
  * @return {Object[]} The selected elements.
  */
 Selection.prototype.get = function() {
-  return this._selectedElements;
+  return Array.from(this._selectedElements);
 };
 
 /**
@@ -19541,7 +19369,7 @@ Selection.prototype.get = function() {
  * @return {boolean} Whether the element is selected.
  */
 Selection.prototype.isSelected = function(element) {
-  return this._selectedElements.indexOf(element) !== -1;
+  return this._selectedElements.has(element);
 };
 
 
@@ -19553,10 +19381,9 @@ Selection.prototype.isSelected = function(element) {
  * Defaults to `false`.
  */
 Selection.prototype.select = function(elements, add) {
-  var selectedElements = this._selectedElements,
-      oldSelection = selectedElements.slice();
+  var oldSelection = this.get();
 
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = elements ? [ elements ] : [];
   }
 
@@ -19573,25 +19400,22 @@ Selection.prototype.select = function(elements, add) {
   // selection may be cleared by passing an empty array or null
   // to the method
   if (add) {
-    forEach$6(elements, function(element) {
-      if (selectedElements.indexOf(element) !== -1) {
-
-        // already selected
-        return;
-      } else {
-        selectedElements.push(element);
-      }
+    forEach(elements, element => {
+      this._selectedElements.add(element);
     });
   } else {
-    this._selectedElements = selectedElements = elements.slice();
+    this._selectedElements = new Set(elements);
   }
 
-  this._eventBus.fire('selection.changed', { oldSelection: oldSelection, newSelection: selectedElements });
+  this._eventBus.fire('selection.changed', {
+    oldSelection: oldSelection,
+    newSelection: this.get()
+  });
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 var MARKER_HOVER = 'hover',
@@ -19637,20 +19461,20 @@ function SelectionVisuals(canvas, eventBus) {
       addMarker(s, MARKER_SELECTED);
     }
 
-    var oldSelection = event.oldSelection,
-        newSelection = event.newSelection;
+    var oldSelection = new Set(event.oldSelection),
+        newSelection = new Set(event.newSelection);
 
-    forEach$6(oldSelection, function(e) {
-      if (newSelection.indexOf(e) === -1) {
+    for (let e of oldSelection) {
+      if (!newSelection.has(e)) {
         deselect(e);
       }
-    });
+    }
 
-    forEach$6(newSelection, function(e) {
-      if (oldSelection.indexOf(e) === -1) {
+    for (let e of newSelection) {
+      if (!oldSelection.has(e)) {
         select(e);
       }
-    });
+    }
   });
 }
 
@@ -19660,10 +19484,10 @@ SelectionVisuals.$inject = [
 ];
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('./Selection').default} Selection
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('./Selection.js').default} Selection
  */
 
 /**
@@ -19689,7 +19513,7 @@ function SelectionBehavior(eventBus, selection, canvas, elementRegistry) {
         return;
       }
 
-      if (isArray$8(autoSelect)) {
+      if (isArray$3(autoSelect)) {
         selection.select(autoSelect);
       } else {
 
@@ -19716,7 +19540,7 @@ function SelectionBehavior(eventBus, selection, canvas, elementRegistry) {
     var shape = elementRegistry.get(event.context.shape.id);
 
     // Always select main shape on move
-    var isSelected = find$4(previousSelection, function(selectedShape) {
+    var isSelected = find$1(previousSelection, function(selectedShape) {
       return shape.id === selectedShape.id;
     });
 
@@ -19822,11 +19646,11 @@ var ids = new IdGenerator('ov');
 var LOW_PRIORITY$2 = 500;
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
  * @typedef { {
  *   minZoom?: number,
@@ -19954,7 +19778,7 @@ function Overlays(config, eventBus, canvas, elementRegistry) {
   /**
    * @type {OverlaysConfigDefault}
    */
-  this._overlayDefaults = assign$a({
+  this._overlayDefaults = assign$1({
 
     // no show constraints
     show: null,
@@ -20016,11 +19840,11 @@ Overlays.$inject = [
  */
 Overlays.prototype.get = function(search) {
 
-  if (isString$4(search)) {
+  if (isString$1(search)) {
     search = { id: search };
   }
 
-  if (isString$4(search.element)) {
+  if (isString$1(search.element)) {
     search.element = this._elementRegistry.get(search.element);
   }
 
@@ -20029,12 +19853,12 @@ Overlays.prototype.get = function(search) {
 
     // return a list of overlays when searching by element (+type)
     if (container) {
-      return search.type ? filter$1(container.overlays, matchPattern({ type: search.type })) : container.overlays.slice();
+      return search.type ? filter(container.overlays, matchPattern({ type: search.type })) : container.overlays.slice();
     } else {
       return [];
     }
   } else if (search.type) {
-    return filter$1(this._overlays, matchPattern({ type: search.type }));
+    return filter(this._overlays, matchPattern({ type: search.type }));
   } else {
 
     // return single element when searching by id
@@ -20053,7 +19877,7 @@ Overlays.prototype.get = function(search) {
  */
 Overlays.prototype.add = function(element, type, overlay) {
 
-  if (isObject$3(type)) {
+  if (isObject(type)) {
     overlay = type;
     type = null;
   }
@@ -20076,7 +19900,7 @@ Overlays.prototype.add = function(element, type, overlay) {
 
   var id = this._ids.next();
 
-  overlay = assign$a({}, this._overlayDefaults, overlay, {
+  overlay = assign$1({}, this._overlayDefaults, overlay, {
     id: id,
     type: type,
     element: element,
@@ -20100,13 +19924,13 @@ Overlays.prototype.remove = function(filter) {
 
   var overlays = this.get(filter) || [];
 
-  if (!isArray$8(overlays)) {
+  if (!isArray$3(overlays)) {
     overlays = [ overlays ];
   }
 
   var self = this;
 
-  forEach$6(overlays, function(overlay) {
+  forEach(overlays, function(overlay) {
 
     var container = self._getOverlayContainer(overlay.element, true);
 
@@ -20232,7 +20056,7 @@ Overlays.prototype._updateOverlay = function(overlay) {
 
 Overlays.prototype._createOverlayContainer = function(element) {
   var html = domify('<div class="djs-overlays" />');
-  assign$6(html, { position: 'absolute' });
+  assign(html, { position: 'absolute' });
 
   this._overlayRoot.appendChild(html);
 
@@ -20269,7 +20093,7 @@ Overlays.prototype._updateRoot = function(viewbox) {
 
 
 Overlays.prototype._getOverlayContainer = function(element, raw) {
-  var container = find$4(this._overlayContainers, function(c) {
+  var container = find$1(this._overlayContainers, function(c) {
     return c.element === element;
   });
 
@@ -20297,14 +20121,14 @@ Overlays.prototype._addOverlay = function(overlay) {
 
   // create proper html elements from
   // overlay HTML strings
-  if (isString$4(html)) {
+  if (isString$1(html)) {
     html = domify(html);
   }
 
   overlayContainer = this._getOverlayContainer(element);
 
   htmlContainer = domify('<div class="djs-overlay" data-overlay-id="' + id + '">');
-  assign$6(htmlContainer, { position: 'absolute' });
+  assign(htmlContainer, { position: 'absolute' });
 
   htmlContainer.appendChild(html);
 
@@ -20342,8 +20166,8 @@ Overlays.prototype._updateOverlayVisibilty = function(overlay, viewbox) {
     visible = false;
   } else if (show) {
     if (
-      (isDefined$2(minZoom) && minZoom > viewbox.scale) ||
-      (isDefined$2(maxZoom) && maxZoom < viewbox.scale)
+      (isDefined(minZoom) && minZoom > viewbox.scale) ||
+      (isDefined(maxZoom) && maxZoom < viewbox.scale)
     ) {
       visible = false;
     }
@@ -20373,16 +20197,16 @@ Overlays.prototype._updateOverlayScale = function(overlay, viewbox) {
       maxScale = shouldScale.max;
     }
 
-    if (isDefined$2(minScale) && viewbox.scale < minScale) {
+    if (isDefined(minScale) && viewbox.scale < minScale) {
       scale = (1 / viewbox.scale || 1) * minScale;
     }
 
-    if (isDefined$2(maxScale) && viewbox.scale > maxScale) {
+    if (isDefined(maxScale) && viewbox.scale > maxScale) {
       scale = (1 / viewbox.scale || 1) * maxScale;
     }
   }
 
-  if (isDefined$2(scale)) {
+  if (isDefined(scale)) {
     transform = 'scale(' + scale + ',' + scale + ')';
   }
 
@@ -20394,7 +20218,7 @@ Overlays.prototype._updateOverlaysVisibilty = function(viewbox) {
 
   var self = this;
 
-  forEach$6(this._overlays, function(overlay) {
+  forEach(this._overlays, function(overlay) {
     self._updateOverlayVisibilty(overlay, viewbox);
   });
 };
@@ -20431,7 +20255,7 @@ Overlays.prototype._init = function() {
     var element = e.element;
     var overlays = self.get({ element: element });
 
-    forEach$6(overlays, function(o) {
+    forEach(overlays, function(o) {
       self.remove(o.id);
     });
 
@@ -20455,7 +20279,7 @@ Overlays.prototype._init = function() {
     var container = self._getOverlayContainer(element, true);
 
     if (container) {
-      forEach$6(container.overlays, function(overlay) {
+      forEach(container.overlays, function(overlay) {
         self._updateOverlay(overlay);
       });
 
@@ -20492,7 +20316,7 @@ function createRoot(parentNode) {
     '<div class="djs-overlay-container" />'
   );
 
-  assign$6(root, {
+  assign(root, {
     position: 'absolute',
     width: 0,
     height: 0
@@ -20504,7 +20328,7 @@ function createRoot(parentNode) {
 }
 
 function setPosition(el, x, y) {
-  assign$6(el, { left: x + 'px', top: y + 'px' });
+  assign(el, { left: x + 'px', top: y + 'px' });
 }
 
 /**
@@ -20747,6 +20571,23 @@ var DrillDownModule = {
 
 
 /**
+ * Padding added around the diagram bounds on SVG export.
+ *
+ * `getBBox` returns the geometry bounds only, excluding element strokes, so
+ * without padding strokes at the diagram edges get clipped. Historically this
+ * padding was provided implicitly by element outlines, which diagram-js now
+ * creates lazily (diagram-js@15.19, bpmn-io/diagram-js#1064).
+ */
+const EXPORT_PADDING = 5;
+
+/**
+ * Class set on the canvas container to hide element outlines, which diagram-js
+ * excludes from rendering while present. Applied when measuring the export
+ * bounds so lazily created outlines do not skew them.
+ */
+const OUTLINE_HIDDEN_CLS = 'djs-outline-hidden';
+
+/**
  * @typedef {import('dmn-js-shared/lib/base/View).OpenResult} OpenResult
  */
 
@@ -20838,8 +20679,21 @@ Viewer$5.prototype.saveSVG = wrapForCompatibility(function (options) {
       defsNode = query('defs', canvas._svg);
     var contents = innerSVG(contentNode),
       defs = defsNode && defsNode.outerHTML || '';
-    var bbox = contentNode.getBBox();
-    var svg = '<?xml version="1.0" encoding="utf-8"?>\n' + '<!-- created with dmn-js / http://bpmn.io -->\n' + '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' + '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' + 'width="' + bbox.width + '" height="' + bbox.height + '" ' + 'viewBox="' + bbox.x + ' ' + bbox.y + ' ' + bbox.width + ' ' + bbox.height + '" version="1.1">' + defs + contents + '</svg>';
+
+    // hide outlines so they do not skew the measured bounds
+    var container = canvas.getContainer();
+    classes$1(container).add(OUTLINE_HIDDEN_CLS);
+    var bbox;
+    try {
+      bbox = contentNode.getBBox();
+    } finally {
+      classes$1(container).remove(OUTLINE_HIDDEN_CLS);
+    }
+    var x = bbox.x - EXPORT_PADDING,
+      y = bbox.y - EXPORT_PADDING,
+      width = bbox.width + EXPORT_PADDING * 2,
+      height = bbox.height + EXPORT_PADDING * 2;
+    var svg = '<?xml version="1.0" encoding="utf-8"?>\n' + '<!-- created with dmn-js / http://bpmn.io -->\n' + '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' + '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' + 'width="' + width + '" height="' + height + '" ' + 'viewBox="' + x + ' ' + y + ' ' + width + ' ' + height + '" version="1.1">' + defs + contents + '</svg>';
     resolve({
       svg
     });
@@ -20923,7 +20777,7 @@ Viewer$5.prototype._emit = function (type, event) {
   return this.get('eventBus').fire(type, event);
 };
 Viewer$5.prototype._createContainer = function () {
-  return domify('<div class="dmn-drd-container"></div>');
+  return domify('<div class="dmn-drd-container bio-theme-parent"></div>');
 };
 
 /**
@@ -21007,20 +20861,16 @@ Viewer$5.prototype.detach = function () {
 };
 Viewer$5.prototype._modules = [CoreModule$1, TranslateModule, SelectionModule, OverlaysModule, DefinitionPropertiesModule, DrillDownModule];
 
+const CLASS_PATTERN = /^class[ {]/;
+
+
 /**
- * Flatten array, one level deep.
+ * @param {function} fn
  *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
+ * @return {boolean}
  */
-
-const nativeToString$1 = Object.prototype.toString;
-
-function isNumber(obj) {
-  return nativeToString$1.call(obj) === '[object Number]';
+function isClass(fn) {
+  return CLASS_PATTERN.test(fn.toString());
 }
 
 /**
@@ -21028,60 +20878,487 @@ function isNumber(obj) {
  *
  * @return {boolean}
  */
-function isFunction$1(obj) {
-  const tag = nativeToString$1.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
+function isArray(obj) {
+  return Array.isArray(obj);
 }
 
 /**
- * Throttle fn, calling at most once
- * in the given interval.
+ * @param {any} obj
+ * @param {string} prop
  *
- * @param  {Function} fn
- * @param  {Number} interval
- *
- * @return {Function} throttled function
+ * @return {boolean}
  */
-function throttle(fn, interval) {
-  let throttling = false;
+function hasOwnProp(obj, prop) {
+  return Object.prototype.hasOwnProperty.call(obj, prop);
+}
 
-  return function(...args) {
+/**
+ * @typedef {import('./index.js').InjectAnnotated } InjectAnnotated
+ */
 
-    if (throttling) {
-      return;
+/**
+ * @template T
+ *
+ * @params {[...string[], T] | ...string[], T} args
+ *
+ * @return {T & InjectAnnotated}
+ */
+function annotate(...args) {
+
+  if (args.length === 1 && isArray(args[0])) {
+    args = args[0];
+  }
+
+  args = [ ...args ];
+
+  const fn = args.pop();
+
+  fn.$inject = args;
+
+  return fn;
+}
+
+
+// Current limitations:
+// - can't put into "function arg" comments
+// function /* (no parenthesis like this) */ (){}
+// function abc( /* xx (no parenthesis like this) */ a, b) {}
+//
+// Just put the comment before function or inside:
+// /* (((this is fine))) */ function(a, b) {}
+// function abc(a) { /* (((this is fine))) */}
+//
+// - can't reliably auto-annotate constructor; we'll match the
+// first constructor(...) pattern found which may be the one
+// of a nested class, too.
+
+const CONSTRUCTOR_ARGS = /constructor\s*[^(]*\(\s*([^)]*)\)/m;
+const FN_ARGS = /^(?:async\s+)?(?:function\s*[^(]*)?(?:\(\s*([^)]*)\)|(\w+))/m;
+const FN_ARG = /\/\*([^*]*)\*\//m;
+
+/**
+ * @param {unknown} fn
+ *
+ * @return {string[]}
+ */
+function parseAnnotations(fn) {
+
+  if (typeof fn !== 'function') {
+    throw new Error(`Cannot annotate "${fn}". Expected a function!`);
+  }
+
+  const match = fn.toString().match(isClass(fn) ? CONSTRUCTOR_ARGS : FN_ARGS);
+
+  // may parse class without constructor
+  if (!match) {
+    return [];
+  }
+
+  const args = match[1] || match[2];
+
+  return args && args.split(',').map(arg => {
+    const argMatch = arg.match(FN_ARG);
+    return (argMatch && argMatch[1] || arg).trim();
+  }) || [];
+}
+
+/**
+ * @typedef { import('./index.js').ModuleDeclaration } ModuleDeclaration
+ * @typedef { import('./index.js').ModuleDefinition } ModuleDefinition
+ * @typedef { import('./index.js').InjectorContext } InjectorContext
+ *
+ * @typedef { import('./index.js').TypedDeclaration<any, any> } TypedDeclaration
+ */
+
+/**
+ * Create a new injector with the given modules.
+ *
+ * @param {ModuleDefinition[]} modules
+ * @param {InjectorContext} [_parent]
+ */
+function Injector(modules, _parent) {
+
+  const parent = _parent || /** @type InjectorContext */ ({
+    get: function(name, strict) {
+      if (strict === false) {
+        return null;
+      }
+
+      currentlyResolving.push(name);
+
+      throw error(`No provider for "${ name }"!`);
+    }
+  });
+
+  const currentlyResolving = [];
+  const providers = this._providers = Object.create(parent._providers || null);
+  const instances = this._instances = Object.create(null);
+
+  const self = instances.injector = this;
+
+  const error = function(msg) {
+    const stack = currentlyResolving.join(' -> ');
+    currentlyResolving.length = 0;
+    return new Error(stack ? `${ msg } (Resolving: ${ stack })` : msg);
+  };
+
+  /**
+   * Return a named service.
+   *
+   * @param {string} name
+   * @param {boolean} [strict=true] if false, resolve missing services to null
+   *
+   * @return {any}
+   */
+  function get(name, strict) {
+    if (!providers[name] && name.includes('.')) {
+
+      const parts = name.split('.');
+      let pivot = get(/** @type { string } */ (parts.shift()));
+
+      while (parts.length) {
+        pivot = pivot[/** @type { string } */ (parts.shift())];
+      }
+
+      return pivot;
     }
 
-    fn(...args);
-    throttling = true;
+    if (hasOwnProp(instances, name)) {
+      return instances[name];
+    }
 
-    setTimeout(() => {
-      throttling = false;
-    }, interval);
+    if (hasOwnProp(providers, name)) {
+      if (currentlyResolving.indexOf(name) !== -1) {
+        currentlyResolving.push(name);
+        throw error('Cannot resolve circular dependency!');
+      }
+
+      currentlyResolving.push(name);
+      instances[name] = providers[name][0](providers[name][1]);
+      currentlyResolving.pop();
+
+      return instances[name];
+    }
+
+    return parent.get(name, strict);
+  }
+
+  function fnDef(fn, locals) {
+
+    if (typeof locals === 'undefined') {
+      locals = {};
+    }
+
+    if (typeof fn !== 'function') {
+      if (isArray(fn)) {
+        fn = annotate(fn.slice());
+      } else {
+        throw error(`Cannot invoke "${ fn }". Expected a function!`);
+      }
+    }
+
+    /**
+     * @type {string[]}
+     */
+    const inject = fn.$inject || parseAnnotations(fn);
+    const dependencies = inject.map(dep => {
+      if (hasOwnProp(locals, dep)) {
+        return locals[dep];
+      } else {
+        return get(dep);
+      }
+    });
+
+    return {
+      fn: fn,
+      dependencies
+    };
+  }
+
+  /**
+   * Instantiate the given type, injecting dependencies.
+   *
+   * @template T
+   *
+   * @param { Function | [...string[], Function ]} type
+   *
+   * @return T
+   */
+  function instantiate(type) {
+    const {
+      fn,
+      dependencies
+    } = fnDef(type);
+
+    // instantiate var args constructor
+    const Constructor = Function.prototype.bind.call(fn, null, ...dependencies);
+
+    return new Constructor();
+  }
+
+  /**
+   * Invoke the given function, injecting dependencies. Return the result.
+   *
+   * @template T
+   *
+   * @param { Function | [...string[], Function ]} func
+   * @param { Object } [context]
+   * @param { Object } [locals]
+   *
+   * @return {T} invocation result
+   */
+  function invoke(func, context, locals) {
+    const {
+      fn,
+      dependencies
+    } = fnDef(func, locals);
+
+    return fn.apply(context, dependencies);
+  }
+
+  /**
+   * @param {Injector} childInjector
+   *
+   * @return {Function}
+   */
+  function createPrivateInjectorFactory(childInjector) {
+    return annotate(key => childInjector.get(key));
+  }
+
+  /**
+   * @param {ModuleDefinition[]} modules
+   * @param {string[]} [forceNewInstances]
+   *
+   * @return {Injector}
+   */
+  function createChild(modules, forceNewInstances) {
+    if (forceNewInstances && forceNewInstances.length) {
+      const fromParentModule = Object.create(null);
+      const matchedScopes = Object.create(null);
+
+      const privateInjectorsCache = [];
+      const privateChildInjectors = [];
+      const privateChildFactories = [];
+
+      let provider;
+      let cacheIdx;
+      let privateChildInjector;
+      let privateChildInjectorFactory;
+
+      for (let name in providers) {
+        provider = providers[name];
+
+        if (forceNewInstances.indexOf(name) !== -1) {
+          if (provider[2] === 'private') {
+            cacheIdx = privateInjectorsCache.indexOf(provider[3]);
+            if (cacheIdx === -1) {
+              privateChildInjector = provider[3].createChild([], forceNewInstances);
+              privateChildInjectorFactory = createPrivateInjectorFactory(privateChildInjector);
+              privateInjectorsCache.push(provider[3]);
+              privateChildInjectors.push(privateChildInjector);
+              privateChildFactories.push(privateChildInjectorFactory);
+              fromParentModule[name] = [ privateChildInjectorFactory, name, 'private', privateChildInjector ];
+            } else {
+              fromParentModule[name] = [ privateChildFactories[cacheIdx], name, 'private', privateChildInjectors[cacheIdx] ];
+            }
+          } else {
+            fromParentModule[name] = [ provider[2], provider[1] ];
+          }
+          matchedScopes[name] = true;
+        }
+
+        if ((provider[2] === 'factory' || provider[2] === 'type') && provider[1].$scope) {
+          /* jshint -W083 */
+          forceNewInstances.forEach(scope => {
+            if (provider[1].$scope.indexOf(scope) !== -1) {
+              fromParentModule[name] = [ provider[2], provider[1] ];
+              matchedScopes[scope] = true;
+            }
+          });
+        }
+      }
+
+      forceNewInstances.forEach(scope => {
+        if (!matchedScopes[scope]) {
+          throw new Error('No provider for "' + scope + '". Cannot use provider from the parent!');
+        }
+      });
+
+      modules.unshift(fromParentModule);
+    }
+
+    return new Injector(modules, self);
+  }
+
+  const factoryMap = {
+    factory: invoke,
+    type: instantiate,
+    value: function(value) {
+      return value;
+    }
   };
+
+  /**
+   * @param {ModuleDefinition} moduleDefinition
+   * @param {Injector} injector
+   */
+  function createInitializer(moduleDefinition, injector) {
+
+    const initializers = moduleDefinition.__init__ || [];
+
+    return function() {
+      initializers.forEach(initializer => {
+
+        // eagerly resolve component (fn or string)
+        if (typeof initializer === 'string') {
+          injector.get(initializer);
+        } else {
+          injector.invoke(initializer);
+        }
+      });
+    };
+  }
+
+  /**
+   * @param {ModuleDefinition} moduleDefinition
+   */
+  function loadModule(moduleDefinition) {
+
+    const moduleExports = moduleDefinition.__exports__;
+
+    // private module
+    if (moduleExports) {
+      const nestedModules = moduleDefinition.__modules__;
+
+      const clonedModule = Object.keys(moduleDefinition).reduce((clonedModule, key) => {
+
+        if (key !== '__exports__' && key !== '__modules__' && key !== '__init__' && key !== '__depends__') {
+          clonedModule[key] = moduleDefinition[key];
+        }
+
+        return clonedModule;
+      }, Object.create(null));
+
+      const childModules = (nestedModules || []).concat(clonedModule);
+
+      const privateInjector = createChild(childModules);
+      const getFromPrivateInjector = annotate(function(key) {
+        return privateInjector.get(key);
+      });
+
+      moduleExports.forEach(function(key) {
+        providers[key] = [ getFromPrivateInjector, key, 'private', privateInjector ];
+      });
+
+      // ensure child injector initializes
+      const initializers = (moduleDefinition.__init__ || []).slice();
+
+      initializers.unshift(function() {
+        privateInjector.init();
+      });
+
+      moduleDefinition = Object.assign({}, moduleDefinition, {
+        __init__: initializers
+      });
+
+      return createInitializer(moduleDefinition, privateInjector);
+    }
+
+    // normal module
+    Object.keys(moduleDefinition).forEach(function(key) {
+
+      if (key === '__init__' || key === '__depends__') {
+        return;
+      }
+
+      const typeDeclaration = /** @type { TypedDeclaration } */ (
+        moduleDefinition[key]
+      );
+
+      if (typeDeclaration[2] === 'private') {
+        providers[key] = typeDeclaration;
+        return;
+      }
+
+      const type = typeDeclaration[0];
+      const value = typeDeclaration[1];
+
+      providers[key] = [ factoryMap[type], arrayUnwrap(type, value), type ];
+    });
+
+    return createInitializer(moduleDefinition, self);
+  }
+
+  /**
+   * @param {ModuleDefinition[]} moduleDefinitions
+   * @param {ModuleDefinition} moduleDefinition
+   *
+   * @return {ModuleDefinition[]}
+   */
+  function resolveDependencies(moduleDefinitions, moduleDefinition) {
+
+    if (moduleDefinitions.indexOf(moduleDefinition) !== -1) {
+      return moduleDefinitions;
+    }
+
+    moduleDefinitions = (moduleDefinition.__depends__ || []).reduce(resolveDependencies, moduleDefinitions);
+
+    if (moduleDefinitions.indexOf(moduleDefinition) !== -1) {
+      return moduleDefinitions;
+    }
+
+    return moduleDefinitions.concat(moduleDefinition);
+  }
+
+  /**
+   * @param {ModuleDefinition[]} moduleDefinitions
+   *
+   * @return { () => void } initializerFn
+   */
+  function bootstrap(moduleDefinitions) {
+
+    const initializers = moduleDefinitions
+      .reduce(resolveDependencies, [])
+      .map(loadModule);
+
+    let initialized = false;
+
+    return function() {
+
+      if (initialized) {
+        return;
+      }
+
+      initialized = true;
+
+      initializers.forEach(initializer => initializer());
+    };
+  }
+
+  // public API
+  this.get = get;
+  this.invoke = invoke;
+  this.instantiate = instantiate;
+  this.createChild = createChild;
+
+  // setup
+  this.init = bootstrap(modules);
 }
 
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$3(target, ...others) {
-  return Object.assign(target, ...others);
+
+// helpers ///////////////
+
+function arrayUnwrap(type, value) {
+  if (type !== 'value' && isArray(value)) {
+    value = annotate(value.slice());
+  }
+
+  return value;
 }
 
 class Base {
   constructor(attrs) {
-    assign$3(this, attrs);
+    assign$1(this, attrs);
 
     /**
      * The object that backs up the shape
@@ -21429,7 +21706,7 @@ let Components$1 = class Components {
       callback = priority;
       priority = DEFAULT_PRIORITY$1;
     }
-    if (!isNumber(priority)) {
+    if (!isNumber$1(priority)) {
       throw new Error('priority must be a number');
     }
     const listeners = this._getListeners(type);
@@ -21832,208 +22109,6 @@ function createInjector$1(config, modules) {
   return injector;
 }
 
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString = Object.prototype.toString;
-const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
-
-function isUndefined(obj) {
-  return obj === undefined;
-}
-
-function isNil(obj) {
-  return obj == null;
-}
-
-function isArray(obj) {
-  return nativeToString.call(obj) === '[object Array]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction(obj) {
-  const tag = nativeToString.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has(target, key) {
-  return !isNil(target) && nativeHasOwnProperty.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find$1(collection, matcher) {
-
-  const matchFn = toMatcher(matcher);
-
-  let match;
-
-  forEach(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined(collection)) {
-    return;
-  }
-
-  const convertKey = isArray(collection) ? toNum : identity;
-
-  for (let key in collection) {
-
-    if (has(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher(matcher) {
-  return isFunction(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity(arg) {
-  return arg;
-}
-
-function toNum(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$2(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
 function elementToString(element) {
   if (!element) {
     return '<null>';
@@ -22171,7 +22246,7 @@ function newSet() {
     index: {}
   };
 }
-function add$1(set, element) {
+function add(set, element) {
   const {
     elements,
     index
@@ -22196,12 +22271,12 @@ function classNames(...args) {
   args.forEach(function (item) {
     const type = typeof item;
     if (type === 'string' && item.length > 0) {
-      set = add$1(set, item);
+      set = add(set, item);
     } else if (type === 'object' && item !== null) {
       Object.keys(item).forEach(function (key) {
         const value = item[key];
         if (value) {
-          set = add$1(set, key);
+          set = add(set, key);
         }
       });
     }
@@ -22494,7 +22569,7 @@ var annotationsModule = {
 };
 
 function elementData(semantic, attrs) {
-  return assign$2({
+  return assign$1({
     id: semantic.id,
     type: semantic.$type,
     businessObject: semantic
@@ -22542,7 +22617,7 @@ class TableImporter {
       const cells = [...semantic.inputEntry, ...semantic.outputEntry].map(entry => {
         return this._elementFactory.createCell(elementData(entry));
       });
-      element = this._elementFactory.createRow(assign$2(elementData(semantic), {
+      element = this._elementFactory.createRow(assign$1(elementData(semantic), {
         cells
       }));
       this._sheet.addRow(element);
@@ -22818,7 +22893,7 @@ class ExpressionLanguages {
       this._config.options = config.options;
     }
     const legacyDefaults = this._getLegacyDefaults();
-    assign$5(this._config.defaults, legacyDefaults, config.defaults);
+    assign$1(this._config.defaults, legacyDefaults, config.defaults);
   }
 
   /**
@@ -22869,7 +22944,7 @@ class ExpressionLanguages {
     return defaults;
   }
   _getLanguageByValue(value) {
-    return find$2(this.getAll(), language => value === language.value);
+    return find$1(this.getAll(), language => value === language.value);
   }
 }
 ExpressionLanguages.$inject = ['injector'];
@@ -23251,7 +23326,7 @@ var PoweredByModule$2 = {
 let Viewer$4 = class Viewer extends Table {
   constructor(options = {}) {
     const container = Viewer._createContainer();
-    super(assign$2(options, {
+    super(assign$1(options, {
       renderer: {
         container
       }
@@ -23411,7 +23486,7 @@ let Viewer$4 = class Viewer extends Table {
     return [annotationsModule, coreModule, TranslateModule, decisionTableHeadModule, decisionTablePropertiesModule, decisionRuleIndicesModule, decisionRulesModule, hitPolicyModule, viewDrdModule];
   }
   static _createContainer() {
-    return domify('<div class="dmn-decision-table-container"></div>');
+    return domify('<div class="dmn-decision-table-container bio-theme-parent"></div>');
   }
 };
 
@@ -23517,11 +23592,11 @@ class Components {
     return components;
   }
   onGetComponent(type, priority, callback) {
-    if (isFunction$3(priority)) {
+    if (isFunction$1(priority)) {
       callback = priority;
       priority = DEFAULT_PRIORITY;
     }
-    if (!isNumber$2(priority)) {
+    if (!isNumber$1(priority)) {
       throw new Error('priority must be a number');
     }
     const listeners = this._getListeners(type);
@@ -23677,31 +23752,9 @@ function createInjector(config, modules) {
   const bootstrapModules = [{
     config: ['value', config]
   }, core].concat(modules || []);
-  const injector = new Injector(bootstrapModules);
+  const injector = new Injector$1(bootstrapModules);
   injector.init();
   return injector;
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$1(target, ...others) {
-  return Object.assign(target, ...others);
 }
 
 /**
@@ -23771,11 +23824,10 @@ class LiteralExpressionPropertiesComponent extends Component {
     this._viewer = context.injector.get('viewer');
   }
   render() {
-    const {
-      decisionLogic: literalExpression,
-      variable
-    } = this._viewer.getDecision();
-    return createVNode(1, "div", "literal-expression-properties", createVNode(1, "table", null, [createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Variable name:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, variable.name || '-', 0), 2)], 4), createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Variable type:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, this._translate(variable.typeRef || '') || '-', 0), 2)], 4), createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Expression language:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, literalExpression.expressionLanguage || '-', 0), 2)], 4)], 4), 2);
+    const decision = this._viewer.getDecision();
+    const literalExpression = decision.get('decisionLogic');
+    const variable = decision.get('variable');
+    return createVNode(1, "div", "literal-expression-properties", createVNode(1, "table", null, [createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Variable name:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, variable && variable.get('name') || '-', 0), 2)], 4), createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Variable type:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, this._translate(variable && variable.get('typeRef') || '') || '-', 0), 2)], 4), createVNode(1, "tr", null, [createVNode(1, "td", null, this._translate('Expression language:'), 0), createVNode(1, "td", null, createVNode(1, "span", null, literalExpression.expressionLanguage || '-', 0), 2)], 4)], 4), 2);
   }
 }
 
@@ -24079,31 +24131,9 @@ let Viewer$2 = class Viewer extends Viewer$3 {
     return [CoreModule, TranslateModule, DecisionPropertiesModule, LiteralExpressionPropertiesModule, PoweredByModule$1, TextareaModule, ViewDrdModule$1];
   }
   static _createContainer() {
-    return domify('<div class="dmn-literal-expression-container"></div>');
+    return domify('<div class="dmn-literal-expression-container bio-theme-parent"></div>');
   }
 };
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign(target, ...others) {
-  return Object.assign(target, ...others);
-}
 
 class ViewRenderer {
   static $inject = ['components'];
@@ -24443,8 +24473,19 @@ class ElementVariable {
     return variableName || element.get('name');
   }
   getType() {
-    const variable = this.getVariable();
-    return variable ? variable.get('typeRef') : 'Any';
+    const typeHolder = this.getTypeHolder();
+    return typeHolder && typeHolder.get('typeRef') || 'Any';
+  }
+
+  // a business knowledge model's variable is of a function type and
+  // cannot carry the result type; that lives on the body of its
+  // encapsulated function instead
+  getTypeHolder() {
+    const element = this._getElement();
+    if (is(element, 'dmn:BusinessKnowledgeModel')) {
+      return getBoxedExpression(element);
+    }
+    return this.getVariable();
   }
   _getElement() {
     return this._viewer.getRootElement();
@@ -24487,7 +24528,7 @@ var ElementVariableModule = {
 let Viewer$1 = class Viewer extends Viewer$3 {
   constructor(options = {}) {
     const container = Viewer._createContainer();
-    super(assign(options, {
+    super(assign$1(options, {
       renderer: {
         container
       }
@@ -24651,7 +24692,7 @@ let Viewer$1 = class Viewer extends Viewer$3 {
     return [RenderModule, TranslateModule, PoweredByModule, ViewDrdModule, ElementPropertiesModule, ElementLogicModule, FunctionDefinitionEditorModule, LiteralExpressionModule, ElementVariableModule];
   }
   static _createContainer() {
-    return domify('<div class="dmn-boxed-expression-container"></div>');
+    return domify('<div class="dmn-boxed-expression-container bio-theme-parent"></div>');
   }
 };
 
@@ -24763,7 +24804,7 @@ function isIdChange(element, newId) {
   return element[ID] !== newId;
 }
 function isContainer(o) {
-  return isDefined(o) && isObject$1(o) && !isModdleElement(o);
+  return isDefined(o) && isObject(o) && !isModdleElement(o);
 }
 function isModdleElement(o) {
   return !!o?.$type;
@@ -25225,11 +25266,11 @@ let rangeFrom = [], rangeTo = []
 ;(() => {
   // Compressed representation of the Grapheme_Cluster_Break=Extend
   // information from
-  // http://www.unicode.org/Public/16.0.0/ucd/auxiliary/GraphemeBreakProperty.txt.
+  // http://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt.
   // Each pair of elements represents a range, as an offet from the
   // previous range and a length. Numbers are in base-36, with the empty
-  // string being a shorthand for 1.
-  let numbers = "lc,34,7n,7,7b,19,,,,2,,2,,,20,b,1c,l,g,,2t,7,2,6,2,2,,4,z,,u,r,2j,b,1m,9,9,,o,4,,9,,3,,5,17,3,3b,f,,w,1j,,,,4,8,4,,3,7,a,2,t,,1m,,,,2,4,8,,9,,a,2,q,,2,2,1l,,4,2,4,2,2,3,3,,u,2,3,,b,2,1l,,4,5,,2,4,,k,2,m,6,,,1m,,,2,,4,8,,7,3,a,2,u,,1n,,,,c,,9,,14,,3,,1l,3,5,3,,4,7,2,b,2,t,,1m,,2,,2,,3,,5,2,7,2,b,2,s,2,1l,2,,,2,4,8,,9,,a,2,t,,20,,4,,2,3,,,8,,29,,2,7,c,8,2q,,2,9,b,6,22,2,r,,,,,,1j,e,,5,,2,5,b,,10,9,,2u,4,,6,,2,2,2,p,2,4,3,g,4,d,,2,2,6,,f,,jj,3,qa,3,t,3,t,2,u,2,1s,2,,7,8,,2,b,9,,19,3,3b,2,y,,3a,3,4,2,9,,6,3,63,2,2,,1m,,,7,,,,,2,8,6,a,2,,1c,h,1r,4,1c,7,,,5,,14,9,c,2,w,4,2,2,,3,1k,,,2,3,,,3,1m,8,2,2,48,3,,d,,7,4,,6,,3,2,5i,1m,,5,ek,,5f,x,2da,3,3x,,2o,w,fe,6,2x,2,n9w,4,,a,w,2,28,2,7k,,3,,4,,p,2,5,,47,2,q,i,d,,12,8,p,b,1a,3,1c,,2,4,2,2,13,,1v,6,2,2,2,2,c,,8,,1b,,1f,,,3,2,2,5,2,,,16,2,8,,6m,,2,,4,,fn4,,kh,g,g,g,a6,2,gt,,6a,,45,5,1ae,3,,2,5,4,14,3,4,,4l,2,fx,4,ar,2,49,b,4w,,1i,f,1k,3,1d,4,2,2,1x,3,10,5,,8,1q,,c,2,1g,9,a,4,2,,2n,3,2,,,2,6,,4g,,3,8,l,2,1l,2,,,,,m,,e,7,3,5,5f,8,2,3,,,n,,29,,2,6,,,2,,,2,,2,6j,,2,4,6,2,,2,r,2,2d,8,2,,,2,2y,,,,2,6,,,2t,3,2,4,,5,77,9,,2,6t,,a,2,,,4,,40,4,2,2,4,,w,a,14,6,2,4,8,,9,6,2,3,1a,d,,2,ba,7,,6,,,2a,m,2,7,,2,,2,3e,6,3,,,2,,7,,,20,2,3,,,,9n,2,f0b,5,1n,7,t4,,1r,4,29,,f5k,2,43q,,,3,4,5,8,8,2,7,u,4,44,3,1iz,1j,4,1e,8,,e,,m,5,,f,11s,7,,h,2,7,,2,,5,79,7,c5,4,15s,7,31,7,240,5,gx7k,2o,3k,6o".split(",").map(s => s ? parseInt(s, 36) : 1);
+  // string being a shorthand for 1. See bin/build-extenders.js.
+  let numbers = "lc,34,7n,7,7b,19,,,,2,,2,,,20,b,1c,l,g,,2t,7,2,6,2,2,,4,z,,u,r,2j,b,1m,9,9,,o,4,,9,,3,,5,17,3,1n,9,16,o,,x,1i,3,,i,,7,a,2,t,3,1k,,,7,2,2,2,3,9,,a,2,q,,2,3,1k,,,5,4,2,2,3,3,,u,2,3,,b,3,1k,,,8,,3,,3,k,2,m,6,,3,1k,,,7,2,2,2,3,7,3,a,2,u,,1n,5,3,3,,4,9,,14,5,1j,,,7,,3,,4,7,2,b,2,t,3,1k,,,7,,3,,4,7,2,b,2,f,,c,4,1j,2,,7,,3,,4,9,,a,2,t,3,1y,,4,6,,,,8,i,2,1p,,,8,c,8,2q,,,a,b,7,21,2,r,,,,,,4,2,1d,k,,2,5,b,,10,9,,2u,b,,6,n,4,4,3,g,4,d,,,3,6,,f,,jj,3,qa,4,s,3,t,2,u,2,1s,w,9,,19,3,,,39,2,y,,3a,c,4,c,63,5,1l,a,,,,,2,o,2,,1c,1a,2,c,k,5,1b,h,12,9,c,3,u,d,1k,e,1c,k,48,3,,l,4,,6,,2,3,5i,1s,ek,,5f,x,2da,3,3x,,2o,w,fe,6,2x,2,n9w,4,,a,w,2,28,2,7k,,3,,4,,n,5,4,,2b,2,1e,i,q,i,d,,12,8,p,d,18,4,1b,e,10,,1v,e,c,,8,2,1a,,1f,,,3,2,2,5,2,,,15,5,5,2,6k,8,,2,fn4,,kh,g,g,g,a6,2,gt,,6a,,45,5,1ae,3,,2,5,4,14,3,4,,4l,2,fx,4,1t,5,8t,2,25,6,1y,b,1d,4,3e,3,1h,f,15,,2,2,a,4,19,b,7,,1p,3,10,e,g,2,18,,c,3,1c,e,8,4,,2,2k,c,6,,2,,4d,c,l,4,1j,2,,7,2,2,2,3,9,,a,2,2,7,3,5,1v,9,,,2,,,4,,5,,,e,2,2a,i,n,,29,k,6j,7,2,9,r,2,2a,h,2y,d,2t,3,2,a,74,f,6t,6,,2,2,4,,,,2,3x,7,2,7,3,,s,a,14,7,,4,8,,9,b,1a,g,5i,8,5j,8,,8,2a,m,,e,3e,6,3,,,2,,7,,,1u,5,,2,,5,9n,4,9,2,,,1c,7,3,5,n,,44l,,6,f,8ug,i,1xc,5,1n,7,t4,,,1j,7,4,29,,b,2,f57,2,3mp,1a,2,n,f2,5,3,6,8,8,2,7,u,4,44,3,1iz,1j,4,1e,8,,e,,m,5,,f,11s,7,,h,2,7,,2,,5,2s,,4g,7,af,,1p,4,e4,4,72,2,6r,,2,,7,2,5,,d6,7,31,7,240,5".split(",").map(s => s ? parseInt(s, 36) : 1);
   for (let i = 0, n = 0; i < numbers.length; i++)
     (i % 2 ? rangeTo : rangeFrom).push(n = n + numbers[i]);
 })();
@@ -25279,7 +25320,7 @@ function nextClusterBreak(str, pos, includeExtending) {
 }
 
 function prevClusterBreak(str, pos, includeExtending) {
-  while (pos > 0) {
+  while (pos > 1) {
     let found = nextClusterBreak(str, pos - 2, includeExtending);
     if (found < pos) return found
     pos--;
@@ -26530,10 +26571,18 @@ class SelectionRange {
     /**
     The upper boundary of the range.
     */
-    to, flags) {
+    to, flags, 
+    /**
+    The goal column (stored vertical offset) associated with a
+    cursor. This is used to preserve the vertical position when
+    [moving](https://codemirror.net/6/docs/ref/#view.EditorView.moveVertically) across
+    lines of different length.
+    */
+    goalColumn) {
         this.from = from;
         this.to = to;
         this.flags = flags;
+        this.goalColumn = goalColumn;
     }
     /**
     The anchor of the range—the side that doesn't move when you
@@ -26557,22 +26606,22 @@ class SelectionRange {
     */
     get assoc() { return this.flags & 8 /* RangeFlag.AssocBefore */ ? -1 : this.flags & 16 /* RangeFlag.AssocAfter */ ? 1 : 0; }
     /**
+    A flag that, when set, makes some selection-extending commands
+    treat the range's head and anchor as exchangeable, so that for
+    example Shift-ArrowUp will make the lower side of the selection
+    the anchor, even if that was the head before. Used to implement
+    MacOS-style undirectional selections.
+    */
+    get undirectional() {
+        return (this.flags & 64 /* RangeFlag.Undirectional */) > 0;
+    }
+    /**
     The bidirectional text level associated with this cursor, if
     any.
     */
     get bidiLevel() {
         let level = this.flags & 7 /* RangeFlag.BidiLevelMask */;
         return level == 7 ? null : level;
-    }
-    /**
-    The goal column (stored vertical offset) associated with a
-    cursor. This is used to preserve the vertical position when
-    [moving](https://codemirror.net/6/docs/ref/#view.EditorView.moveVertically) across
-    lines of different length.
-    */
-    get goalColumn() {
-        let value = this.flags >> 6 /* RangeFlag.GoalColumnOffset */;
-        return value == 16777215 /* RangeFlag.NoGoalColumn */ ? undefined : value;
     }
     /**
     Map this range through a change, producing a valid range in the
@@ -26587,7 +26636,7 @@ class SelectionRange {
             from = change.mapPos(this.from, 1);
             to = change.mapPos(this.to, -1);
         }
-        return from == this.from && to == this.to ? this : new SelectionRange(from, to, this.flags);
+        return from == this.from && to == this.to ? this : new SelectionRange(from, to, this.flags, this.goalColumn);
     }
     /**
     Extend this range to cover at least `from` to `to`.
@@ -26621,8 +26670,8 @@ class SelectionRange {
     /**
     @internal
     */
-    static create(from, to, flags) {
-        return new SelectionRange(from, to, flags);
+    static create(from, to, flags, goalColumn) {
+        return new SelectionRange(from, to, flags, goalColumn);
     }
 }
 /**
@@ -26737,19 +26786,26 @@ class EditorSelection {
     */
     static cursor(pos, assoc = 0, bidiLevel, goalColumn) {
         return SelectionRange.create(pos, pos, (assoc == 0 ? 0 : assoc < 0 ? 8 /* RangeFlag.AssocBefore */ : 16 /* RangeFlag.AssocAfter */) |
-            (bidiLevel == null ? 7 : Math.min(6, bidiLevel)) |
-            ((goalColumn !== null && goalColumn !== void 0 ? goalColumn : 16777215 /* RangeFlag.NoGoalColumn */) << 6 /* RangeFlag.GoalColumnOffset */));
+            (bidiLevel == null ? 7 : Math.min(6, bidiLevel)), goalColumn);
     }
     /**
     Create a selection range.
     */
     static range(anchor, head, goalColumn, bidiLevel, assoc) {
-        let flags = ((goalColumn !== null && goalColumn !== void 0 ? goalColumn : 16777215 /* RangeFlag.NoGoalColumn */) << 6 /* RangeFlag.GoalColumnOffset */) |
-            (bidiLevel == null ? 7 : Math.min(6, bidiLevel));
+        let flags = bidiLevel == null ? 7 : Math.min(6, bidiLevel);
         if (!assoc && anchor != head)
             assoc = head < anchor ? 1 : -1;
-        return head < anchor ? SelectionRange.create(head, anchor, 32 /* RangeFlag.Inverted */ | 16 /* RangeFlag.AssocAfter */ | flags)
-            : SelectionRange.create(anchor, head, (!assoc ? 0 : assoc < 0 ? 8 /* RangeFlag.AssocBefore */ : 16 /* RangeFlag.AssocAfter */) | flags);
+        if (assoc)
+            flags |= assoc < 0 ? 8 /* RangeFlag.AssocBefore */ : 16 /* RangeFlag.AssocAfter */;
+        return head < anchor ? SelectionRange.create(head, anchor, flags | 32 /* RangeFlag.Inverted */, goalColumn)
+            : SelectionRange.create(anchor, head, flags, goalColumn);
+    }
+    /**
+    Create an [undirectional](https://codemirror.net/6/docs/ref/#state.SelectionRange.undirectional)
+    selection range.
+    */
+    static undirectionalRange(from, to) {
+        return SelectionRange.create(from, to, 64 /* RangeFlag.Undirectional */, undefined);
     }
     /**
     @internal
@@ -26824,7 +26880,7 @@ class Facet {
     Define a new facet.
     */
     static define(config = {}) {
-        return new Facet(config.combine || ((a) => a), config.compareInput || ((a, b) => a === b), config.compare || (!config.combine ? sameArray$1 : (a, b) => a === b), !!config.static, config.enables);
+        return new Facet(config.combine || ((a) => a), config.compareInput || ((a, b) => a === b), config.compare || (!config.combine ? sameArray : (a, b) => a === b), !!config.static, config.enables);
     }
     /**
     Returns an extension that adds the given value to this facet.
@@ -26861,7 +26917,7 @@ class Facet {
         return this.compute([field], state => get(state.field(field)));
     }
 }
-function sameArray$1(a, b) {
+function sameArray(a, b) {
     return a == b || a.length == b.length && a.every((e, i) => e === b[i]);
 }
 class FacetProvider {
@@ -26921,6 +26977,7 @@ class FacetProvider {
             }
         };
     }
+    get extension() { return this; }
 }
 function compareArray(a, b, compare) {
     if (a.length != b.length)
@@ -26973,7 +27030,7 @@ function dynamicFacetSlot(addresses, facet, providers) {
         reconfigure(state, oldState) {
             let depChanged = ensureAll(state, providerAddrs);
             let oldProviders = oldState.config.facets[facet.id], oldValue = oldState.facet(facet);
-            if (oldProviders && !depChanged && sameArray$1(providers, oldProviders)) {
+            if (oldProviders && !depChanged && sameArray(providers, oldProviders)) {
                 state.values[idx] = oldValue;
                 return 0;
             }
@@ -27118,6 +27175,7 @@ class PrecExtension {
         this.inner = inner;
         this.prec = prec;
     }
+    get extension() { return this; }
 }
 /**
 Extension compartments can be used to make a configuration
@@ -27152,6 +27210,7 @@ class CompartmentInstance {
         this.compartment = compartment;
         this.inner = inner;
     }
+    get extension() { return this; }
 }
 class Configuration {
     constructor(base, compartments, dynamicSlots, address, staticValues, facets) {
@@ -27192,7 +27251,7 @@ class Configuration {
             let oldProviders = oldFacets && oldFacets[id] || [];
             if (providers.every(p => p.type == 0 /* Provider.Static */)) {
                 address[facet.id] = (staticValues.length << 1) | 1;
-                if (sameArray$1(oldProviders, providers)) {
+                if (sameArray(oldProviders, providers)) {
                     staticValues.push(oldState.facet(facet));
                 }
                 else {
@@ -27261,6 +27320,8 @@ function flatten(extension, compartments, newCompartments) {
         else {
             let content = ext.extension;
             if (!content)
+                throw new Error(`Unrecognized extension value in extension set (${ext}).`);
+            if (content == ext)
                 throw new Error(`Unrecognized extension value in extension set (${ext}). This sometimes happens because multiple instances of @codemirror/state are loaded, breaking instanceof checks.`);
             inner(content, prec);
         }
@@ -27888,7 +27949,7 @@ class EditorState {
         if (typeof text == "string")
             text = this.toText(text);
         return this.changeByRange(range => ({ changes: { from: range.from, to: range.to, insert: text },
-            range: EditorSelection.cursor(range.from + text.length) }));
+            range: EditorSelection.cursor(range.from + text.length, -1) }));
     }
     /**
     Create a set of changes and a new selection by running the given
@@ -28231,35 +28292,6 @@ EditorState.transactionExtender = transactionExtender;
 Compartment.reconfigure = /*@__PURE__*/StateEffect.define();
 
 /**
-Utility function for combining behaviors to fill in a config
-object from an array of provided configs. `defaults` should hold
-default values for all optional fields in `Config`.
-
-The function will, by default, error
-when a field gets two values that aren't `===`-equal, but you can
-provide combine functions per field to do something else.
-*/
-function combineConfig(configs, defaults, // Should hold only the optional properties of Config, but I haven't managed to express that
-combine = {}) {
-    let result = {};
-    for (let config of configs)
-        for (let key of Object.keys(config)) {
-            let value = config[key], current = result[key];
-            if (current === undefined)
-                result[key] = value;
-            else if (current === value || value === undefined) ; // No conflict
-            else if (Object.hasOwnProperty.call(combine, key))
-                result[key] = combine[key](current, value);
-            else
-                throw new Error("Config merge conflict for field " + key);
-        }
-    for (let key in defaults)
-        if (result[key] === undefined)
-            result[key] = defaults[key];
-    return result;
-}
-
-/**
 Each range is associated with a value, which must inherit from
 this class.
 */
@@ -28275,7 +28307,7 @@ class RangeValue {
     /**
     Create a [range](https://codemirror.net/6/docs/ref/#state.Range) with this value.
     */
-    range(from, to = from) { return Range$1.create(from, to, this); }
+    range(from, to = from) { return Range.create(from, to, this); }
 }
 RangeValue.prototype.startSide = RangeValue.prototype.endSide = 0;
 RangeValue.prototype.point = false;
@@ -28286,7 +28318,7 @@ function cmpVal(a, b) {
 /**
 A range associates a value with a range of positions.
 */
-let Range$1 = class Range {
+class Range {
     constructor(
     /**
     The range's start position.
@@ -28310,7 +28342,7 @@ let Range$1 = class Range {
     static create(from, to, value) {
         return new Range(from, to, value);
     }
-};
+}
 function cmpRange(a, b) {
     return a.from - b.from || a.value.startSide - b.value.startSide;
 }
@@ -28326,7 +28358,7 @@ class Chunk {
         this.value = value;
         this.maxPoint = maxPoint;
     }
-    get length() { return this.to[this.to.length - 1]; }
+    get length() { return last(this.to); }
     // Find the index of the given position and side. Use the ranges'
     // `from` pos when `end == false`, `to` when `end == true`.
     findIndex(pos, side, end, startAt = 0) {
@@ -28349,9 +28381,9 @@ class Chunk {
             if (f(this.from[i] + offset, this.to[i] + offset, this.value[i]) === false)
                 return false;
     }
-    map(offset, changes) {
+    map(offset, changes, basePos, baseSide, spill) {
         let value = [], from = [], to = [], newPos = -1, maxPoint = -1;
-        for (let i = 0; i < this.value.length; i++) {
+        iter: for (let i = 0; i < this.value.length; i++) {
             let val = this.value[i], curFrom = this.from[i] + offset, curTo = this.to[i] + offset, newFrom, newTo;
             if (curFrom == curTo) {
                 let mapped = changes.mapPos(curFrom, val.startSide, val.mapMode);
@@ -28376,9 +28408,29 @@ class Chunk {
                 newPos = newFrom;
             if (val.point)
                 maxPoint = Math.max(maxPoint, newTo - newFrom);
-            value.push(val);
-            from.push(newFrom - newPos);
-            to.push(newTo - newPos);
+            if ((newFrom - basePos || val.startSide - baseSide) >= 0) {
+                value.push(val);
+                from.push(newFrom - newPos);
+                to.push(newTo - newPos);
+                basePos = newTo;
+                baseSide = val.endSide;
+            }
+            else {
+                if (newFrom == newTo) { // Try to reorder points to fit in here
+                    for (let i = value.length; i > 0; i--) {
+                        if ((newFrom - (to[i - 1] + newPos) || val.startSide - value[i - 1].endSide) >= 0) {
+                            value.splice(i, 0, val);
+                            from.splice(i, 0, newFrom - newPos);
+                            to.splice(i, 0, newTo - newPos);
+                            continue iter;
+                        }
+                        if ((newFrom - (from[i - 1] + newPos) || val.endSide - value[i - 1].startSide) > 0)
+                            break;
+                    }
+                }
+                // Otherwise, spill into a new layer
+                spill(newFrom, newTo, val);
+            }
         }
         return { mapped: value.length ? new Chunk(from, to, value, maxPoint) : null, pos: newPos };
     }
@@ -28465,7 +28517,7 @@ class RangeSet {
         while (cur.value || i < add.length) {
             if (i < add.length && (cur.from - add[i].from || cur.startSide - add[i].value.startSide) >= 0) {
                 let range = add[i++];
-                if (!builder.addInner(range.from, range.to, range.value))
+                if (!builder.addInner(range.from, range.to, range.value, false))
                     spill.push(range);
             }
             else if (cur.rangeIndex == 1 && cur.chunkIndex < this.chunk.length &&
@@ -28476,8 +28528,8 @@ class RangeSet {
             }
             else {
                 if (!filter || filterFrom > cur.to || filterTo < cur.from || filter(cur.from, cur.to, cur.value)) {
-                    if (!builder.addInner(cur.from, cur.to, cur.value))
-                        spill.push(Range$1.create(cur.from, cur.to, cur.value));
+                    if (!builder.addInner(cur.from, cur.to, cur.value, false))
+                        spill.push(Range.create(cur.from, cur.to, cur.value));
                 }
                 cur.next();
             }
@@ -28492,6 +28544,12 @@ class RangeSet {
         if (changes.empty || this.isEmpty)
             return this;
         let chunks = [], chunkPos = [], maxPoint = -1;
+        let spilled;
+        let spill = (from, to, value) => {
+            if (!spilled)
+                spilled = new RangeSetBuilder();
+            spilled.addRange(from, to, value, false);
+        };
         for (let i = 0; i < this.chunk.length; i++) {
             let start = this.chunkPos[i], chunk = this.chunk[i];
             let touch = changes.touchesRange(start, start + chunk.length);
@@ -28501,7 +28559,9 @@ class RangeSet {
                 chunkPos.push(changes.mapPos(start));
             }
             else if (touch === true) {
-                let { mapped, pos } = chunk.map(start, changes);
+                let [prevPos, prevSide] = !chunks.length ? [-1, -1]
+                    : [last(chunkPos) + last(chunks).length, last(last(chunks).value).endSide];
+                let { mapped, pos } = chunk.map(start, changes, prevPos, prevSide, spill);
                 if (mapped) {
                     maxPoint = Math.max(maxPoint, mapped.maxPoint);
                     chunks.push(mapped);
@@ -28510,6 +28570,8 @@ class RangeSet {
             }
         }
         let next = this.nextLayer.map(changes);
+        if (spilled)
+            next = spilled.finishInner(next);
         return chunks.length == 0 ? next : new RangeSet(chunkPos, chunks, next || RangeSet.empty, maxPoint);
     }
     /**
@@ -28641,7 +28703,7 @@ class RangeSet {
     */
     static of(ranges, sort = false) {
         let build = new RangeSetBuilder();
-        for (let range of ranges instanceof Range$1 ? [ranges] : sort ? lazySort(ranges) : ranges)
+        for (let range of ranges instanceof Range ? [ranges] : sort ? lazySort(ranges) : ranges)
             build.add(range.from, range.to, range.value);
         return build.finish();
     }
@@ -28651,7 +28713,7 @@ class RangeSet {
     static join(sets) {
         if (!sets.length)
             return RangeSet.empty;
-        let result = sets[sets.length - 1];
+        let result = last(sets);
         for (let i = sets.length - 2; i >= 0; i--) {
             for (let layer = sets[i]; layer != RangeSet.empty; layer = layer.nextLayer)
                 result = new RangeSet(layer.chunkPos, layer.chunk, result, Math.max(layer.maxPoint, result.maxPoint));
@@ -28663,6 +28725,7 @@ class RangeSet {
 The empty set of ranges.
 */
 RangeSet.empty = /*@__PURE__*/new RangeSet([], [], null, -1);
+function last(arr) { return arr[arr.length - 1]; }
 function lazySort(ranges) {
     if (ranges.length > 1)
         for (let prev = ranges[0], i = 1; i < ranges.length; i++) {
@@ -28713,16 +28776,20 @@ class RangeSetBuilder {
     Add a range. Ranges should be added in sorted (by `from` and
     `value.startSide`) order.
     */
-    add(from, to, value) {
-        if (!this.addInner(from, to, value))
-            (this.nextLayer || (this.nextLayer = new RangeSetBuilder)).add(from, to, value);
+    add(from, to, value) { this.addRange(from, to, value, true); }
+    /**
+    @internal
+    */
+    addRange(from, to, value, strict) {
+        if (!this.addInner(from, to, value, strict))
+            (this.nextLayer || (this.nextLayer = new RangeSetBuilder)).addRange(from, to, value, strict);
     }
     /**
     @internal
     */
-    addInner(from, to, value) {
+    addInner(from, to, value, strict) {
         let diff = from - this.lastTo || value.startSide - this.last.endSide;
-        if (diff <= 0 && (from - this.lastFrom || value.startSide - this.last.startSide) < 0)
+        if (strict && diff <= 0 && (from - this.lastFrom || value.startSide - this.last.startSide) < 0)
             throw new Error("Ranges must be added sorted by `from` position and `startSide`");
         if (diff < 0)
             return false;
@@ -29076,8 +29143,10 @@ function compare(a, startA, b, startB, length, comparator) {
             boundChange = false;
         }
         else {
-            if (boundChange)
+            if (boundChange) {
                 comparator.boundChange(pos);
+                boundChange = false;
+            }
             if (clipEnd > pos && !sameValues(a.active, b.active))
                 comparator.compareRange(pos, clipEnd, a.active, b.active);
             if (bounds && clipEnd < endB && (dEnd || a.openEnd(end) != b.openEnd(end)))
@@ -29162,10 +29231,6 @@ class StyleModule {
     this.rules = [];
     let {finish} = options || {};
 
-    function splitSelector(selector) {
-      return /^@/.test(selector) ? [selector] : selector.split(/,\s*/)
-    }
-
     function render(selectors, spec, target, isKeyframes) {
       let local = [], isAt = /^@(\w+)\b/.exec(selectors[0]), keyframes = isAt && isAt[1] == "keyframes";
       if (isAt && spec == null) return target.push(selectors[0] + ";")
@@ -29178,7 +29243,8 @@ class StyleModule {
           if (!isAt) throw new RangeError("The value of a property (" + prop + ") should be a primitive value.")
           render(splitSelector(prop), value, local, keyframes);
         } else if (value != null) {
-          local.push(prop.replace(/_.*/, "").replace(/[A-Z]/g, l => "-" + l.toLowerCase()) + ": " + value + ";");
+          if (!/^--/.test(prop)) prop = prop.replace(/_.*/, "").replace(/[A-Z]/g, l => "-" + l.toLowerCase());
+          local.push(prop + ": " + value + ";");
         }
       }
       if (local.length || keyframes) {
@@ -29226,6 +29292,34 @@ class StyleModule {
   }
 }
 
+function splitSelector(selector) {
+  if (/^@/.test(selector)) return [selector]
+  // Superficially tokenize the selector to find top-level commas
+  let result = [], depth = 0, inStr = null, lastNonSpace = 0, cut = 0;
+  for (let i = 0; i < selector.length; i++) {
+    let next = selector[i];
+    if (next == "\\") {
+      i++;
+    } else if (next == '"' || next == "'") {
+      if (next == inStr) inStr = false;
+      else if (!inStr) inStr = next;
+    } else if ((next == "[" || next == "(") && !inStr) {
+      depth++;
+    } else if ((next == "]" || next == ")") && !inStr) {
+      depth--;
+    } else if (next == "," && !depth && !inStr) {
+      result.push(selector.slice(cut, lastNonSpace));
+      cut = i + 1;
+    }
+
+    if (/\S/.test(next)) lastNonSpace = i + 1;
+    else if (i == cut) cut++;
+  }
+  result.push(selector.slice(cut, lastNonSpace));
+
+  return result
+}
+
 let adoptedSet = new Map; //<Document, StyleSet>
 
 class StyleSet {
@@ -29247,15 +29341,18 @@ class StyleSet {
   mount(modules, root) {
     let sheet = this.sheet;
     let pos = 0 /* Current rule offset */, j = 0; /* Index into this.modules */
+    let changed = false;
     for (let i = 0; i < modules.length; i++) {
       let mod = modules[i], index = this.modules.indexOf(mod);
       if (index < j && index > -1) { // Ordering conflict
         this.modules.splice(index, 1);
+        changed = true;
         j--;
         index = -1;
       }
       if (index == -1) {
         this.modules.splice(j++, 0, mod);
+        changed = true;
         if (sheet) for (let k = 0; k < mod.rules.length; k++)
           sheet.insertRule(mod.rules[k], pos++);
       } else {
@@ -29269,10 +29366,12 @@ class StyleSet {
       if (root.adoptedStyleSheets.indexOf(this.sheet) < 0)
         root.adoptedStyleSheets = [this.sheet, ...root.adoptedStyleSheets];
     } else {
-      let text = "";
-      for (let i = 0; i < this.modules.length; i++)
-        text += this.modules[i].getRules() + "\n";
-      this.styleTag.textContent = text;
+      if (changed) {
+        let text = "";
+        for (let i = 0; i < this.modules.length; i++)
+          text += this.modules[i].getRules() + "\n";
+        this.styleTag.textContent = text;
+      }
       let target = root.head || root;
       if (this.styleTag.parentNode != target)
         target.insertBefore(this.styleTag, target.firstChild);
@@ -29408,34 +29507,6 @@ for (var i = 65; i <= 90; i++) {
 // For each code that doesn't have a shift-equivalent, copy the base name
 for (var code in base) if (!shift.hasOwnProperty(code)) shift[code] = base[code];
 
-function crelt() {
-  var elt = arguments[0];
-  if (typeof elt == "string") elt = document.createElement(elt);
-  var i = 1, next = arguments[1];
-  if (next && typeof next == "object" && next.nodeType == null && !Array.isArray(next)) {
-    for (var name in next) if (Object.prototype.hasOwnProperty.call(next, name)) {
-      var value = next[name];
-      if (typeof value == "string") elt.setAttribute(name, value);
-      else if (value != null) elt[name] = value;
-    }
-    i++;
-  }
-  for (; i < arguments.length; i++) add(elt, arguments[i]);
-  return elt
-}
-
-function add(elt, child) {
-  if (typeof child == "string") {
-    elt.appendChild(document.createTextNode(child));
-  } else if (child == null) ; else if (child.nodeType != null) {
-    elt.appendChild(child);
-  } else if (Array.isArray(child)) {
-    for (var i = 0; i < child.length; i++) add(elt, child[i]);
-  } else {
-    throw new RangeError("Unsupported child node: " + child)
-  }
-}
-
 let nav = typeof navigator != "undefined" ? navigator : { userAgent: "", vendor: "", platform: "" };
 let doc = typeof document != "undefined" ? document : { documentElement: { style: {} } };
 const ie_edge = /*@__PURE__*//Edge\/(\d+)/.exec(nav.userAgent);
@@ -29449,6 +29520,8 @@ const safari = !ie && /*@__PURE__*//Apple Computer/.test(nav.vendor);
 const ios = safari && (/*@__PURE__*//Mobile\/\w+/.test(nav.userAgent) || nav.maxTouchPoints > 2);
 var browser = {
     mac: ios || /*@__PURE__*//Mac/.test(nav.platform),
+    windows: /*@__PURE__*//Win/.test(nav.platform),
+    linux: /*@__PURE__*//Linux|X11/.test(nav.platform),
     ie,
     ie_version: ie_upto10 ? doc.documentMode || 6 : ie_11up ? +ie_11up[1] : ie_edge ? +ie_edge[1] : 0,
     gecko,
@@ -29457,6 +29530,7 @@ var browser = {
     chrome_version: chrome ? +chrome[1] : 0,
     ios,
     android: /*@__PURE__*//Android\b/.test(nav.userAgent),
+    webkit,
     webkit_version: webkit ? +(/*@__PURE__*//\bAppleWebKit\/(\d+)/.exec(nav.userAgent) || [0, 0])[1] : 0,
     safari,
     safari_version: safari ? +(/*@__PURE__*//\bVersion\/(\d+(\.\d+)?)/.exec(nav.userAgent) || [0, 0])[1] : 0,
@@ -29860,6 +29934,8 @@ class BlockWrapper extends RangeValue {
 }
 BlockWrapper.prototype.startSide = BlockWrapper.prototype.endSide = -1;
 
+const isElt = (node) => node.nodeType == 1;
+const isText = (node) => node.nodeType == 3;
 function getSelection(root) {
     let target;
     // Browsers differ on whether shadow roots have a getSelection
@@ -29890,9 +29966,9 @@ function hasSelection(dom, selection) {
     }
 }
 function clientRectsFor(dom) {
-    if (dom.nodeType == 3)
+    if (isText(dom))
         return textRange(dom, 0, dom.nodeValue.length).getClientRects();
-    else if (dom.nodeType == 1)
+    else if (isElt(dom))
         return dom.getClientRects();
     else
         return [];
@@ -29912,7 +29988,7 @@ function domIndex(node) {
     }
 }
 function isBlockElement(node) {
-    return node.nodeType == 1 && /^(DIV|P|LI|UL|OL|BLOCKQUOTE|DD|DT|H\d|SECTION|PRE)$/.test(node.nodeName);
+    return isElt(node) && /^(DIV|P|LI|UL|OL|BLOCKQUOTE|DD|DT|H\d|SECTION|PRE)$/.test(node.nodeName);
 }
 function scanFor(node, off, targetNode, targetOff, dir) {
     for (;;) {
@@ -29922,14 +29998,15 @@ function scanFor(node, off, targetNode, targetOff, dir) {
             if (node.nodeName == "DIV")
                 return false;
             let parent = node.parentNode;
-            if (!parent || parent.nodeType != 1)
+            if (!parent || !isElt(parent))
                 return false;
             off = domIndex(node) + (dir < 0 ? 0 : 1);
             node = parent;
         }
-        else if (node.nodeType == 1) {
+        else if (isElt(node)) {
             node = node.childNodes[off + (dir < 0 ? -1 : 0)];
-            if (node.nodeType == 1 && node.contentEditable == "false")
+            if (isElt(node) &&
+                (node.nodeName == "IMG" || node.nodeName == "BR" || node.contentEditable == "false"))
                 return false;
             off = dir < 0 ? maxOffset(node) : 0;
         }
@@ -29939,11 +30016,28 @@ function scanFor(node, off, targetNode, targetOff, dir) {
     }
 }
 function maxOffset(node) {
-    return node.nodeType == 3 ? node.nodeValue.length : node.childNodes.length;
+    return isText(node) ? node.nodeValue.length : node.childNodes.length;
 }
-function flattenRect(rect, left) {
-    let x = left ? rect.left : rect.right;
+function flattenRect(rect, toLeft) {
+    let { left, right } = rect;
+    if (left == right)
+        return rect;
+    let x = toLeft ? left : right;
     return { left: x, right: x, top: rect.top, bottom: rect.bottom };
+}
+function clipMargins(rect, margins) {
+    let { left, right, top, bottom } = rect;
+    for (let margin of margins) {
+        if (margin.left != null)
+            left = Math.max(left, margin.left);
+        if (margin.right != null)
+            right = Math.min(right, margin.right);
+        if (margin.top != null)
+            top = Math.max(top, margin.top);
+        if (margin.bottom != null)
+            bottom = Math.min(bottom, margin.bottom);
+    }
+    return { left, right, top, bottom };
 }
 function windowRect(win) {
     let vp = win.visualViewport;
@@ -29964,65 +30058,73 @@ function getScale(elt, rect) {
         scaleY = 1;
     return { scaleX, scaleY };
 }
-function scrollRectIntoView(dom, rect, side, x, y, xMargin, yMargin, ltr) {
+function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, ltr) {
     let doc = dom.ownerDocument, win = doc.defaultView || window;
     for (let cur = dom, stop = false; cur && !stop;) {
-        if (cur.nodeType == 1) { // Element
+        if (isElt(cur)) { // Element
             let bounding, top = cur == doc.body;
-            let scaleX = 1, scaleY = 1;
+            let scaleX = 1, scaleY = 1, xScroll = true, yScroll = true;
             if (top) {
                 bounding = windowRect(win);
             }
             else {
-                if (/^(fixed|sticky)$/.test(getComputedStyle(cur).position))
+                let style = getComputedStyle(cur);
+                if (/^(fixed|sticky)$/.test(style.position))
                     stop = true;
-                if (cur.scrollHeight <= cur.clientHeight && cur.scrollWidth <= cur.clientWidth) {
+                if (cur.scrollHeight <= cur.clientHeight || !/auto|scroll/.test(style.overflowY))
+                    yScroll = false;
+                if (cur.scrollWidth <= cur.clientWidth || !/auto|scroll/.test(style.overflowX))
+                    xScroll = false;
+                if (!xScroll && !yScroll) {
                     cur = cur.assignedSlot || cur.parentNode;
                     continue;
                 }
-                let rect = cur.getBoundingClientRect();
-                ({ scaleX, scaleY } = getScale(cur, rect));
+                let eltRect = cur.getBoundingClientRect();
+                ({ scaleX, scaleY } = getScale(cur, eltRect));
                 // Make sure scrollbar width isn't included in the rectangle
-                bounding = { left: rect.left, right: rect.left + cur.clientWidth * scaleX,
-                    top: rect.top, bottom: rect.top + cur.clientHeight * scaleY };
+                bounding = { left: eltRect.left, right: eltRect.left + cur.clientWidth * scaleX,
+                    top: eltRect.top, bottom: eltRect.top + cur.clientHeight * scaleY };
             }
+            let clip = clipMargins(bounding, margins);
             let moveX = 0, moveY = 0;
-            if (y == "nearest") {
-                if (rect.top < bounding.top + yMargin) {
-                    moveY = rect.top - (bounding.top + yMargin);
-                    if (side > 0 && rect.bottom > bounding.bottom + moveY)
-                        moveY = rect.bottom - bounding.bottom + yMargin;
+            if (!yScroll) ;
+            else if (y == "nearest") {
+                if (rect.top < clip.top + yMargin) {
+                    moveY = rect.top - (clip.top + yMargin);
+                    if (side > 0 && rect.bottom > clip.bottom + moveY)
+                        moveY = rect.bottom - clip.bottom + yMargin;
                 }
-                else if (rect.bottom > bounding.bottom - yMargin) {
-                    moveY = rect.bottom - bounding.bottom + yMargin;
-                    if (side < 0 && (rect.top - moveY) < bounding.top)
-                        moveY = rect.top - (bounding.top + yMargin);
+                else if (rect.bottom > clip.bottom - yMargin) {
+                    moveY = rect.bottom - clip.bottom + yMargin;
+                    if (side < 0 && (rect.top - moveY) < clip.top)
+                        moveY = rect.top - (clip.top + yMargin);
                 }
             }
             else {
-                let rectHeight = rect.bottom - rect.top, boundingHeight = bounding.bottom - bounding.top;
+                let rectHeight = rect.bottom - rect.top, boundingHeight = clip.bottom - clip.top;
                 let targetTop = y == "center" && rectHeight <= boundingHeight ? rect.top + rectHeight / 2 - boundingHeight / 2 :
                     y == "start" || y == "center" && side < 0 ? rect.top - yMargin :
                         rect.bottom - boundingHeight + yMargin;
-                moveY = targetTop - bounding.top;
+                moveY = targetTop - clip.top;
             }
-            if (x == "nearest") {
-                if (rect.left < bounding.left + xMargin) {
-                    moveX = rect.left - (bounding.left + xMargin);
-                    if (side > 0 && rect.right > bounding.right + moveX)
-                        moveX = rect.right - bounding.right + xMargin;
+            if (!xScroll) ;
+            else if (x == "nearest") {
+                if (rect.left < clip.left + xMargin) {
+                    moveX = rect.left - (clip.left + xMargin);
+                    if (side > 0 && rect.right > clip.right + moveX)
+                        moveX = rect.right - clip.right + xMargin;
                 }
-                else if (rect.right > bounding.right - xMargin) {
-                    moveX = rect.right - bounding.right + xMargin;
-                    if (side < 0 && rect.left < bounding.left + moveX)
-                        moveX = rect.left - (bounding.left + xMargin);
+                else if (rect.right > clip.right - xMargin) {
+                    moveX = rect.right - clip.right + xMargin;
+                    if (side < 0 && rect.left < clip.left + moveX)
+                        moveX = rect.left - (clip.left + xMargin);
                 }
             }
             else {
-                let targetLeft = x == "center" ? rect.left + (rect.right - rect.left) / 2 - (bounding.right - bounding.left) / 2 :
+                let targetLeft = x == "center" ? rect.left + (rect.right - rect.left) / 2 - (clip.right - clip.left) / 2 :
                     (x == "start") == ltr ? rect.left - xMargin :
-                        rect.right - (bounding.right - bounding.left) + xMargin;
-                moveX = targetLeft - bounding.left;
+                        rect.right - (clip.right - clip.left) + xMargin;
+                moveX = targetLeft - clip.left;
             }
             if (moveX || moveY) {
                 if (top) {
@@ -30054,6 +30156,7 @@ function scrollRectIntoView(dom, rect, side, x, y, xMargin, yMargin, ltr) {
                 rect.left < bounding.left || rect.right > bounding.right)
                 rect = { left: Math.max(rect.left, bounding.left), right: Math.min(rect.right, bounding.right),
                     top: Math.max(rect.top, bounding.top), bottom: Math.min(rect.bottom, bounding.bottom) };
+            margins = margins.filter(m => !cur.contains(m.elt));
             cur = cur.assignedSlot || cur.parentNode;
         }
         else if (cur.nodeType == 11) { // A shadow root
@@ -30070,10 +30173,10 @@ function scrollableParents(dom, getX = true) {
         if (cur == doc.body || ((!getX || x) && y)) {
             break;
         }
-        else if (cur.nodeType == 1) {
-            if (!y && cur.scrollHeight > cur.clientHeight)
+        else if (isElt(cur)) {
+            if (!y && cur.scrollHeight > cur.clientHeight && /scroll|auto/.test(getComputedStyle(cur).overflowY))
                 y = cur;
-            if (getX && !x && cur.scrollWidth > cur.clientWidth)
+            if (getX && !x && cur.scrollWidth > cur.clientWidth && /scroll|auto/.test(getComputedStyle(cur).overflowX))
                 x = cur;
             cur = cur.assignedSlot || cur.parentNode;
         }
@@ -30109,6 +30212,22 @@ class DOMSelectionState {
         this.focusOffset = focusOffset;
     }
 }
+function getScrollStack(target) {
+    let stack = [];
+    for (let cur = target; cur; cur = cur.nodeType == 11 ? cur.host : cur.parentNode) {
+        if (isElt(cur))
+            stack.push({ node: cur, left: cur.scrollLeft, top: cur.scrollTop });
+    }
+    return stack;
+}
+function restoreScrollStack(stack, vert = true) {
+    for (let { node, left, top } of stack) {
+        if (vert && node.scrollTop != top)
+            node.scrollTop = top;
+        if (node.scrollLeft != left)
+            node.scrollLeft = left;
+    }
+}
 let preventScrollSupported = null;
 // Safari 26 breaks preventScroll support
 if (browser.safari && browser.safari_version >= 26)
@@ -30120,12 +30239,7 @@ function focusPreventScroll(dom) {
         return dom.setActive(); // in IE
     if (preventScrollSupported)
         return dom.focus(preventScrollSupported);
-    let stack = [];
-    for (let cur = dom; cur; cur = cur.parentNode) {
-        stack.push(cur, cur.scrollTop, cur.scrollLeft);
-        if (cur == cur.ownerDocument)
-            break;
-    }
+    let stack = getScrollStack(dom);
     dom.focus(preventScrollSupported == null ? {
         get preventScroll() {
             preventScrollSupported = { preventScroll: true };
@@ -30134,13 +30248,7 @@ function focusPreventScroll(dom) {
     } : undefined);
     if (!preventScrollSupported) {
         preventScrollSupported = false;
-        for (let i = 0; i < stack.length;) {
-            let elt = stack[i++], top = stack[i++], left = stack[i++];
-            if (elt.scrollTop != top)
-                elt.scrollTop = top;
-            if (elt.scrollLeft != left)
-                elt.scrollLeft = left;
-        }
+        restoreScrollStack(stack);
     }
 }
 let scratchRange;
@@ -30178,7 +30286,7 @@ function atElementStart(doc, selection) {
     offset = Math.min(offset, maxOffset(node));
     for (;;) {
         if (offset) {
-            if (node.nodeType != 1)
+            if (!isElt(node))
                 return false;
             let prev = node.childNodes[offset - 1];
             if (prev.contentEditable == "false")
@@ -30204,10 +30312,10 @@ function isScrolledToBottom(elt) {
 }
 function textNodeBefore(startNode, startOffset) {
     for (let node = startNode, offset = startOffset;;) {
-        if (node.nodeType == 3 && offset > 0) {
+        if (isText(node) && offset > 0) {
             return { node: node, offset: offset };
         }
-        else if (node.nodeType == 1 && offset > 0) {
+        else if (isElt(node) && offset > 0) {
             if (node.contentEditable == "false")
                 return null;
             node = node.childNodes[offset - 1];
@@ -30224,10 +30332,10 @@ function textNodeBefore(startNode, startOffset) {
 }
 function textNodeAfter(startNode, startOffset) {
     for (let node = startNode, offset = startOffset;;) {
-        if (node.nodeType == 3 && offset < node.nodeValue.length) {
+        if (isText(node) && offset < node.nodeValue.length) {
             return { node: node, offset: offset };
         }
-        else if (node.nodeType == 1 && offset < node.childNodes.length) {
+        else if (isElt(node) && offset < node.childNodes.length) {
             if (node.contentEditable == "false")
                 return null;
             node = node.childNodes[offset];
@@ -30691,10 +30799,12 @@ let movedOver = "";
 // This implementation moves strictly visually, without concern for a
 // traversal visiting every logical position in the string. It will
 // still do so for simple input, but situations like multiple isolates
-// with the same level next to each other, or text going against the
-// main dir at the end of the line, will make some positions
+// with the same level next to each other will make some positions
 // unreachable with this motion. Each visible cursor position will
-// correspond to the lower-level bidi span that touches it.
+// correspond to the lower-level bidi span that touches it, except
+// positions at start/end of line, when the text there isn't in the
+// dominant direction, which will use a cursor at the start/end with
+// an an assoc pointing out of the line instead.
 //
 // The alternative would be to solve an order globally for a given
 // line, making sure that it includes every position, but that would
@@ -30703,8 +30813,22 @@ let movedOver = "";
 // people. (And would generally be a lot more complicated.)
 function moveVisually(line, order, dir, start, forward) {
     var _a;
-    let startIndex = start.head - line.from;
-    let spanI = BidiSpan.find(order, startIndex, (_a = start.bidiLevel) !== null && _a !== void 0 ? _a : -1, start.assoc);
+    if (!line.length)
+        return null;
+    let startIndex = start.head - line.from, spanI;
+    if (start.head == line.from && start.assoc < 0) { // Start of line.
+        if (!forward)
+            return null;
+        startIndex = order[spanI = 0].side(false, dir);
+    }
+    else if (start.head == line.to && start.assoc > 0) { // End of line
+        if (forward)
+            return null;
+        startIndex = order[spanI = order.length - 1].side(true, dir);
+    }
+    else {
+        spanI = BidiSpan.find(order, startIndex, (_a = start.bidiLevel) !== null && _a !== void 0 ? _a : -1, start.assoc);
+    }
     let span = order[spanI], spanEnd = span.side(forward, dir);
     // End of span
     if (startIndex == spanEnd) {
@@ -30720,8 +30844,13 @@ function moveVisually(line, order, dir, start, forward) {
         nextIndex = spanEnd;
     movedOver = line.text.slice(Math.min(startIndex, nextIndex), Math.max(startIndex, nextIndex));
     let nextSpan = spanI == (forward ? order.length - 1 : 0) ? null : order[spanI + (forward ? 1 : -1)];
-    if (nextSpan && nextIndex == spanEnd && nextSpan.level + (forward ? 0 : 1) < span.level)
-        return EditorSelection.cursor(nextSpan.side(!forward, dir) + line.from, nextSpan.forward(forward, dir) ? 1 : -1, nextSpan.level);
+    if (nextIndex == spanEnd) {
+        // End of line
+        if (!nextSpan)
+            return forward ? EditorSelection.cursor(line.to, 1) : EditorSelection.cursor(line.from, -1);
+        if (nextSpan.level + (forward ? 0 : 1) < span.level)
+            return EditorSelection.cursor(nextSpan.side(!forward, dir) + line.from, nextSpan.forward(forward, dir) ? 1 : -1, nextSpan.level);
+    }
     return EditorSelection.cursor(nextIndex + line.from, span.forward(forward, dir) ? -1 : 1, span.level);
 }
 function autoDirection(text, from, to) {
@@ -30732,7 +30861,6 @@ function autoDirection(text, from, to) {
         if (type == 2 /* T.R */ || type == 4 /* T.AL */)
             return RTL;
     }
-    return LTR;
 }
 
 const clickAddsSelectionRange = /*@__PURE__*/Facet.define();
@@ -30958,8 +31086,6 @@ function getIsolatedRanges(view, line) {
             let level = result;
             for (let i = active.length - 1; i >= 0; i--, open--) {
                 let direction = active[i].spec.bidiIsolate, update;
-                if (direction == null)
-                    direction = autoDirection(line.text, from, to);
                 if (open > 0 && level.length &&
                     (update = level[level.length - 1]).to == from && update.direction == direction) {
                     update.to = to;
@@ -30973,25 +31099,63 @@ function getIsolatedRanges(view, line) {
             }
         }
     });
-    return result;
+    return resolveIsolates(line.text, result);
+}
+function resolveIsolates(text, isolates) {
+    for (let i of isolates) {
+        if (i.direction == null) {
+            for (let pos = i.from, j = 0; pos < i.to; j++) {
+                let nextInner = j < i.inner.length ? i.inner[j] : null;
+                let dir = autoDirection(text, pos, nextInner ? nextInner.from : i.to);
+                if (dir != null) {
+                    i.direction = dir;
+                    break;
+                }
+                if (!nextInner)
+                    break;
+                pos = nextInner.to;
+            }
+            if (i.direction == null)
+                i.direction = Direction.LTR;
+        }
+        resolveIsolates(text, i.inner);
+    }
+    return isolates;
 }
 const scrollMargins = /*@__PURE__*/Facet.define();
-function getScrollMargins(view) {
-    let left = 0, right = 0, top = 0, bottom = 0;
-    for (let source of view.state.facet(scrollMargins)) {
-        let m = source(view);
+const coveredMargins = /*@__PURE__*/Facet.define();
+function getCoveredMargins(view) {
+    let margins = [];
+    for (let f of view.state.facet(coveredMargins)) {
+        let m = f(view);
+        if (m)
+            margins.push(m);
+    }
+    for (let f of view.state.facet(scrollMargins)) {
+        let m = f(view);
         if (m) {
+            let { win } = view;
+            let left = 0, right = win.innerWidth, top = 0, bottom = win.innerHeight;
+            if (view.viewState.scrollParent) {
+                let rect = view.viewState.scrollParent.getBoundingClientRect();
+                left = Math.max(rect.left, left);
+                right = Math.min(rect.right, right);
+                top = Math.max(rect.top, top);
+                bottom = Math.min(rect.bottom, bottom);
+            }
+            let margin = { elt: view.dom };
             if (m.left != null)
-                left = Math.max(left, m.left);
+                margin.left = left + m.left;
             if (m.right != null)
-                right = Math.max(right, m.right);
+                margin.right = right - m.right;
             if (m.top != null)
-                top = Math.max(top, m.top);
+                margin.top = top + m.top;
             if (m.bottom != null)
-                bottom = Math.max(bottom, m.bottom);
+                margin.bottom = bottom - m.bottom;
+            margins.push(margin);
         }
     }
-    return { left, right, top, bottom };
+    return margins;
 }
 const styleModule = /*@__PURE__*/Facet.define();
 class ChangedRange {
@@ -31206,7 +31370,7 @@ class Tile {
         return this.posBefore(tile) + tile.length;
     }
     covers(side) { return true; }
-    coordsIn(pos, side) { return null; }
+    coordsIn(pos, side, rtl) { return null; }
     domPosFor(off, side) {
         let index = domIndex(this.dom);
         let after = this.length ? off > 0 : side > 0;
@@ -31393,7 +31557,10 @@ class LineTile extends CompositeTile {
     }
     get domAttrs() { return this.attrs; }
     // Find the tile associated with a given position in this line.
-    resolveInline(pos, side, forCoords) {
+    // Side -2/2 is handled specially, in that it allows the position
+    // returned to be before (-2) or after (2) widgets that would always
+    // be after/before a cursor position.
+    resolveInline(pos, side, forCoords = false) {
         let before = null, beforeOff = -1, after = null, afterOff = -1;
         function scan(tile, pos) {
             for (let i = 0, off = 0; i < tile.children.length && off <= pos; i++) {
@@ -31402,12 +31569,12 @@ class LineTile extends CompositeTile {
                     if (child.isComposite()) {
                         scan(child, pos - off);
                     }
-                    else if ((!after || after.isHidden && (side > 0 || forCoords && onSameLine(after, child))) &&
-                        (end > pos || (child.flags & 32 /* TileFlag.After */))) {
+                    else if ((!after || (forCoords && after.isHidden) && (side > 0 && !(after.flags & 32 /* TileFlag.After */) || forCoords && onSameLine(after, child))) &&
+                        (end > pos || (child.flags & 32 /* TileFlag.After */) && side <= 1)) {
                         after = child;
                         afterOff = pos - off;
                     }
-                    else if (off < pos || (child.flags & 16 /* TileFlag.Before */) && !child.isHidden) {
+                    else if (off < pos || (child.flags & 16 /* TileFlag.Before */) && !(forCoords && child.isHidden) && side >= -1) {
                         before = child;
                         beforeOff = pos - off;
                     }
@@ -31419,11 +31586,11 @@ class LineTile extends CompositeTile {
         let target = ((side < 0 ? before : after) || before || after);
         return target ? { tile: target, offset: target == before ? beforeOff : afterOff } : null;
     }
-    coordsIn(pos, side) {
+    coordsIn(pos, side, rtl) {
         let found = this.resolveInline(pos, side, true);
         if (!found)
             return fallbackRect(this);
-        return found.tile.coordsIn(Math.max(0, found.offset), side);
+        return found.tile.coordsIn(Math.max(0, found.offset), side, rtl);
     }
     domIn(pos, side) {
         let found = this.resolveInline(pos, side);
@@ -31487,7 +31654,7 @@ class TextTile extends Tile {
     }
     isText() { return true; }
     toString() { return JSON.stringify(this.text); }
-    coordsIn(pos, side) {
+    coordsIn(pos, side, rtl) {
         let length = this.dom.nodeValue.length;
         if (pos > length)
             pos = length;
@@ -31497,7 +31664,7 @@ class TextTile extends Tile {
                 if (pos) {
                     from--;
                     flatten = 1;
-                } // FIXME this is wrong in RTL text
+                }
                 else if (to < length) {
                     to++;
                     flatten = -1;
@@ -31516,7 +31683,7 @@ class TextTile extends Tile {
         let rect = rects[(flatten ? flatten < 0 : side >= 0) ? 0 : rects.length - 1];
         if (browser.safari && !flatten && rect.width == 0)
             rect = Array.prototype.find.call(rects, r => r.width) || rect;
-        return flatten ? flattenRect(rect, flatten < 0) : rect || null;
+        return rtl == null ? rect : flattenRect(rect, (flatten ? flatten > 0 : side < 0) == rtl);
     }
     static of(text, dom) {
         let tile = new TextTile(dom || document.createTextNode(text), text);
@@ -31592,7 +31759,10 @@ class WidgetBufferTile extends Tile {
     }
     get isHidden() { return true; }
     get overrideDOMText() { return Text.empty; }
-    coordsIn(pos) { return this.dom.getBoundingClientRect(); }
+    coordsIn(pos, side, rtl) {
+        let rect = this.dom.getBoundingClientRect();
+        return rtl == null ? rect : flattenRect(rect, (side > 0) == rtl);
+    }
 }
 // Represents a position in the tile tree.
 class TilePointer {
@@ -31610,20 +31780,21 @@ class TilePointer {
         let { tile, index, beforeBreak, parents } = this;
         while (dist || side > 0) {
             if (!tile.isComposite()) {
-                if (index == tile.length) {
+                let len = tile.length;
+                if (index < len && dist) {
+                    let take = Math.min(dist, len - index);
+                    if (walker)
+                        walker.skip(tile, index, index + take);
+                    dist -= take;
+                    index += take;
+                }
+                if (index == len) {
                     beforeBreak = !!tile.breakAfter;
                     ({ tile, index } = parents.pop());
                     index++;
                 }
                 else if (!dist) {
                     break;
-                }
-                else {
-                    let take = Math.min(dist, tile.length - index);
-                    if (walker)
-                        walker.skip(tile, index, index + take);
-                    dist -= take;
-                    index += take;
                 }
             }
             else if (beforeBreak) {
@@ -31734,12 +31905,13 @@ class TileBuilder {
                 head = last;
             }
             else {
+                let { dom } = mark;
                 if (this.cache.reused.get(mark)) {
                     let tile = Tile.get(mark.dom);
                     if (tile)
-                        tile.setDOM(freeNode(mark.dom));
+                        dom = freeNode(mark.dom);
                 }
-                let nw = MarkTile.of(mark.mark, mark.dom);
+                let nw = MarkTile.of(mark.mark, dom);
                 head.append(nw);
                 head = nw;
             }
@@ -31942,6 +32114,7 @@ class TileCache {
         this.buckets = buckets.map(() => []);
         this.index = buckets.map(() => 0);
         this.reused = new Map;
+        this.dir = 1;
     }
     // Put a tile in the cache.
     add(tile) {
@@ -31954,8 +32127,11 @@ class TileCache {
     find(cls, test, type = 2 /* Reused.DOM */) {
         let i = cls.bucket;
         let bucket = this.buckets[i], off = this.index[i];
-        for (let j = bucket.length - 1; j >= 0; j--) {
-            // Look at the most recently added items first (last-in, first-out)
+        // When running through a preserved section, use last-in,
+        // first-out order. When building new content, go first-in,
+        // first-out.
+        let [start, end, step] = this.dir > 0 ? [0, bucket.length, 1] : [bucket.length - 1, -1, -1];
+        for (let j = start; j != end; j += step) {
             let index = (j + off) % bucket.length, tile = bucket[index];
             if ((!test || test(tile)) && !this.reused.has(tile)) {
                 bucket.splice(index, 1);
@@ -32045,7 +32221,9 @@ class TileUpdate {
             let skipA = next ? next.fromA : this.old.root.length;
             if (skipA > posA) {
                 let len = skipA - posA;
+                this.cache.dir = -1;
                 this.preserve(len, !i, !next);
+                this.cache.dir = 1;
                 posA = skipA;
                 posB += len;
             }
@@ -32057,6 +32235,7 @@ class TileUpdate {
             if (composition && next.fromA <= composition.range.fromA && next.toA >= composition.range.toA) {
                 this.forward(next.fromA, composition.range.fromA, composition.range.fromA < composition.range.toA ? 1 : -1);
                 this.emit(posB, composition.range.fromB);
+                this.builder.flushBuffer();
                 this.cache.clear(); // Must not reuse DOM across composition
                 this.builder.addComposition(composition, compositionContext);
                 this.text.skip(composition.range.toB - composition.range.fromB);
@@ -32157,7 +32336,7 @@ class TileUpdate {
     }
     emit(from, to) {
         let pendingLineAttrs = null;
-        let b = this.builder, markCount = 0;
+        let b = this.builder, markCount = -1;
         let openEnd = RangeSet.spans(this.decorations, from, to, {
             point: (from, to, deco, active, openStart, index) => {
                 if (deco instanceof PointDecoration) {
@@ -32208,10 +32387,13 @@ class TileUpdate {
                     }
                     pendingLineAttrs = null;
                 }
+                markCount = active.length;
             }
         });
-        b.addLineStartIfNotCovered(pendingLineAttrs);
-        this.openWidget = openEnd > markCount;
+        if (markCount > -1)
+            this.openWidget = openEnd > markCount;
+        if (!this.openWidget)
+            b.addLineStartIfNotCovered(pendingLineAttrs);
         this.openMarks = openEnd;
     }
     forward(from, to, side = 1) {
@@ -32235,12 +32417,14 @@ class TileUpdate {
             else if (tile === null || tile === void 0 ? void 0 : tile.isLine())
                 line = tile;
             else if (tile instanceof BlockWrapperTile) ; // Ignore
-            else if (parent.nodeName == "DIV" && !line && parent != this.view.contentDOM)
+            else if (parent.nodeName == "DIV" && !line)
                 line = new LineTile(parent, lineBaseAttrs);
             else if (!line)
                 marks.push(MarkTile.of(new MarkDecoration({ tagName: parent.nodeName.toLowerCase(), attributes: getAttrs(parent) }), parent));
         }
-        return { line: line, marks };
+        if (!line)
+            return null;
+        return { line, marks };
     }
 }
 function hasContent(tile, requireText) {
@@ -32397,7 +32581,7 @@ class DocView {
     // Used by update and the constructor do perform the actual DOM
     // update
     updateInner(changes, composition) {
-        this.view.viewState.mustMeasureContent = true;
+        this.view.viewState.setMustMeasure();
         let { observer } = this.view;
         observer.ignore(() => {
             if (composition || changes.length) {
@@ -32441,17 +32625,22 @@ class DocView {
     }
     // Sync the DOM selection to this.state.selection
     updateSelection(mustRead = false, fromPointer = false) {
-        if (mustRead || !this.view.observer.selectionRange.focusNode)
-            this.view.observer.readSelectionRange();
+        let { view } = this;
+        if (mustRead || !view.observer.selectionRange.focusNode)
+            view.observer.readSelectionRange();
         let { dom } = this.tile;
-        let activeElt = this.view.root.activeElement, focused = activeElt == dom;
-        let selectionNotFocus = !focused && !(this.view.state.facet(editable) || dom.tabIndex > -1) &&
-            hasSelection(dom, this.view.observer.selectionRange) && !(activeElt && dom.contains(activeElt));
+        let activeElt = view.root.activeElement, focused = activeElt == dom;
+        let selectionNotFocus = !focused && !(view.state.facet(editable) || dom.tabIndex > -1) &&
+            hasSelection(dom, view.observer.selectionRange) && !(activeElt && dom.contains(activeElt));
         if (!(focused || fromPointer || selectionNotFocus))
             return;
+        if (view.inputState.androidSelection > -1) {
+            view.inputState.androidSelectionNeedsFlush = true;
+            return;
+        }
         let force = this.forceSelection;
         this.forceSelection = false;
-        let main = this.view.state.selection.main, anchor, head;
+        let main = view.state.selection.main, anchor, head;
         if (main.empty) {
             head = anchor = this.inlineDOMNearPos(main.anchor, main.assoc || 1);
         }
@@ -32463,15 +32652,15 @@ class DocView {
         // avoid invisible cursor bugs (#111)
         if (browser.gecko && main.empty && !this.hasComposition && betweenUneditable(anchor)) {
             let dummy = document.createTextNode("");
-            this.view.observer.ignore(() => anchor.node.insertBefore(dummy, anchor.node.childNodes[anchor.offset] || null));
+            view.observer.ignore(() => anchor.node.insertBefore(dummy, anchor.node.childNodes[anchor.offset] || null));
             anchor = head = new DOMPos(dummy, 0);
             force = true;
         }
-        let domSel = this.view.observer.selectionRange;
+        let domSel = view.observer.selectionRange;
         // If the selection is already here, or in an equivalent position, don't touch it
         if (force || !domSel.focusNode || (!isEquivalentPosition(anchor.node, anchor.offset, domSel.anchorNode, domSel.anchorOffset) ||
             !isEquivalentPosition(head.node, head.offset, domSel.focusNode, domSel.focusOffset)) && !this.suppressWidgetCursorChange(domSel, main)) {
-            this.view.observer.ignore(() => {
+            view.observer.ignore(() => {
                 // Chrome Android will hide the virtual keyboard when tapping
                 // inside an uneditable node, and not bring it back when we
                 // move the cursor to its proper position. This tries to
@@ -32481,7 +32670,7 @@ class DocView {
                     dom.blur();
                     dom.focus({ preventScroll: true });
                 }
-                let rawSel = getSelection(this.view.root);
+                let rawSel = getSelection(view.root);
                 if (!rawSel) ;
                 else if (main.empty) {
                     // Work around https://bugzilla.mozilla.org/show_bug.cgi?id=1612076
@@ -32520,13 +32709,13 @@ class DocView {
                     rawSel.removeAllRanges();
                     rawSel.addRange(range);
                 }
-                if (selectionNotFocus && this.view.root.activeElement == dom) {
+                if (selectionNotFocus && view.root.activeElement == dom) {
                     dom.blur();
                     if (activeElt)
                         activeElt.focus();
                 }
             });
-            this.view.observer.setSelectionRange(anchor, head);
+            view.observer.setSelectionRange(anchor, head);
         }
         this.impreciseAnchor = anchor.precise ? null : new DOMPos(domSel.anchorNode, domSel.anchorOffset);
         this.impreciseHead = head.precise ? null : new DOMPos(domSel.focusNode, domSel.focusOffset);
@@ -32618,7 +32807,7 @@ class DocView {
     domAtPos(pos, side) {
         let { tile, offset } = this.tile.resolveBlock(pos, side);
         if (tile.isWidget())
-            return tile.domPosFor(pos, side);
+            return tile.domPosFor(offset, side);
         return tile.domIn(offset, side);
     }
     inlineDOMNearPos(pos, side) {
@@ -32655,14 +32844,16 @@ class DocView {
             after = null;
         return before && side < 0 || !after ? before.domIn(beforeOff, side) : after.domIn(afterOff, side);
     }
-    coordsAt(pos, side) {
+    // Get the coord of the element at the given side of the given
+    // position. If rtl is given, flatten it using that text direction.
+    coordsAt(pos, side, rtl) {
         let { tile, offset } = this.tile.resolveBlock(pos, side);
         if (tile.isWidget()) {
             if (tile.widget instanceof BlockGapWidget)
                 return null;
             return tile.coordsInWidget(offset, side, true);
         }
-        return tile.coordsIn(offset, side);
+        return tile.coordsIn(offset, side, rtl);
     }
     lineAt(pos, side) {
         let { tile } = this.tile.resolveBlock(pos, side);
@@ -32700,6 +32891,9 @@ class DocView {
         }
         return scan(tile, offset);
     }
+    // Returns an array of line heights in the given range, possibly
+    // prefixed by a negative number indicating the extra space above
+    // the line.
     measureVisibleLineHeights(viewport) {
         let result = [], { from, to } = viewport;
         let contentWidth = this.view.contentDOM.clientWidth;
@@ -32836,7 +33030,6 @@ class DocView {
         this.blockWrappers = this.view.state.facet(blockWrappers).map(v => typeof v == "function" ? v(this.view) : v);
     }
     scrollIntoView(target) {
-        var _a;
         if (target.isSnapshot) {
             let ref = this.view.viewState.lineBlockAt(target.range.head);
             this.view.scrollDOM.scrollTop = ref.top - target.yMargin;
@@ -32853,19 +33046,14 @@ class DocView {
             }
         }
         let { range } = target;
-        let rect = this.coordsAt(range.head, (_a = range.assoc) !== null && _a !== void 0 ? _a : (range.empty ? 0 : range.head > range.anchor ? -1 : 1)), other;
+        let rect = this.coordsAt(range.head, range.assoc || (range.head > range.anchor ? -1 : 1)), other;
         if (!rect)
             return;
         if (!range.empty && (other = this.coordsAt(range.anchor, range.anchor > range.head ? -1 : 1)))
             rect = { left: Math.min(rect.left, other.left), top: Math.min(rect.top, other.top),
                 right: Math.max(rect.right, other.right), bottom: Math.max(rect.bottom, other.bottom) };
-        let margins = getScrollMargins(this.view);
-        let targetRect = {
-            left: rect.left - margins.left, top: rect.top - margins.top,
-            right: rect.right + margins.right, bottom: rect.bottom + margins.bottom
-        };
         let { offsetWidth, offsetHeight } = this.view.scrollDOM;
-        scrollRectIntoView(this.view.scrollDOM, targetRect, range.head < range.anchor ? -1 : 1, target.x, target.y, Math.max(Math.min(target.xMargin, offsetWidth), -offsetWidth), Math.max(Math.min(target.yMargin, offsetHeight), -offsetHeight), this.view.textDirection == Direction.LTR);
+        scrollRectIntoView(this.view.scrollDOM, rect, getCoveredMargins(this.view), range.head < range.anchor ? -1 : 1, target.x, target.y, Math.max(Math.min(target.xMargin, offsetWidth), -offsetWidth), Math.max(Math.min(target.yMargin, offsetHeight), -offsetHeight), this.view.textDirection == Direction.LTR);
         // On mobile browsers, the visual viewport may be smaller than the
         // actual reported viewport, causing scrollRectIntoView to fail to
         // scroll properly. Unfortunately, this visual viewport cannot be
@@ -32873,11 +33061,14 @@ class DocView {
         // can affect it. So this tries to kludge around the problem by
         // calling scrollIntoView on the scroll target's line.
         if (window.visualViewport && window.innerHeight - window.visualViewport.height > 1 &&
-            (rect.top > window.pageYOffset + window.visualViewport.offsetTop + window.visualViewport.height ||
-                rect.bottom < window.pageYOffset + window.visualViewport.offsetTop)) {
+            (rect.top > window.visualViewport.offsetTop + window.visualViewport.height ||
+                rect.bottom < window.visualViewport.offsetTop)) {
             let line = this.view.docView.lineAt(range.head, 1);
-            if (line)
+            if (line) {
+                let stack = getScrollStack(line.dom);
                 line.dom.scrollIntoView({ block: "nearest" });
+                restoreScrollStack(stack, false);
+            }
         }
     }
     lineHasWidget(pos) {
@@ -32898,7 +33089,7 @@ function destroyDropped(tile, reused) {
     }
 }
 function betweenUneditable(pos) {
-    return pos.node.nodeType == 1 && pos.node.firstChild &&
+    return isElt(pos.node) && pos.node.firstChild &&
         (pos.offset == 0 || pos.node.childNodes[pos.offset - 1].contentEditable == "false") &&
         (pos.offset == pos.node.childNodes.length || pos.node.childNodes[pos.offset].contentEditable == "false");
 }
@@ -32940,7 +33131,7 @@ function findCompositionRange(view, changes, headPos) {
     return { range: new ChangedRange(inv.mapPos(from), inv.mapPos(to), from, to), text: textNode };
 }
 function nextToUneditable(node, offset) {
-    if (node.nodeType != 1)
+    if (!isElt(node))
         return 0;
     return (offset && node.childNodes[offset - 1].contentEditable == "false" ? 1 /* NextTo.Before */ : 0) |
         (offset < node.childNodes.length && node.childNodes[offset].contentEditable == "false" ? 2 /* NextTo.After */ : 0);
@@ -32973,9 +33164,8 @@ function findChangedWrappers(a, b, diff) {
 }
 function inUneditable(node, inside) {
     for (let cur = node; cur && cur != inside; cur = cur.assignedSlot || cur.parentNode) {
-        if (cur.nodeType == 1 && cur.contentEditable == 'false') {
+        if (isElt(cur) && cur.contentEditable == "false")
             return true;
-        }
     }
     return false;
 }
@@ -33036,7 +33226,7 @@ function groupAt(state, pos, bias = 1) {
             break;
         to = next;
     }
-    return EditorSelection.range(from + line.from, to + line.from);
+    return EditorSelection.undirectionalRange(from + line.from, to + line.from);
 }
 function posAtCoordsImprecise(view, contentRect, block, x, y) {
     let into = Math.round((x - contentRect.left) * view.defaultCharacterWidth);
@@ -33067,18 +33257,18 @@ function blockAt(view, pos, side) {
     return line;
 }
 function moveToLineBoundary(view, start, forward, includeWrap) {
-    let line = blockAt(view, start.head, start.assoc || -1);
-    let coords = !includeWrap || line.type != BlockType.Text || !(view.lineWrapping || line.widgetLineBreaks) ? null
-        : view.coordsAtPos(start.assoc < 0 && start.head > line.from ? start.head - 1 : start.head);
+    let block = blockAt(view, start.head, start.assoc || -1);
+    let coords = !includeWrap || block.type != BlockType.Text || !(view.lineWrapping || block.widgetLineBreaks) ? null
+        : view.coordsAtPos(start.assoc < 0 && start.head > block.from ? start.head - 1 : start.head);
     if (coords) {
         let editorRect = view.dom.getBoundingClientRect();
-        let direction = view.textDirectionAt(line.from);
-        let pos = view.posAtCoords({ x: forward == (direction == Direction.LTR) ? editorRect.right - 1 : editorRect.left + 1,
+        let direction = view.textDirectionAt(block.from);
+        let pos = view.posAndSideAtCoords({ x: forward == (direction == Direction.LTR) ? editorRect.right - 1 : editorRect.left + 1,
             y: (coords.top + coords.bottom) / 2 });
-        if (pos != null)
-            return EditorSelection.cursor(pos, forward ? -1 : 1);
+        if (pos)
+            return EditorSelection.cursor(pos.pos, pos.assoc);
     }
-    return EditorSelection.cursor(forward ? line.to : line.from, forward ? -1 : 1);
+    return EditorSelection.cursor(forward ? block.to : block.from, forward ? 1 : -1);
 }
 function moveByChar(view, start, forward, by) {
     let line = view.state.doc.lineAt(start.head), spans = view.bidiSpans(line);
@@ -33091,7 +33281,7 @@ function moveByChar(view, start, forward, by) {
             char = "\n";
             line = view.state.doc.line(line.number + (forward ? 1 : -1));
             spans = view.bidiSpans(line);
-            next = view.visualLineSide(line, !forward);
+            next = forward ? EditorSelection.cursor(line.from, -1) : EditorSelection.cursor(line.to, 1);
         }
         if (!check) {
             if (!by)
@@ -33173,8 +33363,12 @@ function skipAtomsForSelection(atoms, sel) {
         else {
             let from = skipAtomicRanges(atoms, range.from, -1);
             let to = skipAtomicRanges(atoms, range.to, 1);
-            if (from != range.from || to != range.to)
-                updated = EditorSelection.range(range.from == range.anchor ? from : to, range.from == range.head ? from : to);
+            if (from != range.from || to != range.to) {
+                if (range.undirectional)
+                    updated = EditorSelection.undirectionalRange(range.from, range.to);
+                else
+                    updated = EditorSelection.range(range.from == range.anchor ? from : to, range.from == range.head ? from : to);
+            }
         }
         if (updated) {
             if (!ranges)
@@ -33270,12 +33464,11 @@ class InlineCoordsScan {
     }
     // Scan through the rectangles for the content of a tile with inline
     // content, looking for one that overlaps the queried position
-    // vertically andis
-    // closest horizontally. The caller is responsible for dividing its
-    // content into N pieces, and pass an array with N+1 positions
-    // (including the position after the last piece). For a text tile,
-    // these will be character clusters, for a composite tile, these
-    // will be child tiles.
+    // vertically and is closest horizontally. The caller is responsible
+    // for dividing its content into N pieces, and pass an array with
+    // N+1 positions (including the position after the last piece). For
+    // a text tile, these will be character clusters, for a composite
+    // tile, these will be child tiles.
     scan(positions, getRects, recursed = false) {
         let lo = 0, hi = positions.length - 1, seen = new Set();
         let bidi = this.bidiIn(positions[0], positions[hi]);
@@ -33296,23 +33489,22 @@ class InlineCoordsScan {
         search: while (lo < hi) {
             let dist = hi - lo, mid = (lo + hi) >> 1;
             adjust: if (seen.has(mid)) {
-                let scan = lo + Math.floor(Math.random() * dist);
-                for (let i = 0; i < dist; i++) {
+                for (let i = 1; i < dist; i++) {
+                    let scan = mid + i;
+                    if (scan >= hi)
+                        scan -= dist;
                     if (!seen.has(scan)) {
                         mid = scan;
                         break adjust;
                     }
-                    scan++;
-                    if (scan == hi)
-                        scan = lo; // Wrap around
                 }
                 break search; // No index found, we're done
             }
             seen.add(mid);
-            let rects = getRects(mid);
+            let rects = getRects(mid), side = 0;
             if (rects)
                 for (let i = 0; i < rects.length; i++) {
-                    let rect = rects[i], side = 0;
+                    let rect = rects[i];
                     // Ignore empty rectangles when there are other rectangles
                     if (rect.width == 0 && rects.length > 1)
                         continue;
@@ -33337,16 +33529,18 @@ class InlineCoordsScan {
                         if (off)
                             side = (off < 0) == (this.baseDir == Direction.LTR) ? -1 : 1;
                     }
-                    // Narrow binary search when it is safe to do so
-                    if (side == -1 && (!bidi || this.baseDirAt(positions[mid], 1)))
-                        hi = mid;
-                    else if (side == 1 && (!bidi || this.baseDirAt(positions[mid + 1], -1)))
-                        lo = mid + 1;
                 }
+            // Narrow binary search when it is safe to do so
+            if (side == -1 && (!bidi || this.baseDirAt(positions[mid], 1)))
+                hi = mid;
+            else if (side == 1 && (!bidi || this.baseDirAt(positions[mid + 1], -1)))
+                lo = mid + 1;
         }
         // If no element with y overlap is found, find the nearest element
         // on the y axis, move this.y into it, and retry the scan.
         if (!closestRect) {
+            if (!below && !above)
+                return { i: 0, after: false };
             let side = above && (!below || (this.y - above.bottom < below.top - this.y)) ? above : below;
             this.y = (side.top + side.bottom) / 2;
             return this.scan(positions, getRects, true);
@@ -33399,7 +33593,7 @@ class InlineCoordsScan {
             let child = tile.children[i];
             if (child.flags & 48 /* TileFlag.PointWidget */)
                 return null;
-            return (child.dom.nodeType == 1 ? child.dom : textRange(child.dom, 0, child.length)).getClientRects();
+            return (isElt(child.dom) ? child.dom : textRange(child.dom, 0, child.length)).getClientRects();
         });
         let child = tile.children[scan.i], pos = positions[scan.i];
         if (child.isText())
@@ -33414,39 +33608,77 @@ const LineBreakPlaceholder = "\uffff";
 class DOMReader {
     constructor(points, view) {
         this.points = points;
-        this.view = view;
         this.text = "";
+        this.afterBreak = true;
         this.lineSeparator = view.state.facet(EditorState.lineSeparator);
     }
     append(text) {
         this.text += text;
+        if (text.length)
+            this.afterBreak = false;
     }
     lineBreak() {
         this.text += LineBreakPlaceholder;
+        this.afterBreak = true;
     }
-    readRange(start, end) {
-        if (!start)
-            return this;
-        let parent = start.parentNode;
-        for (let cur = start;;) {
-            this.findPointBefore(parent, cur);
-            let oldLen = this.text.length;
-            this.readNode(cur);
-            let tile = Tile.get(cur), next = cur.nextSibling;
-            if (next == end) {
-                if ((tile === null || tile === void 0 ? void 0 : tile.breakAfter) && !next && parent != this.view.contentDOM)
-                    this.lineBreak();
-                break;
+    readRange(start, after, end) {
+        for (let cur = start; cur;) {
+            if (after) {
+                let next = cur.nextSibling;
+                if (!next) {
+                    cur = cur.parentNode;
+                    let tile = Tile.get(cur);
+                    if (tile && !tile.parent)
+                        break;
+                    this.findPointAtEnd(cur);
+                    if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                        this.lineBreak();
+                    }
+                }
+                else if (next == end) {
+                    break;
+                }
+                else {
+                    cur = next;
+                    after = false;
+                }
             }
-            let nextTile = Tile.get(next);
-            if ((tile && nextTile ? tile.breakAfter :
-                (tile ? tile.breakAfter : isBlockElement(cur)) ||
-                    (isBlockElement(next) && (cur.nodeName != "BR" || (tile === null || tile === void 0 ? void 0 : tile.isWidget())) && this.text.length > oldLen)) &&
-                !isEmptyToEnd(next, end))
-                this.lineBreak();
-            cur = next;
+            else {
+                this.findPointBefore(cur);
+                let tile = Tile.get(cur), fromTile = tile && tile.overrideDOMText;
+                if (fromTile != null) {
+                    this.findPointInside(cur, fromTile.length);
+                    for (let i = fromTile.iter(); !i.next().done;) {
+                        if (i.lineBreak)
+                            this.lineBreak();
+                        else
+                            this.append(i.value);
+                    }
+                }
+                else if (isText(cur)) {
+                    this.readTextNode(cur);
+                }
+                else if (cur.nodeName == "BR") {
+                    if (cur.nextSibling)
+                        this.lineBreak();
+                }
+                else if (isElt(cur)) {
+                    if ((tile ? tile.isBlock() : isBlockElement(cur)) && !this.afterBreak)
+                        this.lineBreak();
+                    let child = cur.firstChild;
+                    if (child) {
+                        if (child == end)
+                            break;
+                        cur = child;
+                        continue;
+                    }
+                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                        this.lineBreak();
+                    }
+                }
+                after = true;
+            }
         }
-        this.findPointBefore(parent, end);
         return this;
     }
     readTextNode(node) {
@@ -33475,37 +33707,20 @@ class DOMReader {
             off = nextBreak + breakSize;
         }
     }
-    readNode(node) {
-        let tile = Tile.get(node);
-        let fromView = tile && tile.overrideDOMText;
-        if (fromView != null) {
-            this.findPointInside(node, fromView.length);
-            for (let i = fromView.iter(); !i.next().done;) {
-                if (i.lineBreak)
-                    this.lineBreak();
-                else
-                    this.append(i.value);
-            }
-        }
-        else if (node.nodeType == 3) {
-            this.readTextNode(node);
-        }
-        else if (node.nodeName == "BR") {
-            if (node.nextSibling)
-                this.lineBreak();
-        }
-        else if (node.nodeType == 1) {
-            this.readRange(node.firstChild, null);
-        }
-    }
-    findPointBefore(node, next) {
+    findPointBefore(node) {
+        let parent = node.parentNode;
         for (let point of this.points)
-            if (point.node == node && node.childNodes[point.offset] == next)
+            if (point.node == parent && parent.childNodes[point.offset] == node)
+                point.pos = this.text.length;
+    }
+    findPointAtEnd(node) {
+        for (let point of this.points)
+            if (point.node == node && point.offset == node.childNodes.length)
                 point.pos = this.text.length;
     }
     findPointInside(node, length) {
         for (let point of this.points)
-            if (node.nodeType == 3 ? point.node == node : node.contains(point.node))
+            if (isText(node) ? point.node == node : node.contains(point.node))
                 point.pos = this.text.length + (isAtEnd(node, point.node, point.offset) ? length : 0);
     }
 }
@@ -33521,14 +33736,12 @@ function isAtEnd(parent, node, offset) {
 }
 function isEmptyToEnd(node, end) {
     let widgets;
-    for (;; node = node.nextSibling) {
-        if (node == end || !node)
-            break;
-        let view = Tile.get(node);
-        if (!(view === null || view === void 0 ? void 0 : view.isWidget()))
+    for (let cur = node.nextSibling; cur && node != end; cur = cur.nextSibling) {
+        let tile = Tile.get(node);
+        if (!(tile === null || tile === void 0 ? void 0 : tile.isWidget()))
             return false;
-        if (view)
-            (widgets || (widgets = [])).push(view);
+        if (tile)
+            (widgets || (widgets = [])).push(tile);
     }
     if (widgets)
         for (let w of widgets) {
@@ -33557,10 +33770,13 @@ class DOMChange {
             // Ignore changes when the editor is read-only
             this.newSel = null;
         }
-        else if (start > -1 && (this.bounds = domBoundsAround(view.docView.tile, start, end, 0))) {
+        else if (start > -1 && (this.bounds = domBoundsFor(view.docView.tile, start, end))) {
             let selPoints = iHead || iAnchor ? [] : selectionPoints(view);
             let reader = new DOMReader(selPoints, view);
-            reader.readRange(this.bounds.startDOM, this.bounds.endDOM);
+            if (this.bounds.startDOM)
+                reader.readRange(this.bounds.startDOM, true, this.bounds.endDOM);
+            else if (view.contentDOM.firstChild)
+                reader.readRange(view.contentDOM.firstChild, false, this.bounds.endDOM);
             this.text = reader.text;
             this.newSel = selectionFromPoints(selPoints, this.bounds.from);
         }
@@ -33579,7 +33795,8 @@ class DOMChange {
             // Chrome will put the selection *inside* them, confusing
             // posFromDOM
             let vp = view.viewport;
-            if ((browser.ios || browser.chrome) && curSel.main.empty && head != anchor &&
+            if ((browser.ios || browser.chrome) && head != anchor &&
+                Math.min(head, anchor) <= curSel.main.from && Math.max(head, anchor) >= curSel.main.to &&
                 (vp.from > 0 || vp.to < view.state.doc.length)) {
                 let from = Math.min(head, anchor), to = Math.max(head, anchor);
                 let offFrom = vp.from - from, offTo = vp.to - to;
@@ -33607,35 +33824,28 @@ class DOMChange {
         }
     }
 }
-function domBoundsAround(tile, from, to, offset) {
-    if (tile.isComposite()) {
-        let fromI = -1, fromStart = -1, toI = -1, toEnd = -1;
-        for (let i = 0, pos = offset, prevEnd = offset; i < tile.children.length; i++) {
-            let child = tile.children[i], end = pos + child.length;
-            if (pos < from && end > to)
-                return domBoundsAround(child, from, to, pos);
-            if (end >= from && fromI == -1) {
-                fromI = i;
-                fromStart = pos;
+// Find unaffected nodes, if any, around the given range.
+function domBoundsFor(docTile, from, to) {
+    let before = null, after = null;
+    let scan = (tile, off) => {
+        for (let i = 0; i < tile.children.length && !after; i++) {
+            let next = tile.children[i], end = off + next.length;
+            if (next.dom.parentNode == tile.dom) {
+                if (end < from)
+                    before = next;
+                else if (off > to)
+                    after = next;
+                else if (off < from || end > to)
+                    scan(next, off);
             }
-            if (pos > to && child.dom.parentNode == tile.dom) {
-                toI = i;
-                toEnd = prevEnd;
-                break;
-            }
-            prevEnd = end;
-            pos = end + child.breakAfter;
+            off = end + next.breakAfter;
         }
-        return { from: fromStart, to: toEnd < 0 ? offset + tile.length : toEnd,
-            startDOM: (fromI ? tile.children[fromI - 1].dom.nextSibling : null) || tile.dom.firstChild,
-            endDOM: toI < tile.children.length && toI >= 0 ? tile.children[toI].dom : null };
-    }
-    else if (tile.isText()) {
-        return { from: offset, to: offset + tile.length, startDOM: tile.dom, endDOM: tile.dom.nextSibling };
-    }
-    else {
-        return null;
-    }
+    };
+    scan(docTile, 0);
+    return { from: before ? before.posAtEnd + before.breakAfter : 0,
+        to: after ? after.posAtStart : docTile.length,
+        startDOM: before ? before.dom : null,
+        endDOM: after ? after.dom : null };
 }
 function applyDOMChange(view, domChange) {
     let change;
@@ -33874,7 +34084,9 @@ function selectionFromPoints(points, base) {
     if (points.length == 0)
         return null;
     let anchor = points[0].pos, head = points.length == 2 ? points[1].pos : anchor;
-    return anchor > -1 && head > -1 ? EditorSelection.single(anchor + base, head + base) : null;
+    return anchor < 0 || head < 0 ? null
+        : anchor == head ? EditorSelection.create([EditorSelection.cursor(head + base, -1)])
+            : EditorSelection.single(anchor + base, head + base);
 }
 function sameSelPos(selection, range) {
     return range.head == selection.main.head && range.anchor == selection.main.anchor;
@@ -33889,6 +34101,7 @@ class InputState {
         this.view = view;
         this.lastKeyCode = 0;
         this.lastKeyTime = 0;
+        this.touchActive = false;
         this.lastTouchTime = 0;
         this.lastTouchX = 0;
         this.lastTouchY = 0;
@@ -33900,13 +34113,15 @@ class InputState {
         // (after which we retroactively handle them and reset the DOM) to
         // avoid messing up the virtual keyboard state.
         this.pendingIOSKey = undefined;
-        /**
-        When enabled (>-1), tab presses are not given to key handlers,
-        leaving the browser's default behavior. If >0, the mode expires
-        at that timestamp, and any other keypress clears it.
-        Esc enables temporary tab focus mode for two seconds when not
-        otherwise handled.
-        */
+        // Set to a time stap by scroll events when touch isn't active on
+        // iOS, to work around an issue where Safari will abort the scroll
+        // momentum if we set scrollTop
+        this.lastIOSMomentumScroll = 0;
+        // When enabled (>-1), tab presses are not given to key handlers,
+        // leaving the browser's default behavior. If >0, the mode expires
+        // at that timestamp, and any other keypress clears it.
+        // Esc enables temporary tab focus mode for two seconds when not
+        // otherwise handled.
         this.tabFocusMode = -1;
         this.lastSelectionOrigin = null;
         this.lastSelectionTime = 0;
@@ -33939,6 +34154,11 @@ class InputState {
         // When a drag from the editor is active, this points at the range
         // being dragged.
         this.draggedContent = null;
+        // Used to try and guess when there is an active touch-drag
+        // selection on Chrome Android, in order to avoid interrupting this
+        // by resetting the selection.
+        this.androidSelection = -1;
+        this.androidSelectionNeedsFlush = false;
         this.handleEvent = this.handleEvent.bind(this);
         this.notifiedFocused = view.hasFocus;
         // On Safari adding an input event handler somehow prevents an
@@ -33995,6 +34215,8 @@ class InputState {
         // Must always run, even if a custom handler handled the event
         this.lastKeyCode = event.keyCode;
         this.lastKeyTime = Date.now();
+        if (this.composing >= 0 && event.isComposing === false)
+            compositionEnd(this.view);
         if (event.keyCode == 9 && this.tabFocusMode > -1 && (!this.tabFocusMode || Date.now() <= this.tabFocusMode))
             return true;
         if (this.tabFocusMode > 0 && event.keyCode != 27 && modifierCodes.indexOf(event.keyCode) < 0)
@@ -34014,12 +34236,18 @@ class InputState {
         // state. So we let it go through, and then, in
         // applyDOMChange, notify key handlers of it and reset to
         // the state they produce.
-        let pending;
-        if (browser.ios && !event.synthetic && !event.altKey && !event.metaKey && !event.shiftKey &&
-            ((pending = PendingKeys.find(key => key.keyCode == event.keyCode)) && !event.ctrlKey ||
+        if (browser.ios && !event.synthetic && !event.altKey && !event.metaKey &&
+            (PendingKeys.some(key => key.keyCode == event.keyCode) && !event.ctrlKey ||
                 EmacsyPendingKeys.indexOf(event.key) > -1 && event.ctrlKey)) {
-            this.pendingIOSKey = pending || event;
-            setTimeout(() => this.flushIOSKey(), 250);
+            let mods = { ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey, shiftKey: event.shiftKey };
+            // On iOS with autocapitalize, drop the shift modifier for these
+            // keys, since it will be set at the start of every sentence.
+            if (mods.shiftKey && browser.ios && !/^(off|none)$/.test(this.view.contentDOM.autocapitalize) &&
+                iosVirtualKeyboardOpen(this.view.win))
+                mods.shiftKey = false;
+            let pending = this.pendingIOSKey = { key: event.key, keyCode: event.keyCode, mods };
+            setTimeout(() => { if (this.pendingIOSKey == pending)
+                this.flushIOSKey(); }, 50);
             return true;
         }
         if (event.keyCode != 229)
@@ -34028,13 +34256,13 @@ class InputState {
     }
     flushIOSKey(change) {
         let key = this.pendingIOSKey;
-        if (!key)
+        if (!key || this.view.observer.pendingRecords().length)
             return false;
         // This looks like an autocorrection before Enter
         if (key.key == "Enter" && change && change.from < change.to && /^\S+$/.test(change.insert.toString()))
             return false;
         this.pendingIOSKey = undefined;
-        return dispatchKey(this.view.contentDOM, key.key, key.keyCode, key instanceof KeyboardEvent ? key : undefined);
+        return dispatchKey(this.view.contentDOM, key.key, key.keyCode, key.mods);
     }
     ignoreDuringComposition(event) {
         if (!/^key/.test(event.type) || event.synthetic)
@@ -34071,6 +34299,32 @@ class InputState {
         if (this.mouseSelection)
             this.mouseSelection.destroy();
     }
+    selectionchange() {
+        if (this.androidSelection > -1)
+            this.scheduleAndroidSelectionEnd();
+    }
+    startAndroidSelection() {
+        this.scheduleAndroidSelectionEnd();
+    }
+    scheduleAndroidSelectionEnd() {
+        this.view.win.clearTimeout(this.androidSelection);
+        this.androidSelection = this.view.win.setTimeout(() => this.endAndroidSelection(), 1000);
+    }
+    endAndroidSelection() {
+        if (this.androidSelection > -1) {
+            this.view.win.clearTimeout(this.androidSelection);
+            this.androidSelection = -1;
+            if (this.androidSelectionNeedsFlush) {
+                this.androidSelectionNeedsFlush = false;
+                this.view.docView.updateSelection(true);
+            }
+        }
+    }
+}
+function iosVirtualKeyboardOpen(win) {
+    if (!win.visualViewport)
+        return false;
+    return win.visualViewport.height * win.visualViewport.scale / win.document.documentElement.clientHeight < 0.85;
 }
 function bindHandler(plugin, handler) {
     return (view, event) => {
@@ -34160,15 +34414,15 @@ class MouseSelection {
             ({ left, right } = this.scrollParents.x.getBoundingClientRect());
         if (this.scrollParents.y)
             ({ top, bottom } = this.scrollParents.y.getBoundingClientRect());
-        let margins = getScrollMargins(this.view);
-        if (event.clientX - margins.left <= left + dragScrollMargin)
-            sx = -dragScrollSpeed(left - event.clientX);
-        else if (event.clientX + margins.right >= right - dragScrollMargin)
-            sx = dragScrollSpeed(event.clientX - right);
-        if (event.clientY - margins.top <= top + dragScrollMargin)
-            sy = -dragScrollSpeed(top - event.clientY);
-        else if (event.clientY + margins.bottom >= bottom - dragScrollMargin)
-            sy = dragScrollSpeed(event.clientY - bottom);
+        let scrollRect = clipMargins({ left, right, top, bottom }, getCoveredMargins(this.view));
+        if (event.clientX <= scrollRect.left + dragScrollMargin)
+            sx = -dragScrollSpeed(scrollRect.left - event.clientX);
+        else if (event.clientX >= scrollRect.right - dragScrollMargin)
+            sx = dragScrollSpeed(event.clientX - scrollRect.right);
+        if (event.clientY <= scrollRect.top + dragScrollMargin)
+            sy = -dragScrollSpeed(scrollRect.top - event.clientY);
+        else if (event.clientY >= scrollRect.bottom - dragScrollMargin)
+            sy = dragScrollSpeed(event.clientY - scrollRect.bottom);
         this.setScrollSpeed(sx, sy);
     }
     up(event) {
@@ -34303,14 +34557,14 @@ function doPaste(view, input) {
             lastLine = line.from;
             let insert = state.toText((byLine ? text.line(i++).text : input) + state.lineBreak);
             return { changes: { from: line.from, insert },
-                range: EditorSelection.cursor(range.from + insert.length) };
+                range: EditorSelection.cursor(range.from + insert.length, -1) };
         });
     }
     else if (byLine) {
         changes = state.changeByRange(range => {
             let line = text.line(i++);
             return { changes: { from: range.from, to: range.to, insert: line.text },
-                range: EditorSelection.cursor(range.from + line.length) };
+                range: EditorSelection.cursor(range.from + line.length, -1) };
         });
     }
     else {
@@ -34322,8 +34576,11 @@ function doPaste(view, input) {
     });
 }
 observers.scroll = view => {
-    view.inputState.lastScrollTop = view.scrollDOM.scrollTop;
-    view.inputState.lastScrollLeft = view.scrollDOM.scrollLeft;
+    let iState = view.inputState;
+    iState.lastScrollTop = view.scrollDOM.scrollTop;
+    iState.lastScrollLeft = view.scrollDOM.scrollLeft;
+    if (browser.ios && !iState.touchActive)
+        iState.lastIOSMomentumScroll = Date.now();
 };
 observers.wheel = observers.mousewheel = view => {
     view.inputState.lastWheelEvent = Date.now();
@@ -34336,6 +34593,7 @@ handlers.keydown = (view, event) => {
 };
 observers.touchstart = (view, e) => {
     let iState = view.inputState, touch = e.targetTouches[0];
+    iState.touchActive = true;
     iState.lastTouchTime = Date.now();
     if (touch) {
         iState.lastTouchX = touch.clientX;
@@ -34345,6 +34603,11 @@ observers.touchstart = (view, e) => {
 };
 observers.touchmove = view => {
     view.inputState.setSelectionOrigin("select.pointer");
+};
+observers.touchend = observers.touchcancel = (view, e) => {
+    view.inputState.touchActive = false;
+    if (browser.chrome && browser.android && e.type == "touchcancel")
+        view.inputState.startAndroidSelection();
 };
 handlers.mousedown = (view, event) => {
     view.observer.flush();
@@ -34391,7 +34654,7 @@ function rangeForClick(view, pos, bias, type) {
         let from = visual ? visual.posAtStart : line.from, to = visual ? visual.posAtEnd : line.to;
         if (to < view.state.doc.length && to == line.to)
             to++;
-        return EditorSelection.range(from, to);
+        return EditorSelection.undirectionalRange(from, to);
     }
 }
 const BadMouseDetail = browser.ie && browser.ie_version <= 11;
@@ -34449,7 +34712,7 @@ handlers.dragstart = (view, event) => {
         if (tile && tile.isWidget()) {
             let from = tile.posAtStart, to = from + tile.length;
             if (from >= range.to || to <= range.from)
-                range = EditorSelection.range(from, to);
+                range = EditorSelection.undirectionalRange(from, to);
         }
     }
     let { inputState } = view;
@@ -34635,17 +34898,24 @@ observers.blur = view => {
     view.observer.clearSelectionRange();
     updateForFocusChange(view);
 };
-observers.compositionstart = observers.compositionupdate = view => {
+observers.compositionstart = observers.compositionupdate = (view, event) => {
     if (view.observer.editContext)
         return; // Composition handled by edit context
     if (view.inputState.compositionFirstChange == null)
         view.inputState.compositionFirstChange = true;
     if (view.inputState.composing < 0) {
+        let { main } = view.state.selection;
+        if (!main.empty && view.lineBlockAt(main.from).from != view.lineBlockAt(main.to).from && !view.state.readOnly) {
+            view.dispatch({
+                changes: view.state.selection.ranges.filter(r => !r.empty).map(r => ({ from: r.from, to: r.to })),
+                userEvent: "input"
+            });
+        }
         // FIXME possibly set a timeout to clear it again on Android
         view.inputState.composing = 0;
     }
 };
-observers.compositionend = view => {
+const compositionEnd = observers.compositionend = view => {
     if (view.observer.editContext)
         return; // Composition handled by edit context
     view.inputState.composing = -1;
@@ -34672,10 +34942,13 @@ observers.compositionend = view => {
     }
 };
 observers.contextmenu = view => {
+    view.inputState.endAndroidSelection();
     view.inputState.lastContextMenu = Date.now();
 };
 handlers.beforeinput = (view, event) => {
     var _a, _b;
+    if (view.inputState.composing >= 0 && event.isComposing === false)
+        compositionEnd(view);
     if (event.inputType == "insertText" || event.inputType == "insertCompositionText") {
         view.inputState.insertingText = event.data;
         view.inputState.insertingTextAt = Date.now();
@@ -34809,12 +35082,20 @@ class HeightOracle {
 // arrive at the right nodes. The `heights` array is a sequence of
 // block heights, starting from position `from`.
 class MeasuredHeights {
-    constructor(from, heights) {
+    constructor(from, heights, gaps) {
         this.from = from;
         this.heights = heights;
+        this.gaps = gaps;
         this.index = 0;
     }
     get more() { return this.index < this.heights.length; }
+    hasGap(from, to) {
+        if (this.gaps)
+            for (let g of this.gaps)
+                if (g.from < to && g.to > from)
+                    return true;
+        return false;
+    }
 }
 /**
 Record used to represent information about a block-level element
@@ -34992,13 +35273,13 @@ class HeightMap {
                     after += next.size;
             }
         }
-        let brk = 0;
+        let brk = false;
         if (nodes[i - 1] == null) {
-            brk = 1;
+            brk = true;
             i--;
         }
         else if (nodes[i] == null) {
-            brk = 1;
+            brk = true;
             j++;
         }
         return new HeightMapBranch(HeightMap.of(nodes.slice(0, i)), brk, HeightMap.of(nodes.slice(j)));
@@ -35081,10 +35362,13 @@ class HeightMapText extends HeightMapBlock {
         }
     }
     updateHeight(oracle, offset = 0, force = false, measured) {
+        let estimate = force || this.outdated;
         if (measured && measured.from <= offset && measured.more) {
             this.setMeasuredHeight(measured);
+            if (measured.hasGap(offset, offset + this.length))
+                estimate = true;
         }
-        else if (force || this.outdated) {
+        if (estimate) {
             this.spaceAbove = 0;
             this.setHeight(Math.max(this.widgetHeight, oracle.heightForLine(this.length - this.collapsed)) +
                 this.breaks * oracle.lineHeight);
@@ -35227,12 +35511,14 @@ class HeightMapGap extends HeightMap {
 }
 class HeightMapBranch extends HeightMap {
     constructor(left, brk, right) {
-        super(left.length + brk + right.length, left.height + right.height, brk | (left.outdated || right.outdated ? 2 /* Flag.Outdated */ : 0));
+        super(left.length + (brk ? 1 : 0) + right.length, left.height + right.height, (brk ? 1 /* Flag.Break */ : 0) | (left.outdated || right.outdated ? 2 /* Flag.Outdated */ : 0));
         this.left = left;
         this.right = right;
         this.size = left.size + right.size;
     }
-    get break() { return this.flags & 1 /* Flag.Break */; }
+    // Returns 1 if there is a line break between this.left and
+    // this.right, 0 otherwise.
+    get break() { return (this.flags & 1 /* Flag.Break */); }
     blockAt(height, oracle, top, offset) {
         let mid = top + this.left.height;
         return height < mid ? this.left.blockAt(height, oracle, top, offset)
@@ -35262,11 +35548,11 @@ class HeightMapBranch extends HeightMap {
         else {
             let mid = this.lineAt(rightOffset, QueryType.ByPos, oracle, top, offset);
             if (from < mid.from)
-                this.left.forEachLine(from, mid.from - 1, oracle, top, offset, f);
+                this.left.forEachLine(from, Math.min(to, mid.from - 1), oracle, top, offset, f);
             if (mid.to >= from && mid.from <= to)
                 f(mid);
             if (to > mid.to)
-                this.right.forEachLine(mid.to + 1, to, oracle, rightTop, rightOffset, f);
+                this.right.forEachLine(Math.max(from, mid.to + 1), to, oracle, rightTop, rightOffset, f);
         }
     }
     replace(from, to, nodes) {
@@ -35494,18 +35780,17 @@ function visiblePixelRange(dom, paddingTop) {
     let left = Math.max(0, rect.left), right = Math.min(win.innerWidth, rect.right);
     let top = Math.max(0, rect.top), bottom = Math.min(win.innerHeight, rect.bottom);
     for (let parent = dom.parentNode; parent && parent != doc.body;) {
-        if (parent.nodeType == 1) {
-            let elt = parent;
-            let style = window.getComputedStyle(elt);
-            if ((elt.scrollHeight > elt.clientHeight || elt.scrollWidth > elt.clientWidth) &&
+        if (isElt(parent)) {
+            let style = window.getComputedStyle(parent);
+            if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) &&
                 style.overflow != "visible") {
-                let parentRect = elt.getBoundingClientRect();
+                let parentRect = parent.getBoundingClientRect();
                 left = Math.max(left, parentRect.left);
                 right = Math.min(right, parentRect.right);
                 top = Math.max(top, parentRect.top);
                 bottom = Math.min(parent == dom.parentNode ? win.innerHeight : bottom, parentRect.bottom);
             }
-            parent = style.position == "absolute" || style.position == "fixed" ? elt.offsetParent : elt.parentNode;
+            parent = style.position == "absolute" || style.position == "fixed" ? parent.offsetParent : parent.parentNode;
         }
         else if (parent.nodeType == 11) { // Shadow root
             parent = parent.host;
@@ -35631,7 +35916,7 @@ class ViewState {
         }
         this.updateViewportLines();
         this.lineGaps = this.ensureLineGaps([]);
-        this.lineGapDeco = Decoration.set(this.lineGaps.map(gap => gap.draw(this, false)));
+        this.lineGapDeco = Decoration.set(this.lineGaps.map(gap => gap.draw(this, guessWrapping)));
         this.scrollParent = view.scrollDOM;
         this.computeVisibleRanges();
     }
@@ -35650,7 +35935,7 @@ class ViewState {
     updateScaler() {
         let scaler = this.scaler;
         this.scaler = this.heightMap.height <= 7000000 /* VP.MaxDOMHeight */ ? IdScaler :
-            new BigScaler(this.heightOracle, this.heightMap, this.viewports);
+            BigScaler.get(this.heightOracle, this.heightMap, this.viewports);
         return scaler.eq(this.scaler) ? 0 : 2 /* UpdateFlag.Height */;
     }
     updateViewportLines() {
@@ -35757,8 +36042,8 @@ class ViewState {
         }
         if (!this.inView && !this.scrollTarget && !inWindow(view.dom))
             return 0;
-        let contentWidth = domRect.width;
-        if (this.contentDOMWidth != contentWidth || this.editorHeight != view.scrollDOM.clientHeight) {
+        let contentWidth = domRect.width, oldContentWidth = this.contentDOMWidth;
+        if (oldContentWidth != contentWidth || this.editorHeight != view.scrollDOM.clientHeight) {
             this.contentDOMWidth = domRect.width;
             this.editorHeight = view.scrollDOM.clientHeight;
             result |= 16 /* UpdateFlag.Geometry */;
@@ -35767,7 +36052,7 @@ class ViewState {
             let lineHeights = view.docView.measureVisibleLineHeights(this.viewport);
             if (oracle.mustRefreshForHeights(lineHeights))
                 refresh = true;
-            if (refresh || oracle.lineWrapping && Math.abs(contentWidth - this.contentDOMWidth) > oracle.charWidth) {
+            if (refresh || oracle.lineWrapping && Math.abs(contentWidth - oldContentWidth) > oracle.charWidth) {
                 let { lineHeight, charWidth, textHeight } = view.docView.measureTextSize();
                 refresh = lineHeight > 0 && oracle.refresh(whiteSpace, lineHeight, charWidth, textHeight, Math.max(5, contentWidth / charWidth), lineHeights);
                 if (refresh) {
@@ -35782,7 +36067,8 @@ class ViewState {
             clearHeightChangeFlag();
             for (let vp of this.viewports) {
                 let heights = vp.from == this.viewport.from ? lineHeights : view.docView.measureVisibleLineHeights(vp);
-                this.heightMap = (refresh ? HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle, [new ChangedRange(0, 0, 0, view.state.doc.length)]) : this.heightMap).updateHeight(oracle, 0, refresh, new MeasuredHeights(vp.from, heights));
+                let wrapGaps = this.lineGaps.length && this.heightOracle.lineWrapping ? this.lineGaps : null;
+                this.heightMap = (refresh ? HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle, [new ChangedRange(0, 0, 0, view.state.doc.length)]) : this.heightMap).updateHeight(oracle, 0, refresh, new MeasuredHeights(vp.from, heights, wrapGaps));
             }
             if (heightChangeFlag)
                 result |= 2 /* UpdateFlag.Height */;
@@ -35810,6 +36096,10 @@ class ViewState {
             view.docView.enforceCursorAssoc();
         }
         return result;
+    }
+    setMustMeasure() {
+        if (!this.mustMeasureContent)
+            this.mustMeasureContent = true;
     }
     get visibleTop() { return this.scaler.fromDOM(this.pixelViewport.top); }
     get visibleBottom() { return this.scaler.fromDOM(this.pixelViewport.bottom); }
@@ -36022,12 +36312,11 @@ class ViewState {
             scaleBlock(this.heightMap.lineAt(this.scaler.fromDOM(height), QueryType.ByHeight, this.heightOracle, 0, 0), this.scaler);
     }
     getScrollOffset() {
-        let base = this.scrollParent == this.view.scrollDOM ? this.scrollParent.scrollTop
+        return this.scrollParent == this.view.scrollDOM ? this.scrollParent.scrollTop * this.scaleY
             : (this.scrollParent ? this.scrollParent.getBoundingClientRect().top : 0) - this.view.contentDOM.getBoundingClientRect().top;
-        return base * this.scaleY;
     }
     scrollAnchorAt(scrollOffset) {
-        let block = this.lineBlockAtHeight(scrollOffset + 8);
+        let block = this.lineBlockAtHeight(scrollOffset + 12 - this.paddingTop);
         return block.from >= this.viewport.from || this.viewportLines[0].top - scrollOffset > 200 ? block : this.viewportLines[0];
     }
     elementAtHeight(height) {
@@ -36113,20 +36402,27 @@ function staticDeco(state) {
 // regions outside the viewports so that the total height is
 // VP.MaxDOMHeight.
 class BigScaler {
-    constructor(oracle, heightMap, viewports) {
+    constructor(scale, viewports) {
+        this.scale = scale;
+        this.viewports = viewports;
+    }
+    static get(oracle, heightMap, viewports) {
         let vpHeight = 0, base = 0, domBase = 0;
-        this.viewports = viewports.map(({ from, to }) => {
+        let vps = viewports.map(({ from, to }) => {
             let top = heightMap.lineAt(from, QueryType.ByPos, oracle, 0, 0).top;
             let bottom = heightMap.lineAt(to, QueryType.ByPos, oracle, 0, 0).bottom;
             vpHeight += bottom - top;
             return { from, to, top, bottom, domTop: 0, domBottom: 0 };
         });
-        this.scale = (7000000 /* VP.MaxDOMHeight */ - vpHeight) / (heightMap.height - vpHeight);
-        for (let obj of this.viewports) {
-            obj.domTop = domBase + (obj.top - base) * this.scale;
+        if (heightMap.height - vpHeight < 10)
+            return IdScaler;
+        let scale = (7000000 /* VP.MaxDOMHeight */ - vpHeight) / (heightMap.height - vpHeight);
+        for (let obj of vps) {
+            obj.domTop = domBase + (obj.top - base) * scale;
             domBase = obj.domBottom = obj.domTop + (obj.bottom - obj.top);
             base = obj.bottom;
         }
+        return new BigScaler(scale, vps);
     }
     toDOM(n) {
         for (let i = 0, base = 0, domBase = 0;; i++) {
@@ -36239,6 +36535,7 @@ const baseTheme$1 = /*@__PURE__*/buildTheme("." + baseThemeID, {
         padding: "0 2px 0 6px"
     },
     ".cm-layer": {
+        userSelect: "none", // #1708
         position: "absolute",
         left: 0,
         top: 0,
@@ -36370,6 +36667,8 @@ const baseTheme$1 = /*@__PURE__*/buildTheme("." + baseThemeID, {
         backgroundColor: "#f5f5f5",
         color: "black"
     },
+    ".cm-panels-top": { top: "0" },
+    ".cm-panels-bottom": { bottom: "0" },
     "&light .cm-panels-top": {
         borderBottom: "1px solid #ddd"
     },
@@ -36401,7 +36700,7 @@ const baseTheme$1 = /*@__PURE__*/buildTheme("." + baseThemeID, {
         verticalAlign: "bottom"
     },
     ".cm-widgetBuffer": {
-        verticalAlign: "text-top",
+        verticalAlign: "baseline",
         height: "1em",
         width: 0,
         display: "inline"
@@ -36413,8 +36712,9 @@ const baseTheme$1 = /*@__PURE__*/buildTheme("." + baseThemeID, {
         userSelect: "none"
     },
     ".cm-highlightSpace": {
-        backgroundImage: "radial-gradient(circle at 50% 55%, #aaa 20%, transparent 5%)",
-        backgroundPosition: "center",
+        background: "radial-gradient(circle at 50% 55%, #aaa 20%, transparent 0) no-repeat",
+        backgroundSize: ".4em",
+        backgroundPosition: "calc(min(50%, 0px)) center"
     },
     ".cm-highlightTab": {
         backgroundImage: `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="20"><path stroke="%23888" stroke-width="1" fill="none" d="M1 10H196L190 5M190 15L196 10M197 4L197 16"/></svg>')`,
@@ -36518,6 +36818,9 @@ class DOMObserver {
                 mutations.some(m => m.type == "childList" && m.removedNodes.length ||
                     m.type == "characterData" && m.oldValue.length > m.target.nodeValue.length))
                 this.flushSoon();
+            else if (browser.ios && mutations.some(m => m.type == "childList" &&
+                Array.prototype.some.call(m.addedNodes, isBlockElement)))
+                this.flushSoon();
             else
                 this.flush();
         });
@@ -36577,7 +36880,7 @@ class DOMObserver {
     }
     onScroll(e) {
         if (this.intersecting)
-            this.flush(false);
+            this.flush(this.pendingRecords().length > 0);
         if (this.editContext)
             this.view.requestMeasure(this.editContext.measureReq);
         this.onScrollChanged(e);
@@ -36609,6 +36912,7 @@ class DOMObserver {
     }
     onSelectionChange(event) {
         let wasChanged = this.selectionChanged;
+        this.view.inputState.selectionchange();
         if (!this.readSelectionRange() || this.delayedAndroidKey)
             return;
         let { view } = this, sel = this.selectionRange;
@@ -36636,7 +36940,7 @@ class DOMObserver {
         let { view } = this;
         // The Selection object is broken in shadow roots in Safari. See
         // issue #414
-        let selection = getSelection(view.root);
+        let selection = view.dom.isConnected ? getSelection(view.root) : null;
         if (!selection)
             return false;
         let range = browser.safari && view.root.nodeType == 11 &&
@@ -36651,7 +36955,8 @@ class DOMObserver {
         if (local && !this.selectionChanged &&
             view.inputState.lastFocusTime > Date.now() - 200 &&
             view.inputState.lastTouchTime < Date.now() - 300 &&
-            atElementStart(this.dom, range)) {
+            atElementStart(this.dom, range) &&
+            this.view.updateState == 0 /* UpdateState.Idle */) {
             this.view.inputState.lastFocusTime = 0;
             view.docView.updateSelection();
             return false;
@@ -36672,7 +36977,7 @@ class DOMObserver {
         this.parentCheck = -1;
         let i = 0, changed = null;
         for (let dom = this.dom; dom;) {
-            if (dom.nodeType == 1) {
+            if (isElt(dom)) {
                 if (!changed && i < this.scrollTargets.length && this.scrollTargets[i] == dom)
                     i++;
                 else if (!changed)
@@ -36776,11 +37081,14 @@ class DOMObserver {
         if (this.delayedFlush < 0)
             this.delayedFlush = this.view.win.requestAnimationFrame(() => { this.delayedFlush = -1; this.flush(); });
     }
-    forceFlush() {
+    clearDelayedFlush() {
         if (this.delayedFlush >= 0) {
             this.view.win.cancelAnimationFrame(this.delayedFlush);
             this.delayedFlush = -1;
         }
+    }
+    forceFlush() {
+        this.clearDelayedFlush();
         this.flush();
     }
     pendingRecords() {
@@ -36790,8 +37098,10 @@ class DOMObserver {
     }
     processRecords() {
         let records = this.pendingRecords();
-        if (records.length)
+        if (records.length) {
             this.queue = [];
+            this.view.viewState.setMustMeasure();
+        }
         let from = -1, to = -1, typeOver = false;
         for (let record of records) {
             let range = this.readMutation(record);
@@ -36831,7 +37141,7 @@ class DOMObserver {
             return false;
         if (readSelection)
             this.readSelectionRange();
-        let domChange = this.readChange();
+        let selChange = this.selectionChanged, domChange = this.readChange();
         if (!domChange) {
             this.view.requestMeasure();
             return false;
@@ -36839,8 +37149,7 @@ class DOMObserver {
         let startState = this.view.state;
         let handled = applyDOMChange(this.view, domChange);
         // The view wasn't updated but DOM/selection changes were seen. Reset the view.
-        if (this.view.state == startState &&
-            (domChange.domChanged || domChange.newSel && !sameSelPos(this.view.state.selection, domChange.newSel.main)))
+        if (this.view.state == startState && (domChange.domChanged || selChange))
             this.view.update([]);
         return handled;
     }
@@ -37073,7 +37382,6 @@ class EditContextManager {
         for (let event in this.handlers)
             context.addEventListener(event, this.handlers[event]);
         this.measureReq = { read: view => {
-                this.editContext.updateControlBounds(view.contentDOM.getBoundingClientRect());
                 let sel = getSelection(view.root);
                 if (sel && sel.rangeCount)
                     this.editContext.updateSelectionBounds(sel.getRangeAt(0).getBoundingClientRect());
@@ -37271,6 +37579,7 @@ class EditorView {
         @internal
         */
         this.measureRequests = [];
+        this.clearAnnouncement = -1;
         this.contentDOM = document.createElement("div");
         this.scrollDOM = document.createElement("div");
         this.scrollDOM.tabIndex = -1;
@@ -37358,14 +37667,18 @@ class EditorView {
         if (pendingKey) {
             this.observer.clearDelayedAndroidKey();
             domChange = this.observer.readChange();
-            // Only try to apply DOM changes if the transactions didn't
-            // change the doc or selection.
-            if (domChange && !this.state.doc.eq(state.doc) || !this.state.selection.eq(state.selection))
-                domChange = null;
+        }
+        else if (this.observer.delayedFlush > -1) {
+            this.observer.clearDelayedFlush();
+            domChange = this.observer.readChange();
         }
         else {
             this.observer.clear();
         }
+        // Only try to apply DOM changes if the transactions didn't
+        // change the doc or selection.
+        if (domChange && !this.state.doc.eq(state.doc) || !this.state.selection.eq(state.selection))
+            domChange = null;
         // When the phrases change, redraw the editor
         if (state.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
             return this.setState(state);
@@ -37403,7 +37716,7 @@ class EditorView {
             this.updateState = 0 /* UpdateState.Idle */;
         }
         if (update.startState.facet(theme) != update.state.facet(theme))
-            this.viewState.mustMeasureContent = true;
+            this.viewState.setMustMeasure();
         if (redrawn || attrsChanged || scrollTarget || this.viewState.mustEnforceCursorAssoc || this.viewState.mustMeasureContent)
             this.requestMeasure();
         if (redrawn)
@@ -37526,7 +37839,7 @@ class EditorView {
             this.observer.forceFlush();
         let updated = null;
         let scroll = this.viewState.scrollParent, scrollOffset = this.viewState.getScrollOffset();
-        let { scrollAnchorPos, scrollAnchorHeight } = this.viewState;
+        let { scrollAnchorPos, scrollAnchorHeight, scaleY: scrollScale } = this.viewState;
         if (Math.abs(scrollOffset - this.viewState.scrollOffset) > 1)
             scrollAnchorHeight = -1;
         this.viewState.scrollAnchorHeight = -1;
@@ -37535,13 +37848,14 @@ class EditorView {
                 if (scrollAnchorHeight < 0) {
                     if (isScrolledToBottom(scroll || this.win)) {
                         scrollAnchorPos = -1;
-                        scrollAnchorHeight = this.viewState.heightMap.height;
+                        scrollAnchorHeight = this.viewState.heightMap.height / this.viewState.scaleY;
                     }
                     else {
                         let block = this.viewState.scrollAnchorAt(scrollOffset);
                         scrollAnchorPos = block.from;
                         scrollAnchorHeight = block.top;
                     }
+                    scrollScale = this.viewState.scaleY;
                 }
                 this.updateState = 1 /* UpdateState.Measuring */;
                 let changed = this.viewState.measure();
@@ -37605,15 +37919,18 @@ class EditorView {
                         else {
                             let newAnchorHeight = scrollAnchorPos < 0 ? this.viewState.heightMap.height :
                                 this.viewState.lineBlockAt(scrollAnchorPos).top;
-                            let diff = (newAnchorHeight - scrollAnchorHeight) / this.scaleY;
+                            let diff = (newAnchorHeight / this.viewState.scaleY) - (scrollAnchorHeight / scrollScale);
                             if ((diff > 1 || diff < -1) &&
+                                !(browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) &&
                                 (scroll == this.scrollDOM || this.hasFocus ||
                                     Math.max(this.inputState.lastWheelEvent, this.inputState.lastTouchTime) > Date.now() - 100)) {
                                 scrollOffset = scrollOffset + diff;
-                                if (scroll)
-                                    scroll.scrollTop += diff;
-                                else
+                                if (!scroll)
                                     this.win.scrollBy(0, diff);
+                                else if (scrollAnchorPos < 0)
+                                    scroll.scrollTop = scroll.scrollHeight;
+                                else
+                                    scroll.scrollTop += diff;
                                 scrollAnchorHeight = -1;
                                 continue;
                             }
@@ -37672,9 +37989,14 @@ class EditorView {
         for (let tr of trs)
             for (let effect of tr.effects)
                 if (effect.is(EditorView.announce)) {
-                    if (first)
+                    if (first) {
                         this.announceDOM.textContent = "";
-                    first = false;
+                        this.win.clearTimeout(this.clearAnnouncement);
+                        this.clearAnnouncement = this.win.setTimeout(() => {
+                            this.announceDOM.textContent = "\u00a0";
+                        }, 200);
+                        first = false;
+                    }
                     let div = this.announceDOM.appendChild(document.createElement("div"));
                     div.textContent = effect.value;
                 }
@@ -37693,7 +38015,7 @@ class EditorView {
     /**
     Schedule a layout measurement, optionally providing callbacks to
     do custom DOM measuring followed by a DOM write phase. Using
-    this is preferable reading DOM layout directly from, for
+    this is preferable to reading DOM layout directly from, for
     example, an event handler, because it'll make sure measuring and
     drawing done by other components is synchronized, avoiding
     unnecessary DOM layout computations.
@@ -37823,15 +38145,11 @@ class EditorView {
         return skipAtoms(this, start, moveByChar(this, start, forward, initial => byGroup(this, start.head, initial)));
     }
     /**
-    Get the cursor position visually at the start or end of a line.
-    Note that this may differ from the _logical_ position at its
-    start or end (which is simply at `line.from`/`line.to`) if text
-    at the start or end goes against the line's base text direction.
+    **\[DEPRECATED]** Get the cursor position visually at the start
+    or end of a line.
     */
     visualLineSide(line, end) {
-        let order = this.bidiSpans(line), dir = this.textDirectionAt(line.from);
-        let span = order[end ? order.length - 1 : 0];
-        return EditorSelection.cursor(span.side(end, dir) + line.from, span.forward(!end, dir) ? 1 : -1);
+        return end ? EditorSelection.cursor(line.to, 1) : EditorSelection.cursor(line.from, -1);
     }
     /**
     Move to the next line boundary in the given direction. If
@@ -37898,12 +38216,23 @@ class EditorView {
     */
     coordsAtPos(pos, side = 1) {
         this.readMeasured();
-        let rect = this.docView.coordsAt(pos, side);
-        if (!rect || rect.left == rect.right)
-            return rect;
         let line = this.state.doc.lineAt(pos), order = this.bidiSpans(line);
         let span = order[BidiSpan.find(order, pos - line.from, -1, side)];
-        return flattenRect(rect, (span.dir == Direction.LTR) == (side > 0));
+        // For positions at start/end of line, if the side points out of
+        // the line and the text there isn't in the dominant dir, return
+        // the position of the outermost character on the line.
+        if (line.length && (pos == line.from && side < 0 || pos == line.to && side > 0) &&
+            span.dir != this.textDirectionAt(line.from)) {
+            if (pos == line.to) {
+                pos = line.from + span.from;
+                side = 1;
+            }
+            else {
+                pos = line.from + span.to;
+                side = -1;
+            }
+        }
+        return this.docView.coordsAt(pos, side, span.dir == Direction.RTL);
     }
     /**
     Return the rectangle around a given character. If `pos` does not
@@ -38027,6 +38356,7 @@ class EditorView {
         this.docView.destroy();
         this.dom.remove();
         this.observer.destroy();
+        this.win.clearTimeout(this.clearAnnouncement);
         if (this.measureScheduled > -1)
             this.win.cancelAnimationFrame(this.measureScheduled);
         this.destroyed = true;
@@ -38315,11 +38645,24 @@ EditorView.cursorScrollMargin = /*@__PURE__*/Facet.define({
     }
 });
 /**
-Facet that allows extensions to provide additional scroll
-margins (space around the sides of the scrolling element that
-should be considered invisible). This can be useful when the
-plugin introduces elements that cover part of that element (for
-example a horizontally fixed gutter). Not to be confused with
+Facet that allows extensions to inform the editor that they are
+covering a margin of the content at some side, to make it avoid
+displaying something that should be in view below that margin.
+
+The numbers provided should be screen coordinates positions up
+to which the content is covered at the given side. For example,
+a gutter at the left of the editor should provide the right side
+of its bounding rectangle in the `left` property.
+
+`elt` should hold the element doing the covering, or some other
+element in the same scrollable parent.
+*/
+EditorView.coveredMargins = coveredMargins;
+/**
+**Deprecated.** The old, flawed way to express
+[`coveredMargins`](https://codemirror.net/6/docs/ref/#view.EditorView^coveredMargins). Reserves
+space around the sides of the scrolling element that should be
+considered invisible. Not to be confused with
 [`cursorScrollMargin`](https://codemirror.net/6/docs/ref/#view.EditorView^cursorScrollMargin).
 */
 EditorView.scrollMargins = scrollMargins;
@@ -38393,869 +38736,6 @@ function attrsFromFacet(view, facet, base) {
     return base;
 }
 
-const Outside = "-10000px";
-class TooltipViewManager {
-    constructor(view, facet, createTooltipView, removeTooltipView) {
-        this.facet = facet;
-        this.createTooltipView = createTooltipView;
-        this.removeTooltipView = removeTooltipView;
-        this.input = view.state.facet(facet);
-        this.tooltips = this.input.filter(t => t);
-        let prev = null;
-        this.tooltipViews = this.tooltips.map(t => prev = createTooltipView(t, prev));
-    }
-    update(update, above) {
-        var _a;
-        let input = update.state.facet(this.facet);
-        let tooltips = input.filter(x => x);
-        if (input === this.input) {
-            for (let t of this.tooltipViews)
-                if (t.update)
-                    t.update(update);
-            return false;
-        }
-        let tooltipViews = [], newAbove = above ? [] : null;
-        for (let i = 0; i < tooltips.length; i++) {
-            let tip = tooltips[i], known = -1;
-            if (!tip)
-                continue;
-            for (let i = 0; i < this.tooltips.length; i++) {
-                let other = this.tooltips[i];
-                if (other && other.create == tip.create)
-                    known = i;
-            }
-            if (known < 0) {
-                tooltipViews[i] = this.createTooltipView(tip, i ? tooltipViews[i - 1] : null);
-                if (newAbove)
-                    newAbove[i] = !!tip.above;
-            }
-            else {
-                let tooltipView = tooltipViews[i] = this.tooltipViews[known];
-                if (newAbove)
-                    newAbove[i] = above[known];
-                if (tooltipView.update)
-                    tooltipView.update(update);
-            }
-        }
-        for (let t of this.tooltipViews)
-            if (tooltipViews.indexOf(t) < 0) {
-                this.removeTooltipView(t);
-                (_a = t.destroy) === null || _a === void 0 ? void 0 : _a.call(t);
-            }
-        if (above) {
-            newAbove.forEach((val, i) => above[i] = val);
-            above.length = newAbove.length;
-        }
-        this.input = input;
-        this.tooltips = tooltips;
-        this.tooltipViews = tooltipViews;
-        return true;
-    }
-}
-function windowSpace(view) {
-    let docElt = view.dom.ownerDocument.documentElement;
-    return { top: 0, left: 0, bottom: docElt.clientHeight, right: docElt.clientWidth };
-}
-const tooltipConfig = /*@__PURE__*/Facet.define({
-    combine: values => {
-        var _a, _b, _c;
-        return ({
-            position: browser.ios ? "absolute" : ((_a = values.find(conf => conf.position)) === null || _a === void 0 ? void 0 : _a.position) || "fixed",
-            parent: ((_b = values.find(conf => conf.parent)) === null || _b === void 0 ? void 0 : _b.parent) || null,
-            tooltipSpace: ((_c = values.find(conf => conf.tooltipSpace)) === null || _c === void 0 ? void 0 : _c.tooltipSpace) || windowSpace,
-        });
-    }
-});
-const knownHeight = /*@__PURE__*/new WeakMap();
-const tooltipPlugin = /*@__PURE__*/ViewPlugin.fromClass(class {
-    constructor(view) {
-        this.view = view;
-        this.above = [];
-        this.inView = true;
-        this.madeAbsolute = false;
-        this.lastTransaction = 0;
-        this.measureTimeout = -1;
-        let config = view.state.facet(tooltipConfig);
-        this.position = config.position;
-        this.parent = config.parent;
-        this.classes = view.themeClasses;
-        this.createContainer();
-        this.measureReq = { read: this.readMeasure.bind(this), write: this.writeMeasure.bind(this), key: this };
-        this.resizeObserver = typeof ResizeObserver == "function" ? new ResizeObserver(() => this.measureSoon()) : null;
-        this.manager = new TooltipViewManager(view, showTooltip, (t, p) => this.createTooltip(t, p), t => {
-            if (this.resizeObserver)
-                this.resizeObserver.unobserve(t.dom);
-            t.dom.remove();
-        });
-        this.above = this.manager.tooltips.map(t => !!t.above);
-        this.intersectionObserver = typeof IntersectionObserver == "function" ? new IntersectionObserver(entries => {
-            if (Date.now() > this.lastTransaction - 50 &&
-                entries.length > 0 && entries[entries.length - 1].intersectionRatio < 1)
-                this.measureSoon();
-        }, { threshold: [1] }) : null;
-        this.observeIntersection();
-        view.win.addEventListener("resize", this.measureSoon = this.measureSoon.bind(this));
-        this.maybeMeasure();
-    }
-    createContainer() {
-        if (this.parent) {
-            this.container = document.createElement("div");
-            this.container.style.position = "relative";
-            this.container.className = this.view.themeClasses;
-            this.parent.appendChild(this.container);
-        }
-        else {
-            this.container = this.view.dom;
-        }
-    }
-    observeIntersection() {
-        if (this.intersectionObserver) {
-            this.intersectionObserver.disconnect();
-            for (let tooltip of this.manager.tooltipViews)
-                this.intersectionObserver.observe(tooltip.dom);
-        }
-    }
-    measureSoon() {
-        if (this.measureTimeout < 0)
-            this.measureTimeout = setTimeout(() => {
-                this.measureTimeout = -1;
-                this.maybeMeasure();
-            }, 50);
-    }
-    update(update) {
-        if (update.transactions.length)
-            this.lastTransaction = Date.now();
-        let updated = this.manager.update(update, this.above);
-        if (updated)
-            this.observeIntersection();
-        let shouldMeasure = updated || update.geometryChanged;
-        let newConfig = update.state.facet(tooltipConfig);
-        if (newConfig.position != this.position && !this.madeAbsolute) {
-            this.position = newConfig.position;
-            for (let t of this.manager.tooltipViews)
-                t.dom.style.position = this.position;
-            shouldMeasure = true;
-        }
-        if (newConfig.parent != this.parent) {
-            if (this.parent)
-                this.container.remove();
-            this.parent = newConfig.parent;
-            this.createContainer();
-            for (let t of this.manager.tooltipViews)
-                this.container.appendChild(t.dom);
-            shouldMeasure = true;
-        }
-        else if (this.parent && this.view.themeClasses != this.classes) {
-            this.classes = this.container.className = this.view.themeClasses;
-        }
-        if (shouldMeasure)
-            this.maybeMeasure();
-    }
-    createTooltip(tooltip, prev) {
-        let tooltipView = tooltip.create(this.view);
-        let before = prev ? prev.dom : null;
-        tooltipView.dom.classList.add("cm-tooltip");
-        if (tooltip.arrow && !tooltipView.dom.querySelector(".cm-tooltip > .cm-tooltip-arrow")) {
-            let arrow = document.createElement("div");
-            arrow.className = "cm-tooltip-arrow";
-            tooltipView.dom.appendChild(arrow);
-        }
-        tooltipView.dom.style.position = this.position;
-        tooltipView.dom.style.top = Outside;
-        tooltipView.dom.style.left = "0px";
-        this.container.insertBefore(tooltipView.dom, before);
-        if (tooltipView.mount)
-            tooltipView.mount(this.view);
-        if (this.resizeObserver)
-            this.resizeObserver.observe(tooltipView.dom);
-        return tooltipView;
-    }
-    destroy() {
-        var _a, _b, _c;
-        this.view.win.removeEventListener("resize", this.measureSoon);
-        for (let tooltipView of this.manager.tooltipViews) {
-            tooltipView.dom.remove();
-            (_a = tooltipView.destroy) === null || _a === void 0 ? void 0 : _a.call(tooltipView);
-        }
-        if (this.parent)
-            this.container.remove();
-        (_b = this.resizeObserver) === null || _b === void 0 ? void 0 : _b.disconnect();
-        (_c = this.intersectionObserver) === null || _c === void 0 ? void 0 : _c.disconnect();
-        clearTimeout(this.measureTimeout);
-    }
-    readMeasure() {
-        let scaleX = 1, scaleY = 1, makeAbsolute = false;
-        if (this.position == "fixed" && this.manager.tooltipViews.length) {
-            let { dom } = this.manager.tooltipViews[0];
-            if (browser.safari) {
-                // Safari always sets offsetParent to null, even if a fixed
-                // element is positioned relative to a transformed parent. So
-                // we use this kludge to try and detect this.
-                let rect = dom.getBoundingClientRect();
-                makeAbsolute = Math.abs(rect.top + 10000) > 1 || Math.abs(rect.left) > 1;
-            }
-            else {
-                // More conforming browsers will set offsetParent to the
-                // transformed element.
-                makeAbsolute = !!dom.offsetParent && dom.offsetParent != this.container.ownerDocument.body;
-            }
-        }
-        if (makeAbsolute || this.position == "absolute") {
-            if (this.parent) {
-                let rect = this.parent.getBoundingClientRect();
-                if (rect.width && rect.height) {
-                    scaleX = rect.width / this.parent.offsetWidth;
-                    scaleY = rect.height / this.parent.offsetHeight;
-                }
-            }
-            else {
-                ({ scaleX, scaleY } = this.view.viewState);
-            }
-        }
-        let visible = this.view.scrollDOM.getBoundingClientRect(), margins = getScrollMargins(this.view);
-        return {
-            visible: {
-                left: visible.left + margins.left, top: visible.top + margins.top,
-                right: visible.right - margins.right, bottom: visible.bottom - margins.bottom
-            },
-            parent: this.parent ? this.container.getBoundingClientRect() : this.view.dom.getBoundingClientRect(),
-            pos: this.manager.tooltips.map((t, i) => {
-                let tv = this.manager.tooltipViews[i];
-                return tv.getCoords ? tv.getCoords(t.pos) : this.view.coordsAtPos(t.pos);
-            }),
-            size: this.manager.tooltipViews.map(({ dom }) => dom.getBoundingClientRect()),
-            space: this.view.state.facet(tooltipConfig).tooltipSpace(this.view),
-            scaleX, scaleY, makeAbsolute
-        };
-    }
-    writeMeasure(measured) {
-        var _a;
-        if (measured.makeAbsolute) {
-            this.madeAbsolute = true;
-            this.position = "absolute";
-            for (let t of this.manager.tooltipViews)
-                t.dom.style.position = "absolute";
-        }
-        let { visible, space, scaleX, scaleY } = measured;
-        let others = [];
-        for (let i = 0; i < this.manager.tooltips.length; i++) {
-            let tooltip = this.manager.tooltips[i], tView = this.manager.tooltipViews[i], { dom } = tView;
-            let pos = measured.pos[i], size = measured.size[i];
-            // Hide tooltips that are outside of the editor.
-            if (!pos || tooltip.clip !== false && (pos.bottom <= Math.max(visible.top, space.top) ||
-                pos.top >= Math.min(visible.bottom, space.bottom) ||
-                pos.right < Math.max(visible.left, space.left) - .1 ||
-                pos.left > Math.min(visible.right, space.right) + .1)) {
-                dom.style.top = Outside;
-                continue;
-            }
-            let arrow = tooltip.arrow ? tView.dom.querySelector(".cm-tooltip-arrow") : null;
-            let arrowHeight = arrow ? 7 /* Arrow.Size */ : 0;
-            let width = size.right - size.left, height = (_a = knownHeight.get(tView)) !== null && _a !== void 0 ? _a : size.bottom - size.top;
-            let offset = tView.offset || noOffset, ltr = this.view.textDirection == Direction.LTR;
-            let left = size.width > space.right - space.left
-                ? (ltr ? space.left : space.right - size.width)
-                : ltr ? Math.max(space.left, Math.min(pos.left - (arrow ? 14 /* Arrow.Offset */ : 0) + offset.x, space.right - width))
-                    : Math.min(Math.max(space.left, pos.left - width + (arrow ? 14 /* Arrow.Offset */ : 0) - offset.x), space.right - width);
-            let above = this.above[i];
-            if (!tooltip.strictSide && (above
-                ? pos.top - height - arrowHeight - offset.y < space.top
-                : pos.bottom + height + arrowHeight + offset.y > space.bottom) &&
-                above == (space.bottom - pos.bottom > pos.top - space.top))
-                above = this.above[i] = !above;
-            let spaceVert = (above ? pos.top - space.top : space.bottom - pos.bottom) - arrowHeight;
-            if (spaceVert < height && tView.resize !== false) {
-                if (spaceVert < this.view.defaultLineHeight) {
-                    dom.style.top = Outside;
-                    continue;
-                }
-                knownHeight.set(tView, height);
-                dom.style.height = (height = spaceVert) / scaleY + "px";
-            }
-            else if (dom.style.height) {
-                dom.style.height = "";
-            }
-            let top = above ? pos.top - height - arrowHeight - offset.y : pos.bottom + arrowHeight + offset.y;
-            let right = left + width;
-            if (tView.overlap !== true)
-                for (let r of others)
-                    if (r.left < right && r.right > left && r.top < top + height && r.bottom > top)
-                        top = above ? r.top - height - 2 - arrowHeight : r.bottom + arrowHeight + 2;
-            if (this.position == "absolute") {
-                dom.style.top = (top - measured.parent.top) / scaleY + "px";
-                setLeftStyle(dom, (left - measured.parent.left) / scaleX);
-            }
-            else {
-                dom.style.top = top / scaleY + "px";
-                setLeftStyle(dom, left / scaleX);
-            }
-            if (arrow) {
-                let arrowLeft = pos.left + (ltr ? offset.x : -offset.x) - (left + 14 /* Arrow.Offset */ - 7 /* Arrow.Size */);
-                arrow.style.left = arrowLeft / scaleX + "px";
-            }
-            if (tView.overlap !== true)
-                others.push({ left, top, right, bottom: top + height });
-            dom.classList.toggle("cm-tooltip-above", above);
-            dom.classList.toggle("cm-tooltip-below", !above);
-            if (tView.positioned)
-                tView.positioned(measured.space);
-        }
-    }
-    maybeMeasure() {
-        if (this.manager.tooltips.length) {
-            if (this.view.inView)
-                this.view.requestMeasure(this.measureReq);
-            if (this.inView != this.view.inView) {
-                this.inView = this.view.inView;
-                if (!this.inView)
-                    for (let tv of this.manager.tooltipViews)
-                        tv.dom.style.top = Outside;
-            }
-        }
-    }
-}, {
-    eventObservers: {
-        scroll() { this.maybeMeasure(); }
-    }
-});
-function setLeftStyle(elt, value) {
-    let current = parseInt(elt.style.left, 10);
-    if (isNaN(current) || Math.abs(value - current) > 1)
-        elt.style.left = value + "px";
-}
-const baseTheme$2 = /*@__PURE__*/EditorView.baseTheme({
-    ".cm-tooltip": {
-        zIndex: 500,
-        boxSizing: "border-box"
-    },
-    "&light .cm-tooltip": {
-        border: "1px solid #bbb",
-        backgroundColor: "#f5f5f5"
-    },
-    "&light .cm-tooltip-section:not(:first-child)": {
-        borderTop: "1px solid #bbb",
-    },
-    "&dark .cm-tooltip": {
-        backgroundColor: "#333338",
-        color: "white"
-    },
-    ".cm-tooltip-arrow": {
-        height: `${7 /* Arrow.Size */}px`,
-        width: `${7 /* Arrow.Size */ * 2}px`,
-        position: "absolute",
-        zIndex: -1,
-        overflow: "hidden",
-        "&:before, &:after": {
-            content: "''",
-            position: "absolute",
-            width: 0,
-            height: 0,
-            borderLeft: `${7 /* Arrow.Size */}px solid transparent`,
-            borderRight: `${7 /* Arrow.Size */}px solid transparent`,
-        },
-        ".cm-tooltip-above &": {
-            bottom: `-${7 /* Arrow.Size */}px`,
-            "&:before": {
-                borderTop: `${7 /* Arrow.Size */}px solid #bbb`,
-            },
-            "&:after": {
-                borderTop: `${7 /* Arrow.Size */}px solid #f5f5f5`,
-                bottom: "1px"
-            }
-        },
-        ".cm-tooltip-below &": {
-            top: `-${7 /* Arrow.Size */}px`,
-            "&:before": {
-                borderBottom: `${7 /* Arrow.Size */}px solid #bbb`,
-            },
-            "&:after": {
-                borderBottom: `${7 /* Arrow.Size */}px solid #f5f5f5`,
-                top: "1px"
-            }
-        },
-    },
-    "&dark .cm-tooltip .cm-tooltip-arrow": {
-        "&:before": {
-            borderTopColor: "#333338",
-            borderBottomColor: "#333338"
-        },
-        "&:after": {
-            borderTopColor: "transparent",
-            borderBottomColor: "transparent"
-        }
-    }
-});
-const noOffset = { x: 0, y: 0 };
-/**
-Facet to which an extension can add a value to show a tooltip.
-*/
-const showTooltip = /*@__PURE__*/Facet.define({
-    enables: [tooltipPlugin, baseTheme$2]
-});
-const showHoverTooltip = /*@__PURE__*/Facet.define({
-    combine: inputs => inputs.reduce((a, i) => a.concat(i), [])
-});
-class HoverTooltipHost {
-    // Needs to be static so that host tooltip instances always match
-    static create(view) {
-        return new HoverTooltipHost(view);
-    }
-    constructor(view) {
-        this.view = view;
-        this.mounted = false;
-        this.dom = document.createElement("div");
-        this.dom.classList.add("cm-tooltip-hover");
-        this.manager = new TooltipViewManager(view, showHoverTooltip, (t, p) => this.createHostedView(t, p), t => t.dom.remove());
-    }
-    createHostedView(tooltip, prev) {
-        let hostedView = tooltip.create(this.view);
-        hostedView.dom.classList.add("cm-tooltip-section");
-        this.dom.insertBefore(hostedView.dom, prev ? prev.dom.nextSibling : this.dom.firstChild);
-        if (this.mounted && hostedView.mount)
-            hostedView.mount(this.view);
-        return hostedView;
-    }
-    mount(view) {
-        for (let hostedView of this.manager.tooltipViews) {
-            if (hostedView.mount)
-                hostedView.mount(view);
-        }
-        this.mounted = true;
-    }
-    positioned(space) {
-        for (let hostedView of this.manager.tooltipViews) {
-            if (hostedView.positioned)
-                hostedView.positioned(space);
-        }
-    }
-    update(update) {
-        this.manager.update(update);
-    }
-    destroy() {
-        var _a;
-        for (let t of this.manager.tooltipViews)
-            (_a = t.destroy) === null || _a === void 0 ? void 0 : _a.call(t);
-    }
-    passProp(name) {
-        let value = undefined;
-        for (let view of this.manager.tooltipViews) {
-            let given = view[name];
-            if (given !== undefined) {
-                if (value === undefined)
-                    value = given;
-                else if (value !== given)
-                    return undefined;
-            }
-        }
-        return value;
-    }
-    get offset() { return this.passProp("offset"); }
-    get getCoords() { return this.passProp("getCoords"); }
-    get overlap() { return this.passProp("overlap"); }
-    get resize() { return this.passProp("resize"); }
-}
-const showHoverTooltipHost = /*@__PURE__*/showTooltip.compute([showHoverTooltip], state => {
-    let tooltips = state.facet(showHoverTooltip);
-    if (tooltips.length === 0)
-        return null;
-    return {
-        pos: Math.min(...tooltips.map(t => t.pos)),
-        end: Math.max(...tooltips.map(t => { var _a; return (_a = t.end) !== null && _a !== void 0 ? _a : t.pos; })),
-        create: HoverTooltipHost.create,
-        above: tooltips[0].above,
-        arrow: tooltips.some(t => t.arrow),
-    };
-});
-const hoverPlugin = /*@__PURE__*/Facet.define();
-class HoverPlugin {
-    constructor(view, source, field, locked, setHover, hoverTime) {
-        this.view = view;
-        this.source = source;
-        this.field = field;
-        this.locked = locked;
-        this.setHover = setHover;
-        this.hoverTime = hoverTime;
-        this.hoverTimeout = -1;
-        this.restartTimeout = -1;
-        this.pending = null;
-        this.lastMove = { x: 0, y: 0, target: view.dom, time: 0 };
-        this.checkHover = this.checkHover.bind(this);
-        view.dom.addEventListener("mouseleave", this.mouseleave = this.mouseleave.bind(this));
-        view.dom.addEventListener("mousemove", this.mousemove = this.mousemove.bind(this));
-    }
-    update(update) {
-        if (this.pending) {
-            this.pending = null;
-            clearTimeout(this.restartTimeout);
-            this.restartTimeout = setTimeout(() => this.startHover(), 20);
-        }
-    }
-    get active() {
-        return this.view.state.field(this.field);
-    }
-    checkHover() {
-        this.hoverTimeout = -1;
-        if (this.active.length)
-            return;
-        let hovered = Date.now() - this.lastMove.time;
-        if (hovered < this.hoverTime)
-            this.hoverTimeout = setTimeout(this.checkHover, this.hoverTime - hovered);
-        else
-            this.startHover();
-    }
-    startHover() {
-        clearTimeout(this.restartTimeout);
-        let { view, lastMove } = this;
-        let tile = view.docView.tile.nearest(lastMove.target);
-        if (!tile)
-            return;
-        let pos, side = 1;
-        if (tile.isWidget()) {
-            pos = tile.posAtStart;
-        }
-        else {
-            pos = view.posAtCoords(lastMove);
-            if (pos == null)
-                return;
-            let posCoords = view.coordsAtPos(pos);
-            if (!posCoords ||
-                lastMove.y < posCoords.top || lastMove.y > posCoords.bottom ||
-                lastMove.x < posCoords.left - view.defaultCharacterWidth ||
-                lastMove.x > posCoords.right + view.defaultCharacterWidth)
-                return;
-            let bidi = view.bidiSpans(view.state.doc.lineAt(pos)).find(s => s.from <= pos && s.to >= pos);
-            let rtl = bidi && bidi.dir == Direction.RTL ? -1 : 1;
-            side = (lastMove.x < posCoords.left ? -rtl : rtl);
-        }
-        this.activateHover(view, pos, side);
-    }
-    activateHover(view, pos, side, locked) {
-        let open = this.source(view, pos, side);
-        let done = (value) => {
-            if (value && !(Array.isArray(value) && !value.length)) {
-                let tooltips = Array.isArray(value) ? value : [value];
-                if (locked)
-                    this.locked.set(tooltips, locked);
-                view.dispatch({ effects: this.setHover.of(tooltips) });
-            }
-        };
-        if (open && "then" in open) {
-            let pending = this.pending = { pos };
-            open.then(result => {
-                if (this.pending == pending) {
-                    this.pending = null;
-                    done(result);
-                }
-            }, e => logException(view.state, e, "hover tooltip"));
-        }
-        else {
-            done(open);
-        }
-    }
-    get tooltip() {
-        let plugin = this.view.plugin(tooltipPlugin);
-        let index = plugin ? plugin.manager.tooltips.findIndex(t => t.create == HoverTooltipHost.create) : -1;
-        return index > -1 ? plugin.manager.tooltipViews[index] : null;
-    }
-    mousemove(event) {
-        var _a, _b;
-        this.lastMove = { x: event.clientX, y: event.clientY, target: event.target, time: Date.now() };
-        if (this.hoverTimeout < 0)
-            this.hoverTimeout = setTimeout(this.checkHover, this.hoverTime);
-        let { active, tooltip } = this;
-        if (active.length && !this.locked.has(active) && tooltip && !isInTooltip(tooltip.dom, event) || this.pending) {
-            let { pos } = active[0] || this.pending, end = (_b = (_a = active[0]) === null || _a === void 0 ? void 0 : _a.end) !== null && _b !== void 0 ? _b : pos;
-            if ((pos == end ? this.view.posAtCoords(this.lastMove) != pos
-                : !isOverRange(this.view, pos, end, event.clientX, event.clientY))) {
-                this.view.dispatch({ effects: this.setHover.of([]) });
-                this.pending = null;
-            }
-        }
-    }
-    mouseleave(event) {
-        clearTimeout(this.hoverTimeout);
-        this.hoverTimeout = -1;
-        let { active } = this;
-        if (active.length && !this.locked.has(active)) {
-            let { tooltip } = this;
-            let inTooltip = tooltip && tooltip.dom.contains(event.relatedTarget);
-            if (!inTooltip)
-                this.view.dispatch({ effects: this.setHover.of([]) });
-            else
-                this.watchTooltipLeave(tooltip.dom);
-        }
-    }
-    watchTooltipLeave(tooltip) {
-        let watch = (event) => {
-            tooltip.removeEventListener("mouseleave", watch);
-            let { active } = this;
-            if (active.length && !this.locked.has(active) && !this.view.dom.contains(event.relatedTarget))
-                this.view.dispatch({ effects: this.setHover.of([]) });
-        };
-        tooltip.addEventListener("mouseleave", watch);
-    }
-    destroy() {
-        clearTimeout(this.hoverTimeout);
-        clearTimeout(this.restartTimeout);
-        this.view.dom.removeEventListener("mouseleave", this.mouseleave);
-        this.view.dom.removeEventListener("mousemove", this.mousemove);
-    }
-}
-const tooltipMargin = 4;
-function isInTooltip(tooltip, event) {
-    let { left, right, top, bottom } = tooltip.getBoundingClientRect(), arrow;
-    if (arrow = tooltip.querySelector(".cm-tooltip-arrow")) {
-        let arrowRect = arrow.getBoundingClientRect();
-        top = Math.min(arrowRect.top, top);
-        bottom = Math.max(arrowRect.bottom, bottom);
-    }
-    return event.clientX >= left - tooltipMargin && event.clientX <= right + tooltipMargin &&
-        event.clientY >= top - tooltipMargin && event.clientY <= bottom + tooltipMargin;
-}
-function isOverRange(view, from, to, x, y, margin) {
-    let rect = view.scrollDOM.getBoundingClientRect();
-    let docBottom = view.documentTop + view.documentPadding.top + view.contentHeight;
-    if (rect.left > x || rect.right < x || rect.top > y || Math.min(rect.bottom, docBottom) < y)
-        return false;
-    let pos = view.posAtCoords({ x, y }, false);
-    return pos >= from && pos <= to;
-}
-/**
-Set up a hover tooltip, which shows up when the pointer hovers
-over ranges of text. The callback is called when the mouse hovers
-over the document text. It should, if there is a tooltip
-associated with position `pos`, return the tooltip description
-(either directly or in a promise). The `side` argument indicates
-on which side of the position the pointer is—it will be -1 if the
-pointer is before the position, 1 if after the position.
-
-Note that all hover tooltips are hosted within a single tooltip
-container element. This allows multiple tooltips over the same
-range to be "merged" together without overlapping.
-
-The return value is a valid [editor extension](https://codemirror.net/6/docs/ref/#state.Extension)
-but also provides an `active` property holding a state field that
-can be used to read the currently active tooltips produced by this
-extension.
-*/
-function hoverTooltip(source, options = {}) {
-    let setHover = StateEffect.define();
-    // This would be better stored in the state field, but we've set
-    // down the type of the field in our interface, so it's indirectly
-    // stored by array identity.
-    let locked = new WeakMap();
-    let hoverState = StateField.define({
-        create() { return []; },
-        update(value, tr) {
-            let lock = locked.get(value);
-            if (value.length) {
-                if (options.hideOnChange && (tr.docChanged || tr.selection))
-                    value = [];
-                else if (lock && lock(tr))
-                    value = [];
-                else if (options.hideOn)
-                    value = value.filter(v => !options.hideOn(tr, v));
-            }
-            if (tr.docChanged && value.length) {
-                let mapped = [];
-                for (let tooltip of value) {
-                    let newPos = tr.changes.mapPos(tooltip.pos, -1, MapMode.TrackDel);
-                    if (newPos != null) {
-                        let copy = Object.assign(Object.create(null), tooltip);
-                        copy.pos = newPos;
-                        if (copy.end != null)
-                            copy.end = tr.changes.mapPos(copy.end);
-                        mapped.push(copy);
-                    }
-                }
-                value = mapped;
-            }
-            for (let effect of tr.effects) {
-                if (effect.is(setHover)) {
-                    value = effect.value;
-                    lock = undefined;
-                }
-                if (effect.is(closeHoverTooltipEffect) && !effect.value || effect.value == hoverState)
-                    value = [];
-            }
-            if (value.length && lock)
-                locked.set(value, lock);
-            return value;
-        },
-        provide: f => showHoverTooltip.from(f)
-    });
-    const plugin = ViewPlugin.define(view => new HoverPlugin(view, source, hoverState, locked, setHover, options.hoverTime || 300 /* Hover.Time */));
-    return {
-        active: hoverState,
-        extension: [
-            hoverState,
-            plugin,
-            hoverPlugin.of(plugin),
-            showHoverTooltipHost
-        ]
-    };
-}
-const closeHoverTooltipEffect = /*@__PURE__*/StateEffect.define();
-
-const panelConfig = /*@__PURE__*/Facet.define({
-    combine(configs) {
-        let topContainer, bottomContainer;
-        for (let c of configs) {
-            topContainer = topContainer || c.topContainer;
-            bottomContainer = bottomContainer || c.bottomContainer;
-        }
-        return { topContainer, bottomContainer };
-    }
-});
-const panelPlugin = /*@__PURE__*/ViewPlugin.fromClass(class {
-    constructor(view) {
-        this.input = view.state.facet(showPanel);
-        this.specs = this.input.filter(s => s);
-        this.panels = this.specs.map(spec => spec(view));
-        let conf = view.state.facet(panelConfig);
-        this.top = new PanelGroup(view, true, conf.topContainer);
-        this.bottom = new PanelGroup(view, false, conf.bottomContainer);
-        this.top.sync(this.panels.filter(p => p.top));
-        this.bottom.sync(this.panels.filter(p => !p.top));
-        for (let p of this.panels) {
-            p.dom.classList.add("cm-panel");
-            if (p.mount)
-                p.mount();
-        }
-    }
-    update(update) {
-        let conf = update.state.facet(panelConfig);
-        if (this.top.container != conf.topContainer) {
-            this.top.sync([]);
-            this.top = new PanelGroup(update.view, true, conf.topContainer);
-        }
-        if (this.bottom.container != conf.bottomContainer) {
-            this.bottom.sync([]);
-            this.bottom = new PanelGroup(update.view, false, conf.bottomContainer);
-        }
-        this.top.syncClasses();
-        this.bottom.syncClasses();
-        let input = update.state.facet(showPanel);
-        if (input != this.input) {
-            let specs = input.filter(x => x);
-            let panels = [], top = [], bottom = [], mount = [];
-            for (let spec of specs) {
-                let known = this.specs.indexOf(spec), panel;
-                if (known < 0) {
-                    panel = spec(update.view);
-                    mount.push(panel);
-                }
-                else {
-                    panel = this.panels[known];
-                    if (panel.update)
-                        panel.update(update);
-                }
-                panels.push(panel);
-                (panel.top ? top : bottom).push(panel);
-            }
-            this.specs = specs;
-            this.panels = panels;
-            this.top.sync(top);
-            this.bottom.sync(bottom);
-            for (let p of mount) {
-                p.dom.classList.add("cm-panel");
-                if (p.mount)
-                    p.mount();
-            }
-        }
-        else {
-            for (let p of this.panels)
-                if (p.update)
-                    p.update(update);
-        }
-    }
-    destroy() {
-        this.top.sync([]);
-        this.bottom.sync([]);
-    }
-}, {
-    provide: plugin => EditorView.scrollMargins.of(view => {
-        let value = view.plugin(plugin);
-        return value && { top: value.top.scrollMargin(), bottom: value.bottom.scrollMargin() };
-    })
-});
-class PanelGroup {
-    constructor(view, top, container) {
-        this.view = view;
-        this.top = top;
-        this.container = container;
-        this.dom = undefined;
-        this.classes = "";
-        this.panels = [];
-        this.syncClasses();
-    }
-    sync(panels) {
-        for (let p of this.panels)
-            if (p.destroy && panels.indexOf(p) < 0)
-                p.destroy();
-        this.panels = panels;
-        this.syncDOM();
-    }
-    syncDOM() {
-        if (this.panels.length == 0) {
-            if (this.dom) {
-                this.dom.remove();
-                this.dom = undefined;
-            }
-            return;
-        }
-        if (!this.dom) {
-            this.dom = document.createElement("div");
-            this.dom.className = this.top ? "cm-panels cm-panels-top" : "cm-panels cm-panels-bottom";
-            this.dom.style[this.top ? "top" : "bottom"] = "0";
-            let parent = this.container || this.view.dom;
-            parent.insertBefore(this.dom, this.top ? parent.firstChild : null);
-        }
-        let curDOM = this.dom.firstChild;
-        for (let panel of this.panels) {
-            if (panel.dom.parentNode == this.dom) {
-                while (curDOM != panel.dom)
-                    curDOM = rm(curDOM);
-                curDOM = curDOM.nextSibling;
-            }
-            else {
-                this.dom.insertBefore(panel.dom, curDOM);
-            }
-        }
-        while (curDOM)
-            curDOM = rm(curDOM);
-    }
-    scrollMargin() {
-        return !this.dom || this.container ? 0
-            : Math.max(0, this.top ?
-                this.dom.getBoundingClientRect().bottom - Math.max(0, this.view.scrollDOM.getBoundingClientRect().top) :
-                Math.min(innerHeight, this.view.scrollDOM.getBoundingClientRect().bottom) - this.dom.getBoundingClientRect().top);
-    }
-    syncClasses() {
-        if (!this.container || this.classes == this.view.themeClasses)
-            return;
-        for (let cls of this.classes.split(" "))
-            if (cls)
-                this.container.classList.remove(cls);
-        for (let cls of (this.classes = this.view.themeClasses).split(" "))
-            if (cls)
-                this.container.classList.add(cls);
-    }
-}
-function rm(node) {
-    let next = node.nextSibling;
-    node.remove();
-    return next;
-}
-/**
-Opening a panel is done by providing a constructor function for
-the panel through this facet. (The panel is closed again when its
-constructor is no longer provided.) Values of `null` are ignored.
-*/
-const showPanel = /*@__PURE__*/Facet.define({
-    enables: panelPlugin
-});
-
 /**
 A gutter marker represents a bit of information attached to a line
 in a specific gutter. Your own custom markers have to extend this
@@ -39283,4219 +38763,6 @@ GutterMarker.prototype.toDOM = undefined;
 GutterMarker.prototype.mapMode = MapMode.TrackBefore;
 GutterMarker.prototype.startSide = GutterMarker.prototype.endSide = -1;
 GutterMarker.prototype.point = true;
-
-/**
-The default maximum length of a `TreeBuffer` node.
-*/
-const DefaultBufferLength = 1024;
-let nextPropID = 0;
-class Range {
-    constructor(from, to) {
-        this.from = from;
-        this.to = to;
-    }
-}
-/**
-Each [node type](#common.NodeType) or [individual tree](#common.Tree)
-can have metadata associated with it in props. Instances of this
-class represent prop names.
-*/
-class NodeProp {
-    /**
-    Create a new node prop type.
-    */
-    constructor(config = {}) {
-        this.id = nextPropID++;
-        this.perNode = !!config.perNode;
-        this.deserialize = config.deserialize || (() => {
-            throw new Error("This node type doesn't define a deserialize function");
-        });
-        this.combine = config.combine || null;
-    }
-    /**
-    This is meant to be used with
-    [`NodeSet.extend`](#common.NodeSet.extend) or
-    [`LRParser.configure`](#lr.ParserConfig.props) to compute
-    prop values for each node type in the set. Takes a [match
-    object](#common.NodeType^match) or function that returns undefined
-    if the node type doesn't get this prop, and the prop's value if
-    it does.
-    */
-    add(match) {
-        if (this.perNode)
-            throw new RangeError("Can't add per-node props to node types");
-        if (typeof match != "function")
-            match = NodeType.match(match);
-        return (type) => {
-            let result = match(type);
-            return result === undefined ? null : [this, result];
-        };
-    }
-}
-/**
-Prop that is used to describe matching delimiters. For opening
-delimiters, this holds an array of node names (written as a
-space-separated string when declaring this prop in a grammar)
-for the node types of closing delimiters that match it.
-*/
-NodeProp.closedBy = new NodeProp({ deserialize: str => str.split(" ") });
-/**
-The inverse of [`closedBy`](#common.NodeProp^closedBy). This is
-attached to closing delimiters, holding an array of node names
-of types of matching opening delimiters.
-*/
-NodeProp.openedBy = new NodeProp({ deserialize: str => str.split(" ") });
-/**
-Used to assign node types to groups (for example, all node
-types that represent an expression could be tagged with an
-`"Expression"` group).
-*/
-NodeProp.group = new NodeProp({ deserialize: str => str.split(" ") });
-/**
-Attached to nodes to indicate these should be
-[displayed](https://codemirror.net/docs/ref/#language.syntaxTree)
-in a bidirectional text isolate, so that direction-neutral
-characters on their sides don't incorrectly get associated with
-surrounding text. You'll generally want to set this for nodes
-that contain arbitrary text, like strings and comments, and for
-nodes that appear _inside_ arbitrary text, like HTML tags. When
-not given a value, in a grammar declaration, defaults to
-`"auto"`.
-*/
-NodeProp.isolate = new NodeProp({ deserialize: value => {
-        if (value && value != "rtl" && value != "ltr" && value != "auto")
-            throw new RangeError("Invalid value for isolate: " + value);
-        return value || "auto";
-    } });
-/**
-The hash of the [context](#lr.ContextTracker.constructor)
-that the node was parsed in, if any. Used to limit reuse of
-contextual nodes.
-*/
-NodeProp.contextHash = new NodeProp({ perNode: true });
-/**
-The distance beyond the end of the node that the tokenizer
-looked ahead for any of the tokens inside the node. (The LR
-parser only stores this when it is larger than 25, for
-efficiency reasons.)
-*/
-NodeProp.lookAhead = new NodeProp({ perNode: true });
-/**
-This per-node prop is used to replace a given node, or part of a
-node, with another tree. This is useful to include trees from
-different languages in mixed-language parsers.
-*/
-NodeProp.mounted = new NodeProp({ perNode: true });
-/**
-A mounted tree, which can be [stored](#common.NodeProp^mounted) on
-a tree node to indicate that parts of its content are
-represented by another tree.
-*/
-class MountedTree {
-    constructor(
-    /**
-    The inner tree.
-    */
-    tree, 
-    /**
-    If this is null, this tree replaces the entire node (it will
-    be included in the regular iteration instead of its host
-    node). If not, only the given ranges are considered to be
-    covered by this tree. This is used for trees that are mixed in
-    a way that isn't strictly hierarchical. Such mounted trees are
-    only entered by [`resolveInner`](#common.Tree.resolveInner)
-    and [`enter`](#common.SyntaxNode.enter).
-    */
-    overlay, 
-    /**
-    The parser used to create this subtree.
-    */
-    parser, 
-    /**
-    [Indicates](#common.IterMode.EnterBracketed) that the nested
-    content is delineated with some kind
-    of bracket token.
-    */
-    bracketed = false) {
-        this.tree = tree;
-        this.overlay = overlay;
-        this.parser = parser;
-        this.bracketed = bracketed;
-    }
-    /**
-    @internal
-    */
-    static get(tree) {
-        return tree && tree.props && tree.props[NodeProp.mounted.id];
-    }
-}
-const noProps = Object.create(null);
-/**
-Each node in a syntax tree has a node type associated with it.
-*/
-class NodeType {
-    /**
-    @internal
-    */
-    constructor(
-    /**
-    The name of the node type. Not necessarily unique, but if the
-    grammar was written properly, different node types with the
-    same name within a node set should play the same semantic
-    role.
-    */
-    name, 
-    /**
-    @internal
-    */
-    props, 
-    /**
-    The id of this node in its set. Corresponds to the term ids
-    used in the parser.
-    */
-    id, 
-    /**
-    @internal
-    */
-    flags = 0) {
-        this.name = name;
-        this.props = props;
-        this.id = id;
-        this.flags = flags;
-    }
-    /**
-    Define a node type.
-    */
-    static define(spec) {
-        let props = spec.props && spec.props.length ? Object.create(null) : noProps;
-        let flags = (spec.top ? 1 /* NodeFlag.Top */ : 0) | (spec.skipped ? 2 /* NodeFlag.Skipped */ : 0) |
-            (spec.error ? 4 /* NodeFlag.Error */ : 0) | (spec.name == null ? 8 /* NodeFlag.Anonymous */ : 0);
-        let type = new NodeType(spec.name || "", props, spec.id, flags);
-        if (spec.props)
-            for (let src of spec.props) {
-                if (!Array.isArray(src))
-                    src = src(type);
-                if (src) {
-                    if (src[0].perNode)
-                        throw new RangeError("Can't store a per-node prop on a node type");
-                    props[src[0].id] = src[1];
-                }
-            }
-        return type;
-    }
-    /**
-    Retrieves a node prop for this type. Will return `undefined` if
-    the prop isn't present on this node.
-    */
-    prop(prop) { return this.props[prop.id]; }
-    /**
-    True when this is the top node of a grammar.
-    */
-    get isTop() { return (this.flags & 1 /* NodeFlag.Top */) > 0; }
-    /**
-    True when this node is produced by a skip rule.
-    */
-    get isSkipped() { return (this.flags & 2 /* NodeFlag.Skipped */) > 0; }
-    /**
-    Indicates whether this is an error node.
-    */
-    get isError() { return (this.flags & 4 /* NodeFlag.Error */) > 0; }
-    /**
-    When true, this node type doesn't correspond to a user-declared
-    named node, for example because it is used to cache repetition.
-    */
-    get isAnonymous() { return (this.flags & 8 /* NodeFlag.Anonymous */) > 0; }
-    /**
-    Returns true when this node's name or one of its
-    [groups](#common.NodeProp^group) matches the given string.
-    */
-    is(name) {
-        if (typeof name == 'string') {
-            if (this.name == name)
-                return true;
-            let group = this.prop(NodeProp.group);
-            return group ? group.indexOf(name) > -1 : false;
-        }
-        return this.id == name;
-    }
-    /**
-    Create a function from node types to arbitrary values by
-    specifying an object whose property names are node or
-    [group](#common.NodeProp^group) names. Often useful with
-    [`NodeProp.add`](#common.NodeProp.add). You can put multiple
-    names, separated by spaces, in a single property name to map
-    multiple node names to a single value.
-    */
-    static match(map) {
-        let direct = Object.create(null);
-        for (let prop in map)
-            for (let name of prop.split(" "))
-                direct[name] = map[prop];
-        return (node) => {
-            for (let groups = node.prop(NodeProp.group), i = -1; i < (groups ? groups.length : 0); i++) {
-                let found = direct[i < 0 ? node.name : groups[i]];
-                if (found)
-                    return found;
-            }
-        };
-    }
-}
-/**
-An empty dummy node type to use when no actual type is available.
-*/
-NodeType.none = new NodeType("", Object.create(null), 0, 8 /* NodeFlag.Anonymous */);
-const CachedNode = new WeakMap(), CachedInnerNode = new WeakMap();
-/**
-Options that control iteration. Can be combined with the `|`
-operator to enable multiple ones.
-*/
-var IterMode;
-(function (IterMode) {
-    /**
-    When enabled, iteration will only visit [`Tree`](#common.Tree)
-    objects, not nodes packed into
-    [`TreeBuffer`](#common.TreeBuffer)s.
-    */
-    IterMode[IterMode["ExcludeBuffers"] = 1] = "ExcludeBuffers";
-    /**
-    Enable this to make iteration include anonymous nodes (such as
-    the nodes that wrap repeated grammar constructs into a balanced
-    tree).
-    */
-    IterMode[IterMode["IncludeAnonymous"] = 2] = "IncludeAnonymous";
-    /**
-    By default, regular [mounted](#common.NodeProp^mounted) nodes
-    replace their base node in iteration. Enable this to ignore them
-    instead.
-    */
-    IterMode[IterMode["IgnoreMounts"] = 4] = "IgnoreMounts";
-    /**
-    This option only applies in
-    [`enter`](#common.SyntaxNode.enter)-style methods. It tells the
-    library to not enter mounted overlays if one covers the given
-    position.
-    */
-    IterMode[IterMode["IgnoreOverlays"] = 8] = "IgnoreOverlays";
-    /**
-    When set, positions on the boundary of a mounted overlay tree
-    that has its [`bracketed`](#common.NestedParse.bracketed) flag
-    set will enter that tree regardless of side. Only supported in
-    [`enter`](#common.SyntaxNode.enter), not in cursors.
-    */
-    IterMode[IterMode["EnterBracketed"] = 16] = "EnterBracketed";
-})(IterMode || (IterMode = {}));
-/**
-A piece of syntax tree. There are two ways to approach these
-trees: the way they are actually stored in memory, and the
-convenient way.
-
-Syntax trees are stored as a tree of `Tree` and `TreeBuffer`
-objects. By packing detail information into `TreeBuffer` leaf
-nodes, the representation is made a lot more memory-efficient.
-
-However, when you want to actually work with tree nodes, this
-representation is very awkward, so most client code will want to
-use the [`TreeCursor`](#common.TreeCursor) or
-[`SyntaxNode`](#common.SyntaxNode) interface instead, which provides
-a view on some part of this data structure, and can be used to
-move around to adjacent nodes.
-*/
-class Tree {
-    /**
-    Construct a new tree. See also [`Tree.build`](#common.Tree^build).
-    */
-    constructor(
-    /**
-    The type of the top node.
-    */
-    type, 
-    /**
-    This node's child nodes.
-    */
-    children, 
-    /**
-    The positions (offsets relative to the start of this tree) of
-    the children.
-    */
-    positions, 
-    /**
-    The total length of this tree
-    */
-    length, 
-    /**
-    Per-node [node props](#common.NodeProp) to associate with this node.
-    */
-    props) {
-        this.type = type;
-        this.children = children;
-        this.positions = positions;
-        this.length = length;
-        /**
-        @internal
-        */
-        this.props = null;
-        if (props && props.length) {
-            this.props = Object.create(null);
-            for (let [prop, value] of props)
-                this.props[typeof prop == "number" ? prop : prop.id] = value;
-        }
-    }
-    /**
-    @internal
-    */
-    toString() {
-        let mounted = MountedTree.get(this);
-        if (mounted && !mounted.overlay)
-            return mounted.tree.toString();
-        let children = "";
-        for (let ch of this.children) {
-            let str = ch.toString();
-            if (str) {
-                if (children)
-                    children += ",";
-                children += str;
-            }
-        }
-        return !this.type.name ? children :
-            (/\W/.test(this.type.name) && !this.type.isError ? JSON.stringify(this.type.name) : this.type.name) +
-                (children.length ? "(" + children + ")" : "");
-    }
-    /**
-    Get a [tree cursor](#common.TreeCursor) positioned at the top of
-    the tree. Mode can be used to [control](#common.IterMode) which
-    nodes the cursor visits.
-    */
-    cursor(mode = 0) {
-        return new TreeCursor(this.topNode, mode);
-    }
-    /**
-    Get a [tree cursor](#common.TreeCursor) pointing into this tree
-    at the given position and side (see
-    [`moveTo`](#common.TreeCursor.moveTo).
-    */
-    cursorAt(pos, side = 0, mode = 0) {
-        let scope = CachedNode.get(this) || this.topNode;
-        let cursor = new TreeCursor(scope);
-        cursor.moveTo(pos, side);
-        CachedNode.set(this, cursor._tree);
-        return cursor;
-    }
-    /**
-    Get a [syntax node](#common.SyntaxNode) object for the top of the
-    tree.
-    */
-    get topNode() {
-        return new TreeNode(this, 0, 0, null);
-    }
-    /**
-    Get the [syntax node](#common.SyntaxNode) at the given position.
-    If `side` is -1, this will move into nodes that end at the
-    position. If 1, it'll move into nodes that start at the
-    position. With 0, it'll only enter nodes that cover the position
-    from both sides.
-    
-    Note that this will not enter
-    [overlays](#common.MountedTree.overlay), and you often want
-    [`resolveInner`](#common.Tree.resolveInner) instead.
-    */
-    resolve(pos, side = 0) {
-        let node = resolveNode(CachedNode.get(this) || this.topNode, pos, side, false);
-        CachedNode.set(this, node);
-        return node;
-    }
-    /**
-    Like [`resolve`](#common.Tree.resolve), but will enter
-    [overlaid](#common.MountedTree.overlay) nodes, producing a syntax node
-    pointing into the innermost overlaid tree at the given position
-    (with parent links going through all parent structure, including
-    the host trees).
-    */
-    resolveInner(pos, side = 0) {
-        let node = resolveNode(CachedInnerNode.get(this) || this.topNode, pos, side, true);
-        CachedInnerNode.set(this, node);
-        return node;
-    }
-    /**
-    In some situations, it can be useful to iterate through all
-    nodes around a position, including those in overlays that don't
-    directly cover the position. This method gives you an iterator
-    that will produce all nodes, from small to big, around the given
-    position.
-    */
-    resolveStack(pos, side = 0) {
-        return stackIterator(this, pos, side);
-    }
-    /**
-    Iterate over the tree and its children, calling `enter` for any
-    node that touches the `from`/`to` region (if given) before
-    running over such a node's children, and `leave` (if given) when
-    leaving the node. When `enter` returns `false`, that node will
-    not have its children iterated over (or `leave` called).
-    */
-    iterate(spec) {
-        let { enter, leave, from = 0, to = this.length } = spec;
-        let mode = spec.mode || 0, anon = (mode & IterMode.IncludeAnonymous) > 0;
-        for (let c = this.cursor(mode | IterMode.IncludeAnonymous);;) {
-            let entered = false;
-            if (c.from <= to && c.to >= from && (!anon && c.type.isAnonymous || enter(c) !== false)) {
-                if (c.firstChild())
-                    continue;
-                entered = true;
-            }
-            for (;;) {
-                if (entered && leave && (anon || !c.type.isAnonymous))
-                    leave(c);
-                if (c.nextSibling())
-                    break;
-                if (!c.parent())
-                    return;
-                entered = true;
-            }
-        }
-    }
-    /**
-    Get the value of the given [node prop](#common.NodeProp) for this
-    node. Works with both per-node and per-type props.
-    */
-    prop(prop) {
-        return !prop.perNode ? this.type.prop(prop) : this.props ? this.props[prop.id] : undefined;
-    }
-    /**
-    Returns the node's [per-node props](#common.NodeProp.perNode) in a
-    format that can be passed to the [`Tree`](#common.Tree)
-    constructor.
-    */
-    get propValues() {
-        let result = [];
-        if (this.props)
-            for (let id in this.props)
-                result.push([+id, this.props[id]]);
-        return result;
-    }
-    /**
-    Balance the direct children of this tree, producing a copy of
-    which may have children grouped into subtrees with type
-    [`NodeType.none`](#common.NodeType^none).
-    */
-    balance(config = {}) {
-        return this.children.length <= 8 /* Balance.BranchFactor */ ? this :
-            balanceRange(NodeType.none, this.children, this.positions, 0, this.children.length, 0, this.length, (children, positions, length) => new Tree(this.type, children, positions, length, this.propValues), config.makeTree || ((children, positions, length) => new Tree(NodeType.none, children, positions, length)));
-    }
-    /**
-    Build a tree from a postfix-ordered buffer of node information,
-    or a cursor over such a buffer.
-    */
-    static build(data) { return buildTree(data); }
-}
-/**
-The empty tree
-*/
-Tree.empty = new Tree(NodeType.none, [], [], 0);
-class FlatBufferCursor {
-    constructor(buffer, index) {
-        this.buffer = buffer;
-        this.index = index;
-    }
-    get id() { return this.buffer[this.index - 4]; }
-    get start() { return this.buffer[this.index - 3]; }
-    get end() { return this.buffer[this.index - 2]; }
-    get size() { return this.buffer[this.index - 1]; }
-    get pos() { return this.index; }
-    next() { this.index -= 4; }
-    fork() { return new FlatBufferCursor(this.buffer, this.index); }
-}
-/**
-Tree buffers contain (type, start, end, endIndex) quads for each
-node. In such a buffer, nodes are stored in prefix order (parents
-before children, with the endIndex of the parent indicating which
-children belong to it).
-*/
-class TreeBuffer {
-    /**
-    Create a tree buffer.
-    */
-    constructor(
-    /**
-    The buffer's content.
-    */
-    buffer, 
-    /**
-    The total length of the group of nodes in the buffer.
-    */
-    length, 
-    /**
-    The node set used in this buffer.
-    */
-    set) {
-        this.buffer = buffer;
-        this.length = length;
-        this.set = set;
-    }
-    /**
-    @internal
-    */
-    get type() { return NodeType.none; }
-    /**
-    @internal
-    */
-    toString() {
-        let result = [];
-        for (let index = 0; index < this.buffer.length;) {
-            result.push(this.childString(index));
-            index = this.buffer[index + 3];
-        }
-        return result.join(",");
-    }
-    /**
-    @internal
-    */
-    childString(index) {
-        let id = this.buffer[index], endIndex = this.buffer[index + 3];
-        let type = this.set.types[id], result = type.name;
-        if (/\W/.test(result) && !type.isError)
-            result = JSON.stringify(result);
-        index += 4;
-        if (endIndex == index)
-            return result;
-        let children = [];
-        while (index < endIndex) {
-            children.push(this.childString(index));
-            index = this.buffer[index + 3];
-        }
-        return result + "(" + children.join(",") + ")";
-    }
-    /**
-    @internal
-    */
-    findChild(startIndex, endIndex, dir, pos, side) {
-        let { buffer } = this, pick = -1;
-        for (let i = startIndex; i != endIndex; i = buffer[i + 3]) {
-            if (checkSide(side, pos, buffer[i + 1], buffer[i + 2])) {
-                pick = i;
-                if (dir > 0)
-                    break;
-            }
-        }
-        return pick;
-    }
-    /**
-    @internal
-    */
-    slice(startI, endI, from) {
-        let b = this.buffer;
-        let copy = new Uint16Array(endI - startI), len = 0;
-        for (let i = startI, j = 0; i < endI;) {
-            copy[j++] = b[i++];
-            copy[j++] = b[i++] - from;
-            let to = copy[j++] = b[i++] - from;
-            copy[j++] = b[i++] - startI;
-            len = Math.max(len, to);
-        }
-        return new TreeBuffer(copy, len, this.set);
-    }
-}
-function checkSide(side, pos, from, to) {
-    switch (side) {
-        case -2 /* Side.Before */: return from < pos;
-        case -1 /* Side.AtOrBefore */: return to >= pos && from < pos;
-        case 0 /* Side.Around */: return from < pos && to > pos;
-        case 1 /* Side.AtOrAfter */: return from <= pos && to > pos;
-        case 2 /* Side.After */: return to > pos;
-        case 4 /* Side.DontCare */: return true;
-    }
-}
-function resolveNode(node, pos, side, overlays) {
-    var _a;
-    // Move up to a node that actually holds the position, if possible
-    while (node.from == node.to ||
-        (side < 1 ? node.from >= pos : node.from > pos) ||
-        (side > -1 ? node.to <= pos : node.to < pos)) {
-        let parent = !overlays && node instanceof TreeNode && node.index < 0 ? null : node.parent;
-        if (!parent)
-            return node;
-        node = parent;
-    }
-    let mode = overlays ? 0 : IterMode.IgnoreOverlays;
-    // Must go up out of overlays when those do not overlap with pos
-    if (overlays)
-        for (let scan = node, parent = scan.parent; parent; scan = parent, parent = scan.parent) {
-            if (scan instanceof TreeNode && scan.index < 0 && ((_a = parent.enter(pos, side, mode)) === null || _a === void 0 ? void 0 : _a.from) != scan.from)
-                node = parent;
-        }
-    for (;;) {
-        let inner = node.enter(pos, side, mode);
-        if (!inner)
-            return node;
-        node = inner;
-    }
-}
-class BaseNode {
-    cursor(mode = 0) { return new TreeCursor(this, mode); }
-    getChild(type, before = null, after = null) {
-        let r = getChildren(this, type, before, after);
-        return r.length ? r[0] : null;
-    }
-    getChildren(type, before = null, after = null) {
-        return getChildren(this, type, before, after);
-    }
-    resolve(pos, side = 0) {
-        return resolveNode(this, pos, side, false);
-    }
-    resolveInner(pos, side = 0) {
-        return resolveNode(this, pos, side, true);
-    }
-    matchContext(context) {
-        return matchNodeContext(this.parent, context);
-    }
-    enterUnfinishedNodesBefore(pos) {
-        let scan = this.childBefore(pos), node = this;
-        while (scan) {
-            let last = scan.lastChild;
-            if (!last || last.to != scan.to)
-                break;
-            if (last.type.isError && last.from == last.to) {
-                node = scan;
-                scan = last.prevSibling;
-            }
-            else {
-                scan = last;
-            }
-        }
-        return node;
-    }
-    get node() { return this; }
-    get next() { return this.parent; }
-}
-class TreeNode extends BaseNode {
-    constructor(_tree, from, 
-    // Index in parent node, set to -1 if the node is not a direct child of _parent.node (overlay)
-    index, _parent) {
-        super();
-        this._tree = _tree;
-        this.from = from;
-        this.index = index;
-        this._parent = _parent;
-    }
-    get type() { return this._tree.type; }
-    get name() { return this._tree.type.name; }
-    get to() { return this.from + this._tree.length; }
-    nextChild(i, dir, pos, side, mode = 0) {
-        for (let parent = this;;) {
-            for (let { children, positions } = parent._tree, e = dir > 0 ? children.length : -1; i != e; i += dir) {
-                let next = children[i], start = positions[i] + parent.from, mounted;
-                if (!((mode & IterMode.EnterBracketed) && next instanceof Tree &&
-                    (mounted = MountedTree.get(next)) && !mounted.overlay && mounted.bracketed &&
-                    pos >= start && pos <= start + next.length) &&
-                    !checkSide(side, pos, start, start + next.length))
-                    continue;
-                if (next instanceof TreeBuffer) {
-                    if (mode & IterMode.ExcludeBuffers)
-                        continue;
-                    let index = next.findChild(0, next.buffer.length, dir, pos - start, side);
-                    if (index > -1)
-                        return new BufferNode(new BufferContext(parent, next, i, start), null, index);
-                }
-                else if ((mode & IterMode.IncludeAnonymous) || (!next.type.isAnonymous || hasChild(next))) {
-                    let mounted;
-                    if (!(mode & IterMode.IgnoreMounts) && (mounted = MountedTree.get(next)) && !mounted.overlay)
-                        return new TreeNode(mounted.tree, start, i, parent);
-                    let inner = new TreeNode(next, start, i, parent);
-                    return (mode & IterMode.IncludeAnonymous) || !inner.type.isAnonymous ? inner
-                        : inner.nextChild(dir < 0 ? next.children.length - 1 : 0, dir, pos, side, mode);
-                }
-            }
-            if ((mode & IterMode.IncludeAnonymous) || !parent.type.isAnonymous)
-                return null;
-            if (parent.index >= 0)
-                i = parent.index + dir;
-            else
-                i = dir < 0 ? -1 : parent._parent._tree.children.length;
-            parent = parent._parent;
-            if (!parent)
-                return null;
-        }
-    }
-    get firstChild() { return this.nextChild(0, 1, 0, 4 /* Side.DontCare */); }
-    get lastChild() { return this.nextChild(this._tree.children.length - 1, -1, 0, 4 /* Side.DontCare */); }
-    childAfter(pos) { return this.nextChild(0, 1, pos, 2 /* Side.After */); }
-    childBefore(pos) { return this.nextChild(this._tree.children.length - 1, -1, pos, -2 /* Side.Before */); }
-    prop(prop) { return this._tree.prop(prop); }
-    enter(pos, side, mode = 0) {
-        let mounted;
-        if (!(mode & IterMode.IgnoreOverlays) && (mounted = MountedTree.get(this._tree)) && mounted.overlay) {
-            let rPos = pos - this.from, enterBracketed = (mode & IterMode.EnterBracketed) && mounted.bracketed;
-            for (let { from, to } of mounted.overlay) {
-                if ((side > 0 || enterBracketed ? from <= rPos : from < rPos) &&
-                    (side < 0 || enterBracketed ? to >= rPos : to > rPos))
-                    return new TreeNode(mounted.tree, mounted.overlay[0].from + this.from, -1, this);
-            }
-        }
-        return this.nextChild(0, 1, pos, side, mode);
-    }
-    nextSignificantParent() {
-        let val = this;
-        while (val.type.isAnonymous && val._parent)
-            val = val._parent;
-        return val;
-    }
-    get parent() {
-        return this._parent ? this._parent.nextSignificantParent() : null;
-    }
-    get nextSibling() {
-        return this._parent && this.index >= 0 ? this._parent.nextChild(this.index + 1, 1, 0, 4 /* Side.DontCare */) : null;
-    }
-    get prevSibling() {
-        return this._parent && this.index >= 0 ? this._parent.nextChild(this.index - 1, -1, 0, 4 /* Side.DontCare */) : null;
-    }
-    get tree() { return this._tree; }
-    toTree() { return this._tree; }
-    /**
-    @internal
-    */
-    toString() { return this._tree.toString(); }
-}
-function getChildren(node, type, before, after) {
-    let cur = node.cursor(), result = [];
-    if (!cur.firstChild())
-        return result;
-    if (before != null)
-        for (let found = false; !found;) {
-            found = cur.type.is(before);
-            if (!cur.nextSibling())
-                return result;
-        }
-    for (;;) {
-        if (after != null && cur.type.is(after))
-            return result;
-        if (cur.type.is(type))
-            result.push(cur.node);
-        if (!cur.nextSibling())
-            return after == null ? result : [];
-    }
-}
-function matchNodeContext(node, context, i = context.length - 1) {
-    for (let p = node; i >= 0; p = p.parent) {
-        if (!p)
-            return false;
-        if (!p.type.isAnonymous) {
-            if (context[i] && context[i] != p.name)
-                return false;
-            i--;
-        }
-    }
-    return true;
-}
-class BufferContext {
-    constructor(parent, buffer, index, start) {
-        this.parent = parent;
-        this.buffer = buffer;
-        this.index = index;
-        this.start = start;
-    }
-}
-class BufferNode extends BaseNode {
-    get name() { return this.type.name; }
-    get from() { return this.context.start + this.context.buffer.buffer[this.index + 1]; }
-    get to() { return this.context.start + this.context.buffer.buffer[this.index + 2]; }
-    constructor(context, _parent, index) {
-        super();
-        this.context = context;
-        this._parent = _parent;
-        this.index = index;
-        this.type = context.buffer.set.types[context.buffer.buffer[index]];
-    }
-    child(dir, pos, side) {
-        let { buffer } = this.context;
-        let index = buffer.findChild(this.index + 4, buffer.buffer[this.index + 3], dir, pos - this.context.start, side);
-        return index < 0 ? null : new BufferNode(this.context, this, index);
-    }
-    get firstChild() { return this.child(1, 0, 4 /* Side.DontCare */); }
-    get lastChild() { return this.child(-1, 0, 4 /* Side.DontCare */); }
-    childAfter(pos) { return this.child(1, pos, 2 /* Side.After */); }
-    childBefore(pos) { return this.child(-1, pos, -2 /* Side.Before */); }
-    prop(prop) { return this.type.prop(prop); }
-    enter(pos, side, mode = 0) {
-        if (mode & IterMode.ExcludeBuffers)
-            return null;
-        let { buffer } = this.context;
-        let index = buffer.findChild(this.index + 4, buffer.buffer[this.index + 3], side > 0 ? 1 : -1, pos - this.context.start, side);
-        return index < 0 ? null : new BufferNode(this.context, this, index);
-    }
-    get parent() {
-        return this._parent || this.context.parent.nextSignificantParent();
-    }
-    externalSibling(dir) {
-        return this._parent ? null : this.context.parent.nextChild(this.context.index + dir, dir, 0, 4 /* Side.DontCare */);
-    }
-    get nextSibling() {
-        let { buffer } = this.context;
-        let after = buffer.buffer[this.index + 3];
-        if (after < (this._parent ? buffer.buffer[this._parent.index + 3] : buffer.buffer.length))
-            return new BufferNode(this.context, this._parent, after);
-        return this.externalSibling(1);
-    }
-    get prevSibling() {
-        let { buffer } = this.context;
-        let parentStart = this._parent ? this._parent.index + 4 : 0;
-        if (this.index == parentStart)
-            return this.externalSibling(-1);
-        return new BufferNode(this.context, this._parent, buffer.findChild(parentStart, this.index, -1, 0, 4 /* Side.DontCare */));
-    }
-    get tree() { return null; }
-    toTree() {
-        let children = [], positions = [];
-        let { buffer } = this.context;
-        let startI = this.index + 4, endI = buffer.buffer[this.index + 3];
-        if (endI > startI) {
-            let from = buffer.buffer[this.index + 1];
-            children.push(buffer.slice(startI, endI, from));
-            positions.push(0);
-        }
-        return new Tree(this.type, children, positions, this.to - this.from);
-    }
-    /**
-    @internal
-    */
-    toString() { return this.context.buffer.childString(this.index); }
-}
-function iterStack(heads) {
-    if (!heads.length)
-        return null;
-    let pick = 0, picked = heads[0];
-    for (let i = 1; i < heads.length; i++) {
-        let node = heads[i];
-        if (node.from > picked.from || node.to < picked.to) {
-            picked = node;
-            pick = i;
-        }
-    }
-    let next = picked instanceof TreeNode && picked.index < 0 ? null : picked.parent;
-    let newHeads = heads.slice();
-    if (next)
-        newHeads[pick] = next;
-    else
-        newHeads.splice(pick, 1);
-    return new StackIterator(newHeads, picked);
-}
-class StackIterator {
-    constructor(heads, node) {
-        this.heads = heads;
-        this.node = node;
-    }
-    get next() { return iterStack(this.heads); }
-}
-function stackIterator(tree, pos, side) {
-    let inner = tree.resolveInner(pos, side), layers = null;
-    for (let scan = inner instanceof TreeNode ? inner : inner.context.parent; scan; scan = scan.parent) {
-        if (scan.index < 0) { // This is an overlay root
-            let parent = scan.parent;
-            (layers || (layers = [inner])).push(parent.resolve(pos, side));
-            scan = parent;
-        }
-        else {
-            let mount = MountedTree.get(scan.tree);
-            // Relevant overlay branching off
-            if (mount && mount.overlay && mount.overlay[0].from <= pos && mount.overlay[mount.overlay.length - 1].to >= pos) {
-                let root = new TreeNode(mount.tree, mount.overlay[0].from + scan.from, -1, scan);
-                (layers || (layers = [inner])).push(resolveNode(root, pos, side, false));
-            }
-        }
-    }
-    return layers ? iterStack(layers) : inner;
-}
-/**
-A tree cursor object focuses on a given node in a syntax tree, and
-allows you to move to adjacent nodes.
-*/
-class TreeCursor {
-    /**
-    Shorthand for `.type.name`.
-    */
-    get name() { return this.type.name; }
-    /**
-    @internal
-    */
-    constructor(node, mode = 0) {
-        /**
-        @internal
-        */
-        this.buffer = null;
-        this.stack = [];
-        /**
-        @internal
-        */
-        this.index = 0;
-        this.bufferNode = null;
-        this.mode = mode & ~IterMode.EnterBracketed;
-        if (node instanceof TreeNode) {
-            this.yieldNode(node);
-        }
-        else {
-            this._tree = node.context.parent;
-            this.buffer = node.context;
-            for (let n = node._parent; n; n = n._parent)
-                this.stack.unshift(n.index);
-            this.bufferNode = node;
-            this.yieldBuf(node.index);
-        }
-    }
-    yieldNode(node) {
-        if (!node)
-            return false;
-        this._tree = node;
-        this.type = node.type;
-        this.from = node.from;
-        this.to = node.to;
-        return true;
-    }
-    yieldBuf(index, type) {
-        this.index = index;
-        let { start, buffer } = this.buffer;
-        this.type = type || buffer.set.types[buffer.buffer[index]];
-        this.from = start + buffer.buffer[index + 1];
-        this.to = start + buffer.buffer[index + 2];
-        return true;
-    }
-    /**
-    @internal
-    */
-    yield(node) {
-        if (!node)
-            return false;
-        if (node instanceof TreeNode) {
-            this.buffer = null;
-            return this.yieldNode(node);
-        }
-        this.buffer = node.context;
-        return this.yieldBuf(node.index, node.type);
-    }
-    /**
-    @internal
-    */
-    toString() {
-        return this.buffer ? this.buffer.buffer.childString(this.index) : this._tree.toString();
-    }
-    /**
-    @internal
-    */
-    enterChild(dir, pos, side) {
-        if (!this.buffer)
-            return this.yield(this._tree.nextChild(dir < 0 ? this._tree._tree.children.length - 1 : 0, dir, pos, side, this.mode));
-        let { buffer } = this.buffer;
-        let index = buffer.findChild(this.index + 4, buffer.buffer[this.index + 3], dir, pos - this.buffer.start, side);
-        if (index < 0)
-            return false;
-        this.stack.push(this.index);
-        return this.yieldBuf(index);
-    }
-    /**
-    Move the cursor to this node's first child. When this returns
-    false, the node has no child, and the cursor has not been moved.
-    */
-    firstChild() { return this.enterChild(1, 0, 4 /* Side.DontCare */); }
-    /**
-    Move the cursor to this node's last child.
-    */
-    lastChild() { return this.enterChild(-1, 0, 4 /* Side.DontCare */); }
-    /**
-    Move the cursor to the first child that ends after `pos`.
-    */
-    childAfter(pos) { return this.enterChild(1, pos, 2 /* Side.After */); }
-    /**
-    Move to the last child that starts before `pos`.
-    */
-    childBefore(pos) { return this.enterChild(-1, pos, -2 /* Side.Before */); }
-    /**
-    Move the cursor to the child around `pos`. If side is -1 the
-    child may end at that position, when 1 it may start there. This
-    will also enter [overlaid](#common.MountedTree.overlay)
-    [mounted](#common.NodeProp^mounted) trees unless `overlays` is
-    set to false.
-    */
-    enter(pos, side, mode = this.mode) {
-        if (!this.buffer)
-            return this.yield(this._tree.enter(pos, side, mode));
-        return mode & IterMode.ExcludeBuffers ? false : this.enterChild(1, pos, side);
-    }
-    /**
-    Move to the node's parent node, if this isn't the top node.
-    */
-    parent() {
-        if (!this.buffer)
-            return this.yieldNode((this.mode & IterMode.IncludeAnonymous) ? this._tree._parent : this._tree.parent);
-        if (this.stack.length)
-            return this.yieldBuf(this.stack.pop());
-        let parent = (this.mode & IterMode.IncludeAnonymous) ? this.buffer.parent : this.buffer.parent.nextSignificantParent();
-        this.buffer = null;
-        return this.yieldNode(parent);
-    }
-    /**
-    @internal
-    */
-    sibling(dir) {
-        if (!this.buffer)
-            return !this._tree._parent ? false
-                : this.yield(this._tree.index < 0 ? null
-                    : this._tree._parent.nextChild(this._tree.index + dir, dir, 0, 4 /* Side.DontCare */, this.mode));
-        let { buffer } = this.buffer, d = this.stack.length - 1;
-        if (dir < 0) {
-            let parentStart = d < 0 ? 0 : this.stack[d] + 4;
-            if (this.index != parentStart)
-                return this.yieldBuf(buffer.findChild(parentStart, this.index, -1, 0, 4 /* Side.DontCare */));
-        }
-        else {
-            let after = buffer.buffer[this.index + 3];
-            if (after < (d < 0 ? buffer.buffer.length : buffer.buffer[this.stack[d] + 3]))
-                return this.yieldBuf(after);
-        }
-        return d < 0 ? this.yield(this.buffer.parent.nextChild(this.buffer.index + dir, dir, 0, 4 /* Side.DontCare */, this.mode)) : false;
-    }
-    /**
-    Move to this node's next sibling, if any.
-    */
-    nextSibling() { return this.sibling(1); }
-    /**
-    Move to this node's previous sibling, if any.
-    */
-    prevSibling() { return this.sibling(-1); }
-    atLastNode(dir) {
-        let index, parent, { buffer } = this;
-        if (buffer) {
-            if (dir > 0) {
-                if (this.index < buffer.buffer.buffer.length)
-                    return false;
-            }
-            else {
-                for (let i = 0; i < this.index; i++)
-                    if (buffer.buffer.buffer[i + 3] < this.index)
-                        return false;
-            }
-            ({ index, parent } = buffer);
-        }
-        else {
-            ({ index, _parent: parent } = this._tree);
-        }
-        for (; parent; { index, _parent: parent } = parent) {
-            if (index > -1)
-                for (let i = index + dir, e = dir < 0 ? -1 : parent._tree.children.length; i != e; i += dir) {
-                    let child = parent._tree.children[i];
-                    if ((this.mode & IterMode.IncludeAnonymous) ||
-                        child instanceof TreeBuffer ||
-                        !child.type.isAnonymous ||
-                        hasChild(child))
-                        return false;
-                }
-        }
-        return true;
-    }
-    move(dir, enter) {
-        if (enter && this.enterChild(dir, 0, 4 /* Side.DontCare */))
-            return true;
-        for (;;) {
-            if (this.sibling(dir))
-                return true;
-            if (this.atLastNode(dir) || !this.parent())
-                return false;
-        }
-    }
-    /**
-    Move to the next node in a
-    [pre-order](https://en.wikipedia.org/wiki/Tree_traversal#Pre-order,_NLR)
-    traversal, going from a node to its first child or, if the
-    current node is empty or `enter` is false, its next sibling or
-    the next sibling of the first parent node that has one.
-    */
-    next(enter = true) { return this.move(1, enter); }
-    /**
-    Move to the next node in a last-to-first pre-order traversal. A
-    node is followed by its last child or, if it has none, its
-    previous sibling or the previous sibling of the first parent
-    node that has one.
-    */
-    prev(enter = true) { return this.move(-1, enter); }
-    /**
-    Move the cursor to the innermost node that covers `pos`. If
-    `side` is -1, it will enter nodes that end at `pos`. If it is 1,
-    it will enter nodes that start at `pos`.
-    */
-    moveTo(pos, side = 0) {
-        // Move up to a node that actually holds the position, if possible
-        while (this.from == this.to ||
-            (side < 1 ? this.from >= pos : this.from > pos) ||
-            (side > -1 ? this.to <= pos : this.to < pos))
-            if (!this.parent())
-                break;
-        // Then scan down into child nodes as far as possible
-        while (this.enterChild(1, pos, side)) { }
-        return this;
-    }
-    /**
-    Get a [syntax node](#common.SyntaxNode) at the cursor's current
-    position.
-    */
-    get node() {
-        if (!this.buffer)
-            return this._tree;
-        let cache = this.bufferNode, result = null, depth = 0;
-        if (cache && cache.context == this.buffer) {
-            scan: for (let index = this.index, d = this.stack.length; d >= 0;) {
-                for (let c = cache; c; c = c._parent)
-                    if (c.index == index) {
-                        if (index == this.index)
-                            return c;
-                        result = c;
-                        depth = d + 1;
-                        break scan;
-                    }
-                index = this.stack[--d];
-            }
-        }
-        for (let i = depth; i < this.stack.length; i++)
-            result = new BufferNode(this.buffer, result, this.stack[i]);
-        return this.bufferNode = new BufferNode(this.buffer, result, this.index);
-    }
-    /**
-    Get the [tree](#common.Tree) that represents the current node, if
-    any. Will return null when the node is in a [tree
-    buffer](#common.TreeBuffer).
-    */
-    get tree() {
-        return this.buffer ? null : this._tree._tree;
-    }
-    /**
-    Iterate over the current node and all its descendants, calling
-    `enter` when entering a node and `leave`, if given, when leaving
-    one. When `enter` returns `false`, any children of that node are
-    skipped, and `leave` isn't called for it.
-    */
-    iterate(enter, leave) {
-        for (let depth = 0;;) {
-            let mustLeave = false;
-            if (this.type.isAnonymous || enter(this) !== false) {
-                if (this.firstChild()) {
-                    depth++;
-                    continue;
-                }
-                if (!this.type.isAnonymous)
-                    mustLeave = true;
-            }
-            for (;;) {
-                if (mustLeave && leave)
-                    leave(this);
-                mustLeave = this.type.isAnonymous;
-                if (!depth)
-                    return;
-                if (this.nextSibling())
-                    break;
-                this.parent();
-                depth--;
-                mustLeave = true;
-            }
-        }
-    }
-    /**
-    Test whether the current node matches a given context—a sequence
-    of direct parent node names. Empty strings in the context array
-    are treated as wildcards.
-    */
-    matchContext(context) {
-        if (!this.buffer)
-            return matchNodeContext(this.node.parent, context);
-        let { buffer } = this.buffer, { types } = buffer.set;
-        for (let i = context.length - 1, d = this.stack.length - 1; i >= 0; d--) {
-            if (d < 0)
-                return matchNodeContext(this._tree, context, i);
-            let type = types[buffer.buffer[this.stack[d]]];
-            if (!type.isAnonymous) {
-                if (context[i] && context[i] != type.name)
-                    return false;
-                i--;
-            }
-        }
-        return true;
-    }
-}
-function hasChild(tree) {
-    return tree.children.some(ch => ch instanceof TreeBuffer || !ch.type.isAnonymous || hasChild(ch));
-}
-function buildTree(data) {
-    var _a;
-    let { buffer, nodeSet, maxBufferLength = DefaultBufferLength, reused = [], minRepeatType = nodeSet.types.length } = data;
-    let cursor = Array.isArray(buffer) ? new FlatBufferCursor(buffer, buffer.length) : buffer;
-    let types = nodeSet.types;
-    let contextHash = 0, lookAhead = 0;
-    function takeNode(parentStart, minPos, children, positions, inRepeat, depth) {
-        let { id, start, end, size } = cursor;
-        let lookAheadAtStart = lookAhead, contextAtStart = contextHash;
-        if (size < 0) {
-            cursor.next();
-            if (size == -1 /* SpecialRecord.Reuse */) {
-                let node = reused[id];
-                children.push(node);
-                positions.push(start - parentStart);
-                return;
-            }
-            else if (size == -3 /* SpecialRecord.ContextChange */) { // Context change
-                contextHash = id;
-                return;
-            }
-            else if (size == -4 /* SpecialRecord.LookAhead */) {
-                lookAhead = id;
-                return;
-            }
-            else {
-                throw new RangeError(`Unrecognized record size: ${size}`);
-            }
-        }
-        let type = types[id], node, buffer;
-        let startPos = start - parentStart;
-        if (end - start <= maxBufferLength && (buffer = findBufferSize(cursor.pos - minPos, inRepeat))) {
-            // Small enough for a buffer, and no reused nodes inside
-            let data = new Uint16Array(buffer.size - buffer.skip);
-            let endPos = cursor.pos - buffer.size, index = data.length;
-            while (cursor.pos > endPos)
-                index = copyToBuffer(buffer.start, data, index);
-            node = new TreeBuffer(data, end - buffer.start, nodeSet);
-            startPos = buffer.start - parentStart;
-        }
-        else { // Make it a node
-            let endPos = cursor.pos - size;
-            cursor.next();
-            let localChildren = [], localPositions = [];
-            let localInRepeat = id >= minRepeatType ? id : -1;
-            let lastGroup = 0, lastEnd = end;
-            while (cursor.pos > endPos) {
-                if (localInRepeat >= 0 && cursor.id == localInRepeat && cursor.size >= 0) {
-                    if (cursor.end <= lastEnd - maxBufferLength) {
-                        makeRepeatLeaf(localChildren, localPositions, start, lastGroup, cursor.end, lastEnd, localInRepeat, lookAheadAtStart, contextAtStart);
-                        lastGroup = localChildren.length;
-                        lastEnd = cursor.end;
-                    }
-                    cursor.next();
-                }
-                else if (depth > 2500 /* CutOff.Depth */) {
-                    takeFlatNode(start, endPos, localChildren, localPositions);
-                }
-                else {
-                    takeNode(start, endPos, localChildren, localPositions, localInRepeat, depth + 1);
-                }
-            }
-            if (localInRepeat >= 0 && lastGroup > 0 && lastGroup < localChildren.length)
-                makeRepeatLeaf(localChildren, localPositions, start, lastGroup, start, lastEnd, localInRepeat, lookAheadAtStart, contextAtStart);
-            localChildren.reverse();
-            localPositions.reverse();
-            if (localInRepeat > -1 && lastGroup > 0) {
-                let make = makeBalanced(type, contextAtStart);
-                node = balanceRange(type, localChildren, localPositions, 0, localChildren.length, 0, end - start, make, make);
-            }
-            else {
-                node = makeTree(type, localChildren, localPositions, end - start, lookAheadAtStart - end, contextAtStart);
-            }
-        }
-        children.push(node);
-        positions.push(startPos);
-    }
-    function takeFlatNode(parentStart, minPos, children, positions) {
-        let nodes = []; // Temporary, inverted array of leaf nodes found, with absolute positions
-        let nodeCount = 0, stopAt = -1;
-        while (cursor.pos > minPos) {
-            let { id, start, end, size } = cursor;
-            if (size > 4) { // Not a leaf
-                cursor.next();
-            }
-            else if (stopAt > -1 && start < stopAt) {
-                break;
-            }
-            else {
-                if (stopAt < 0)
-                    stopAt = end - maxBufferLength;
-                nodes.push(id, start, end);
-                nodeCount++;
-                cursor.next();
-            }
-        }
-        if (nodeCount) {
-            let buffer = new Uint16Array(nodeCount * 4);
-            let start = nodes[nodes.length - 2];
-            for (let i = nodes.length - 3, j = 0; i >= 0; i -= 3) {
-                buffer[j++] = nodes[i];
-                buffer[j++] = nodes[i + 1] - start;
-                buffer[j++] = nodes[i + 2] - start;
-                buffer[j++] = j;
-            }
-            children.push(new TreeBuffer(buffer, nodes[2] - start, nodeSet));
-            positions.push(start - parentStart);
-        }
-    }
-    function makeBalanced(type, contextHash) {
-        return (children, positions, length) => {
-            let lookAhead = 0, lastI = children.length - 1, last, lookAheadProp;
-            if (lastI >= 0 && (last = children[lastI]) instanceof Tree) {
-                if (!lastI && last.type == type && last.length == length)
-                    return last;
-                if (lookAheadProp = last.prop(NodeProp.lookAhead))
-                    lookAhead = positions[lastI] + last.length + lookAheadProp;
-            }
-            return makeTree(type, children, positions, length, lookAhead, contextHash);
-        };
-    }
-    function makeRepeatLeaf(children, positions, base, i, from, to, type, lookAhead, contextHash) {
-        let localChildren = [], localPositions = [];
-        while (children.length > i) {
-            localChildren.push(children.pop());
-            localPositions.push(positions.pop() + base - from);
-        }
-        children.push(makeTree(nodeSet.types[type], localChildren, localPositions, to - from, lookAhead - to, contextHash));
-        positions.push(from - base);
-    }
-    function makeTree(type, children, positions, length, lookAhead, contextHash, props) {
-        if (contextHash) {
-            let pair = [NodeProp.contextHash, contextHash];
-            props = props ? [pair].concat(props) : [pair];
-        }
-        if (lookAhead > 25) {
-            let pair = [NodeProp.lookAhead, lookAhead];
-            props = props ? [pair].concat(props) : [pair];
-        }
-        return new Tree(type, children, positions, length, props);
-    }
-    function findBufferSize(maxSize, inRepeat) {
-        // Scan through the buffer to find previous siblings that fit
-        // together in a TreeBuffer, and don't contain any reused nodes
-        // (which can't be stored in a buffer).
-        // If `inRepeat` is > -1, ignore node boundaries of that type for
-        // nesting, but make sure the end falls either at the start
-        // (`maxSize`) or before such a node.
-        let fork = cursor.fork();
-        let size = 0, start = 0, skip = 0, minStart = fork.end - maxBufferLength;
-        let result = { size: 0, start: 0, skip: 0 };
-        scan: for (let minPos = fork.pos - maxSize; fork.pos > minPos;) {
-            let nodeSize = fork.size;
-            // Pretend nested repeat nodes of the same type don't exist
-            if (fork.id == inRepeat && nodeSize >= 0) {
-                // Except that we store the current state as a valid return
-                // value.
-                result.size = size;
-                result.start = start;
-                result.skip = skip;
-                skip += 4;
-                size += 4;
-                fork.next();
-                continue;
-            }
-            let startPos = fork.pos - nodeSize;
-            if (nodeSize < 0 || startPos < minPos || fork.start < minStart)
-                break;
-            let localSkipped = fork.id >= minRepeatType ? 4 : 0;
-            let nodeStart = fork.start;
-            fork.next();
-            while (fork.pos > startPos) {
-                if (fork.size < 0) {
-                    if (fork.size == -3 /* SpecialRecord.ContextChange */ || fork.size == -4 /* SpecialRecord.LookAhead */)
-                        localSkipped += 4;
-                    else
-                        break scan;
-                }
-                else if (fork.id >= minRepeatType) {
-                    localSkipped += 4;
-                }
-                fork.next();
-            }
-            start = nodeStart;
-            size += nodeSize;
-            skip += localSkipped;
-        }
-        if (inRepeat < 0 || size == maxSize) {
-            result.size = size;
-            result.start = start;
-            result.skip = skip;
-        }
-        return result.size > 4 ? result : undefined;
-    }
-    function copyToBuffer(bufferStart, buffer, index) {
-        let { id, start, end, size } = cursor;
-        cursor.next();
-        if (size >= 0 && id < minRepeatType) {
-            let startIndex = index;
-            if (size > 4) {
-                let endPos = cursor.pos - (size - 4);
-                while (cursor.pos > endPos)
-                    index = copyToBuffer(bufferStart, buffer, index);
-            }
-            buffer[--index] = startIndex;
-            buffer[--index] = end - bufferStart;
-            buffer[--index] = start - bufferStart;
-            buffer[--index] = id;
-        }
-        else if (size == -3 /* SpecialRecord.ContextChange */) {
-            contextHash = id;
-        }
-        else if (size == -4 /* SpecialRecord.LookAhead */) {
-            lookAhead = id;
-        }
-        return index;
-    }
-    let children = [], positions = [];
-    while (cursor.pos > 0)
-        takeNode(data.start || 0, data.bufferStart || 0, children, positions, -1, 0);
-    let length = (_a = data.length) !== null && _a !== void 0 ? _a : (children.length ? positions[0] + children[0].length : 0);
-    return new Tree(types[data.topID], children.reverse(), positions.reverse(), length);
-}
-const nodeSizeCache = new WeakMap;
-function nodeSize(balanceType, node) {
-    if (!balanceType.isAnonymous || node instanceof TreeBuffer || node.type != balanceType)
-        return 1;
-    let size = nodeSizeCache.get(node);
-    if (size == null) {
-        size = 1;
-        for (let child of node.children) {
-            if (child.type != balanceType || !(child instanceof Tree)) {
-                size = 1;
-                break;
-            }
-            size += nodeSize(balanceType, child);
-        }
-        nodeSizeCache.set(node, size);
-    }
-    return size;
-}
-function balanceRange(
-// The type the balanced tree's inner nodes.
-balanceType, 
-// The direct children and their positions
-children, positions, 
-// The index range in children/positions to use
-from, to, 
-// The start position of the nodes, relative to their parent.
-start, 
-// Length of the outer node
-length, 
-// Function to build the top node of the balanced tree
-mkTop, 
-// Function to build internal nodes for the balanced tree
-mkTree) {
-    let total = 0;
-    for (let i = from; i < to; i++)
-        total += nodeSize(balanceType, children[i]);
-    let maxChild = Math.ceil((total * 1.5) / 8 /* Balance.BranchFactor */);
-    let localChildren = [], localPositions = [];
-    function divide(children, positions, from, to, offset) {
-        for (let i = from; i < to;) {
-            let groupFrom = i, groupStart = positions[i], groupSize = nodeSize(balanceType, children[i]);
-            i++;
-            for (; i < to; i++) {
-                let nextSize = nodeSize(balanceType, children[i]);
-                if (groupSize + nextSize >= maxChild)
-                    break;
-                groupSize += nextSize;
-            }
-            if (i == groupFrom + 1) {
-                if (groupSize > maxChild) {
-                    let only = children[groupFrom]; // Only trees can have a size > 1
-                    divide(only.children, only.positions, 0, only.children.length, positions[groupFrom] + offset);
-                    continue;
-                }
-                localChildren.push(children[groupFrom]);
-            }
-            else {
-                let length = positions[i - 1] + children[i - 1].length - groupStart;
-                localChildren.push(balanceRange(balanceType, children, positions, groupFrom, i, groupStart, length, null, mkTree));
-            }
-            localPositions.push(groupStart + offset - start);
-        }
-    }
-    divide(children, positions, from, to, 0);
-    return (mkTop || mkTree)(localChildren, localPositions, length);
-}
-
-/**
-Tree fragments are used during [incremental
-parsing](#common.Parser.startParse) to track parts of old trees
-that can be reused in a new parse. An array of fragments is used
-to track regions of an old tree whose nodes might be reused in new
-parses. Use the static
-[`applyChanges`](#common.TreeFragment^applyChanges) method to
-update fragments for document changes.
-*/
-class TreeFragment {
-    /**
-    Construct a tree fragment. You'll usually want to use
-    [`addTree`](#common.TreeFragment^addTree) and
-    [`applyChanges`](#common.TreeFragment^applyChanges) instead of
-    calling this directly.
-    */
-    constructor(
-    /**
-    The start of the unchanged range pointed to by this fragment.
-    This refers to an offset in the _updated_ document (as opposed
-    to the original tree).
-    */
-    from, 
-    /**
-    The end of the unchanged range.
-    */
-    to, 
-    /**
-    The tree that this fragment is based on.
-    */
-    tree, 
-    /**
-    The offset between the fragment's tree and the document that
-    this fragment can be used against. Add this when going from
-    document to tree positions, subtract it to go from tree to
-    document positions.
-    */
-    offset, openStart = false, openEnd = false) {
-        this.from = from;
-        this.to = to;
-        this.tree = tree;
-        this.offset = offset;
-        this.open = (openStart ? 1 /* Open.Start */ : 0) | (openEnd ? 2 /* Open.End */ : 0);
-    }
-    /**
-    Whether the start of the fragment represents the start of a
-    parse, or the end of a change. (In the second case, it may not
-    be safe to reuse some nodes at the start, depending on the
-    parsing algorithm.)
-    */
-    get openStart() { return (this.open & 1 /* Open.Start */) > 0; }
-    /**
-    Whether the end of the fragment represents the end of a
-    full-document parse, or the start of a change.
-    */
-    get openEnd() { return (this.open & 2 /* Open.End */) > 0; }
-    /**
-    Create a set of fragments from a freshly parsed tree, or update
-    an existing set of fragments by replacing the ones that overlap
-    with a tree with content from the new tree. When `partial` is
-    true, the parse is treated as incomplete, and the resulting
-    fragment has [`openEnd`](#common.TreeFragment.openEnd) set to
-    true.
-    */
-    static addTree(tree, fragments = [], partial = false) {
-        let result = [new TreeFragment(0, tree.length, tree, 0, false, partial)];
-        for (let f of fragments)
-            if (f.to > tree.length)
-                result.push(f);
-        return result;
-    }
-    /**
-    Apply a set of edits to an array of fragments, removing or
-    splitting fragments as necessary to remove edited ranges, and
-    adjusting offsets for fragments that moved.
-    */
-    static applyChanges(fragments, changes, minGap = 128) {
-        if (!changes.length)
-            return fragments;
-        let result = [];
-        let fI = 1, nextF = fragments.length ? fragments[0] : null;
-        for (let cI = 0, pos = 0, off = 0;; cI++) {
-            let nextC = cI < changes.length ? changes[cI] : null;
-            let nextPos = nextC ? nextC.fromA : 1e9;
-            if (nextPos - pos >= minGap)
-                while (nextF && nextF.from < nextPos) {
-                    let cut = nextF;
-                    if (pos >= cut.from || nextPos <= cut.to || off) {
-                        let fFrom = Math.max(cut.from, pos) - off, fTo = Math.min(cut.to, nextPos) - off;
-                        cut = fFrom >= fTo ? null : new TreeFragment(fFrom, fTo, cut.tree, cut.offset + off, cI > 0, !!nextC);
-                    }
-                    if (cut)
-                        result.push(cut);
-                    if (nextF.to > nextPos)
-                        break;
-                    nextF = fI < fragments.length ? fragments[fI++] : null;
-                }
-            if (!nextC)
-                break;
-            pos = nextC.toA;
-            off = nextC.toA - nextC.toB;
-        }
-        return result;
-    }
-}
-/**
-A superclass that parsers should extend.
-*/
-class Parser {
-    /**
-    Start a parse, returning a [partial parse](#common.PartialParse)
-    object. [`fragments`](#common.TreeFragment) can be passed in to
-    make the parse incremental.
-    
-    By default, the entire input is parsed. You can pass `ranges`,
-    which should be a sorted array of non-empty, non-overlapping
-    ranges, to parse only those ranges. The tree returned in that
-    case will start at `ranges[0].from`.
-    */
-    startParse(input, fragments, ranges) {
-        if (typeof input == "string")
-            input = new StringInput(input);
-        ranges = !ranges ? [new Range(0, input.length)] : ranges.length ? ranges.map(r => new Range(r.from, r.to)) : [new Range(0, 0)];
-        return this.createParse(input, fragments || [], ranges);
-    }
-    /**
-    Run a full parse, returning the resulting tree.
-    */
-    parse(input, fragments, ranges) {
-        let parse = this.startParse(input, fragments, ranges);
-        for (;;) {
-            let done = parse.advance();
-            if (done)
-                return done;
-        }
-    }
-}
-class StringInput {
-    constructor(string) {
-        this.string = string;
-    }
-    get length() { return this.string.length; }
-    chunk(from) { return this.string.slice(from); }
-    get lineChunks() { return false; }
-    read(from, to) { return this.string.slice(from, to); }
-}
-new NodeProp({ perNode: true });
-
-let nextTagID = 0;
-/**
-Highlighting tags are markers that denote a highlighting category.
-They are [associated](#highlight.styleTags) with parts of a syntax
-tree by a language mode, and then mapped to an actual CSS style by
-a [highlighter](#highlight.Highlighter).
-
-Because syntax tree node types and highlight styles have to be
-able to talk the same language, CodeMirror uses a mostly _closed_
-[vocabulary](#highlight.tags) of syntax tags (as opposed to
-traditional open string-based systems, which make it hard for
-highlighting themes to cover all the tokens produced by the
-various languages).
-
-It _is_ possible to [define](#highlight.Tag^define) your own
-highlighting tags for system-internal use (where you control both
-the language package and the highlighter), but such tags will not
-be picked up by regular highlighters (though you can derive them
-from standard tags to allow highlighters to fall back to those).
-*/
-class Tag {
-    /**
-    @internal
-    */
-    constructor(
-    /**
-    The optional name of the base tag @internal
-    */
-    name, 
-    /**
-    The set of this tag and all its parent tags, starting with
-    this one itself and sorted in order of decreasing specificity.
-    */
-    set, 
-    /**
-    The base unmodified tag that this one is based on, if it's
-    modified @internal
-    */
-    base, 
-    /**
-    The modifiers applied to this.base @internal
-    */
-    modified) {
-        this.name = name;
-        this.set = set;
-        this.base = base;
-        this.modified = modified;
-        /**
-        @internal
-        */
-        this.id = nextTagID++;
-    }
-    toString() {
-        let { name } = this;
-        for (let mod of this.modified)
-            if (mod.name)
-                name = `${mod.name}(${name})`;
-        return name;
-    }
-    static define(nameOrParent, parent) {
-        let name = typeof nameOrParent == "string" ? nameOrParent : "?";
-        if (nameOrParent instanceof Tag)
-            parent = nameOrParent;
-        if (parent === null || parent === void 0 ? void 0 : parent.base)
-            throw new Error("Can not derive from a modified tag");
-        let tag = new Tag(name, [], null, []);
-        tag.set.push(tag);
-        if (parent)
-            for (let t of parent.set)
-                tag.set.push(t);
-        return tag;
-    }
-    /**
-    Define a tag _modifier_, which is a function that, given a tag,
-    will return a tag that is a subtag of the original. Applying the
-    same modifier to a twice tag will return the same value (`m1(t1)
-    == m1(t1)`) and applying multiple modifiers will, regardless or
-    order, produce the same tag (`m1(m2(t1)) == m2(m1(t1))`).
-    
-    When multiple modifiers are applied to a given base tag, each
-    smaller set of modifiers is registered as a parent, so that for
-    example `m1(m2(m3(t1)))` is a subtype of `m1(m2(t1))`,
-    `m1(m3(t1)`, and so on.
-    */
-    static defineModifier(name) {
-        let mod = new Modifier(name);
-        return (tag) => {
-            if (tag.modified.indexOf(mod) > -1)
-                return tag;
-            return Modifier.get(tag.base || tag, tag.modified.concat(mod).sort((a, b) => a.id - b.id));
-        };
-    }
-}
-let nextModifierID = 0;
-class Modifier {
-    constructor(name) {
-        this.name = name;
-        this.instances = [];
-        this.id = nextModifierID++;
-    }
-    static get(base, mods) {
-        if (!mods.length)
-            return base;
-        let exists = mods[0].instances.find(t => t.base == base && sameArray(mods, t.modified));
-        if (exists)
-            return exists;
-        let set = [], tag = new Tag(base.name, set, base, mods);
-        for (let m of mods)
-            m.instances.push(tag);
-        let configs = powerSet(mods);
-        for (let parent of base.set)
-            if (!parent.modified.length)
-                for (let config of configs)
-                    set.push(Modifier.get(parent, config));
-        return tag;
-    }
-}
-function sameArray(a, b) {
-    return a.length == b.length && a.every((x, i) => x == b[i]);
-}
-function powerSet(array) {
-    let sets = [[]];
-    for (let i = 0; i < array.length; i++) {
-        for (let j = 0, e = sets.length; j < e; j++) {
-            sets.push(sets[j].concat(array[i]));
-        }
-    }
-    return sets.sort((a, b) => b.length - a.length);
-}
-/**
-This function is used to add a set of tags to a language syntax
-via [`NodeSet.extend`](#common.NodeSet.extend) or
-[`LRParser.configure`](#lr.LRParser.configure).
-
-The argument object maps node selectors to [highlighting
-tags](#highlight.Tag) or arrays of tags.
-
-Node selectors may hold one or more (space-separated) node paths.
-Such a path can be a [node name](#common.NodeType.name), or
-multiple node names (or `*` wildcards) separated by slash
-characters, as in `"Block/Declaration/VariableName"`. Such a path
-matches the final node but only if its direct parent nodes are the
-other nodes mentioned. A `*` in such a path matches any parent,
-but only a single level—wildcards that match multiple parents
-aren't supported, both for efficiency reasons and because Lezer
-trees make it rather hard to reason about what they would match.)
-
-A path can be ended with `/...` to indicate that the tag assigned
-to the node should also apply to all child nodes, even if they
-match their own style (by default, only the innermost style is
-used).
-
-When a path ends in `!`, as in `Attribute!`, no further matching
-happens for the node's child nodes, and the entire node gets the
-given style.
-
-In this notation, node names that contain `/`, `!`, `*`, or `...`
-must be quoted as JSON strings.
-
-For example:
-
-```javascript
-parser.configure({props: [
-  styleTags({
-    // Style Number and BigNumber nodes
-    "Number BigNumber": tags.number,
-    // Style Escape nodes whose parent is String
-    "String/Escape": tags.escape,
-    // Style anything inside Attributes nodes
-    "Attributes!": tags.meta,
-    // Add a style to all content inside Italic nodes
-    "Italic/...": tags.emphasis,
-    // Style InvalidString nodes as both `string` and `invalid`
-    "InvalidString": [tags.string, tags.invalid],
-    // Style the node named "/" as punctuation
-    '"/"': tags.punctuation
-  })
-]})
-```
-*/
-function styleTags(spec) {
-    let byName = Object.create(null);
-    for (let prop in spec) {
-        let tags = spec[prop];
-        if (!Array.isArray(tags))
-            tags = [tags];
-        for (let part of prop.split(" "))
-            if (part) {
-                let pieces = [], mode = 2 /* Mode.Normal */, rest = part;
-                for (let pos = 0;;) {
-                    if (rest == "..." && pos > 0 && pos + 3 == part.length) {
-                        mode = 1 /* Mode.Inherit */;
-                        break;
-                    }
-                    let m = /^"(?:[^"\\]|\\.)*?"|[^\/!]+/.exec(rest);
-                    if (!m)
-                        throw new RangeError("Invalid path: " + part);
-                    pieces.push(m[0] == "*" ? "" : m[0][0] == '"' ? JSON.parse(m[0]) : m[0]);
-                    pos += m[0].length;
-                    if (pos == part.length)
-                        break;
-                    let next = part[pos++];
-                    if (pos == part.length && next == "!") {
-                        mode = 0 /* Mode.Opaque */;
-                        break;
-                    }
-                    if (next != "/")
-                        throw new RangeError("Invalid path: " + part);
-                    rest = part.slice(pos);
-                }
-                let last = pieces.length - 1, inner = pieces[last];
-                if (!inner)
-                    throw new RangeError("Invalid path: " + part);
-                let rule = new Rule(tags, mode, last > 0 ? pieces.slice(0, last) : null);
-                byName[inner] = rule.sort(byName[inner]);
-            }
-    }
-    return ruleNodeProp.add(byName);
-}
-const ruleNodeProp = new NodeProp({
-    combine(a, b) {
-        let cur, root, take;
-        while (a || b) {
-            if (!a || b && a.depth >= b.depth) {
-                take = b;
-                b = b.next;
-            }
-            else {
-                take = a;
-                a = a.next;
-            }
-            if (cur && cur.mode == take.mode && !take.context && !cur.context)
-                continue;
-            let copy = new Rule(take.tags, take.mode, take.context);
-            if (cur)
-                cur.next = copy;
-            else
-                root = copy;
-            cur = copy;
-        }
-        return root;
-    }
-});
-class Rule {
-    constructor(tags, mode, context, next) {
-        this.tags = tags;
-        this.mode = mode;
-        this.context = context;
-        this.next = next;
-    }
-    get opaque() { return this.mode == 0 /* Mode.Opaque */; }
-    get inherit() { return this.mode == 1 /* Mode.Inherit */; }
-    sort(other) {
-        if (!other || other.depth < this.depth) {
-            this.next = other;
-            return this;
-        }
-        other.next = this.sort(other.next);
-        return other;
-    }
-    get depth() { return this.context ? this.context.length : 0; }
-}
-Rule.empty = new Rule([], 2 /* Mode.Normal */, null);
-/**
-Define a [highlighter](#highlight.Highlighter) from an array of
-tag/class pairs. Classes associated with more specific tags will
-take precedence.
-*/
-function tagHighlighter(tags, options) {
-    let map = Object.create(null);
-    for (let style of tags) {
-        if (!Array.isArray(style.tag))
-            map[style.tag.id] = style.class;
-        else
-            for (let tag of style.tag)
-                map[tag.id] = style.class;
-    }
-    let { scope, all = null } = options || {};
-    return {
-        style: (tags) => {
-            let cls = all;
-            for (let tag of tags) {
-                for (let sub of tag.set) {
-                    let tagClass = map[sub.id];
-                    if (tagClass) {
-                        cls = cls ? cls + " " + tagClass : tagClass;
-                        break;
-                    }
-                }
-            }
-            return cls;
-        },
-        scope
-    };
-}
-function highlightTags(highlighters, tags) {
-    let result = null;
-    for (let highlighter of highlighters) {
-        let value = highlighter.style(tags);
-        if (value)
-            result = result ? result + " " + value : value;
-    }
-    return result;
-}
-/**
-Highlight the given [tree](#common.Tree) with the given
-[highlighter](#highlight.Highlighter). Often, the higher-level
-[`highlightCode`](#highlight.highlightCode) function is easier to
-use.
-*/
-function highlightTree(tree, highlighter, 
-/**
-Assign styling to a region of the text. Will be called, in order
-of position, for any ranges where more than zero classes apply.
-`classes` is a space separated string of CSS classes.
-*/
-putStyle, 
-/**
-The start of the range to highlight.
-*/
-from = 0, 
-/**
-The end of the range.
-*/
-to = tree.length) {
-    let builder = new HighlightBuilder(from, Array.isArray(highlighter) ? highlighter : [highlighter], putStyle);
-    builder.highlightRange(tree.cursor(), from, to, "", builder.highlighters);
-    builder.flush(to);
-}
-class HighlightBuilder {
-    constructor(at, highlighters, span) {
-        this.at = at;
-        this.highlighters = highlighters;
-        this.span = span;
-        this.class = "";
-    }
-    startSpan(at, cls) {
-        if (cls != this.class) {
-            this.flush(at);
-            if (at > this.at)
-                this.at = at;
-            this.class = cls;
-        }
-    }
-    flush(to) {
-        if (to > this.at && this.class)
-            this.span(this.at, to, this.class);
-    }
-    highlightRange(cursor, from, to, inheritedClass, highlighters) {
-        let { type, from: start, to: end } = cursor;
-        if (start >= to || end <= from)
-            return;
-        if (type.isTop)
-            highlighters = this.highlighters.filter(h => !h.scope || h.scope(type));
-        let cls = inheritedClass;
-        let rule = getStyleTags(cursor) || Rule.empty;
-        let tagCls = highlightTags(highlighters, rule.tags);
-        if (tagCls) {
-            if (cls)
-                cls += " ";
-            cls += tagCls;
-            if (rule.mode == 1 /* Mode.Inherit */)
-                inheritedClass += (inheritedClass ? " " : "") + tagCls;
-        }
-        this.startSpan(Math.max(from, start), cls);
-        if (rule.opaque)
-            return;
-        let mounted = cursor.tree && cursor.tree.prop(NodeProp.mounted);
-        if (mounted && mounted.overlay) {
-            let inner = cursor.node.enter(mounted.overlay[0].from + start, 1);
-            let innerHighlighters = this.highlighters.filter(h => !h.scope || h.scope(mounted.tree.type));
-            let hasChild = cursor.firstChild();
-            for (let i = 0, pos = start;; i++) {
-                let next = i < mounted.overlay.length ? mounted.overlay[i] : null;
-                let nextPos = next ? next.from + start : end;
-                let rangeFrom = Math.max(from, pos), rangeTo = Math.min(to, nextPos);
-                if (rangeFrom < rangeTo && hasChild) {
-                    while (cursor.from < rangeTo) {
-                        this.highlightRange(cursor, rangeFrom, rangeTo, inheritedClass, highlighters);
-                        this.startSpan(Math.min(rangeTo, cursor.to), cls);
-                        if (cursor.to >= nextPos || !cursor.nextSibling())
-                            break;
-                    }
-                }
-                if (!next || nextPos > to)
-                    break;
-                pos = next.to + start;
-                if (pos > from) {
-                    this.highlightRange(inner.cursor(), Math.max(from, next.from + start), Math.min(to, pos), "", innerHighlighters);
-                    this.startSpan(Math.min(to, pos), cls);
-                }
-            }
-            if (hasChild)
-                cursor.parent();
-        }
-        else if (cursor.firstChild()) {
-            if (mounted)
-                inheritedClass = "";
-            do {
-                if (cursor.to <= from)
-                    continue;
-                if (cursor.from >= to)
-                    break;
-                this.highlightRange(cursor, from, to, inheritedClass, highlighters);
-                this.startSpan(Math.min(to, cursor.to), cls);
-            } while (cursor.nextSibling());
-            cursor.parent();
-        }
-    }
-}
-/**
-Match a syntax node's [highlight rules](#highlight.styleTags). If
-there's a match, return its set of tags, and whether it is
-opaque (uses a `!`) or applies to all child nodes (`/...`).
-*/
-function getStyleTags(node) {
-    let rule = node.type.prop(ruleNodeProp);
-    while (rule && rule.context && !node.matchContext(rule.context))
-        rule = rule.next;
-    return rule || null;
-}
-const t = Tag.define;
-const comment = t(), name = t(), typeName = t(name), propertyName = t(name), literal = t(), string = t(literal), number = t(literal), content = t(), heading = t(content), keyword = t(), operator = t(), punctuation = t(), bracket = t(punctuation), meta = t();
-/**
-The default set of highlighting [tags](#highlight.Tag).
-
-This collection is heavily biased towards programming languages,
-and necessarily incomplete. A full ontology of syntactic
-constructs would fill a stack of books, and be impractical to
-write themes for. So try to make do with this set. If all else
-fails, [open an
-issue](https://github.com/codemirror/codemirror.next) to propose a
-new tag, or [define](#highlight.Tag^define) a local custom tag for
-your use case.
-
-Note that it is not obligatory to always attach the most specific
-tag possible to an element—if your grammar can't easily
-distinguish a certain type of element (such as a local variable),
-it is okay to style it as its more general variant (a variable).
-
-For tags that extend some parent tag, the documentation links to
-the parent.
-*/
-const tags = {
-    /**
-    A comment.
-    */
-    comment,
-    /**
-    A line [comment](#highlight.tags.comment).
-    */
-    lineComment: t(comment),
-    /**
-    A block [comment](#highlight.tags.comment).
-    */
-    blockComment: t(comment),
-    /**
-    A documentation [comment](#highlight.tags.comment).
-    */
-    docComment: t(comment),
-    /**
-    Any kind of identifier.
-    */
-    name,
-    /**
-    The [name](#highlight.tags.name) of a variable.
-    */
-    variableName: t(name),
-    /**
-    A type [name](#highlight.tags.name).
-    */
-    typeName: typeName,
-    /**
-    A tag name (subtag of [`typeName`](#highlight.tags.typeName)).
-    */
-    tagName: t(typeName),
-    /**
-    A property or field [name](#highlight.tags.name).
-    */
-    propertyName: propertyName,
-    /**
-    An attribute name (subtag of [`propertyName`](#highlight.tags.propertyName)).
-    */
-    attributeName: t(propertyName),
-    /**
-    The [name](#highlight.tags.name) of a class.
-    */
-    className: t(name),
-    /**
-    A label [name](#highlight.tags.name).
-    */
-    labelName: t(name),
-    /**
-    A namespace [name](#highlight.tags.name).
-    */
-    namespace: t(name),
-    /**
-    The [name](#highlight.tags.name) of a macro.
-    */
-    macroName: t(name),
-    /**
-    A literal value.
-    */
-    literal,
-    /**
-    A string [literal](#highlight.tags.literal).
-    */
-    string,
-    /**
-    A documentation [string](#highlight.tags.string).
-    */
-    docString: t(string),
-    /**
-    A character literal (subtag of [string](#highlight.tags.string)).
-    */
-    character: t(string),
-    /**
-    An attribute value (subtag of [string](#highlight.tags.string)).
-    */
-    attributeValue: t(string),
-    /**
-    A number [literal](#highlight.tags.literal).
-    */
-    number,
-    /**
-    An integer [number](#highlight.tags.number) literal.
-    */
-    integer: t(number),
-    /**
-    A floating-point [number](#highlight.tags.number) literal.
-    */
-    float: t(number),
-    /**
-    A boolean [literal](#highlight.tags.literal).
-    */
-    bool: t(literal),
-    /**
-    Regular expression [literal](#highlight.tags.literal).
-    */
-    regexp: t(literal),
-    /**
-    An escape [literal](#highlight.tags.literal), for example a
-    backslash escape in a string.
-    */
-    escape: t(literal),
-    /**
-    A color [literal](#highlight.tags.literal).
-    */
-    color: t(literal),
-    /**
-    A URL [literal](#highlight.tags.literal).
-    */
-    url: t(literal),
-    /**
-    A language keyword.
-    */
-    keyword,
-    /**
-    The [keyword](#highlight.tags.keyword) for the self or this
-    object.
-    */
-    self: t(keyword),
-    /**
-    The [keyword](#highlight.tags.keyword) for null.
-    */
-    null: t(keyword),
-    /**
-    A [keyword](#highlight.tags.keyword) denoting some atomic value.
-    */
-    atom: t(keyword),
-    /**
-    A [keyword](#highlight.tags.keyword) that represents a unit.
-    */
-    unit: t(keyword),
-    /**
-    A modifier [keyword](#highlight.tags.keyword).
-    */
-    modifier: t(keyword),
-    /**
-    A [keyword](#highlight.tags.keyword) that acts as an operator.
-    */
-    operatorKeyword: t(keyword),
-    /**
-    A control-flow related [keyword](#highlight.tags.keyword).
-    */
-    controlKeyword: t(keyword),
-    /**
-    A [keyword](#highlight.tags.keyword) that defines something.
-    */
-    definitionKeyword: t(keyword),
-    /**
-    A [keyword](#highlight.tags.keyword) related to defining or
-    interfacing with modules.
-    */
-    moduleKeyword: t(keyword),
-    /**
-    An operator.
-    */
-    operator,
-    /**
-    An [operator](#highlight.tags.operator) that dereferences something.
-    */
-    derefOperator: t(operator),
-    /**
-    Arithmetic-related [operator](#highlight.tags.operator).
-    */
-    arithmeticOperator: t(operator),
-    /**
-    Logical [operator](#highlight.tags.operator).
-    */
-    logicOperator: t(operator),
-    /**
-    Bit [operator](#highlight.tags.operator).
-    */
-    bitwiseOperator: t(operator),
-    /**
-    Comparison [operator](#highlight.tags.operator).
-    */
-    compareOperator: t(operator),
-    /**
-    [Operator](#highlight.tags.operator) that updates its operand.
-    */
-    updateOperator: t(operator),
-    /**
-    [Operator](#highlight.tags.operator) that defines something.
-    */
-    definitionOperator: t(operator),
-    /**
-    Type-related [operator](#highlight.tags.operator).
-    */
-    typeOperator: t(operator),
-    /**
-    Control-flow [operator](#highlight.tags.operator).
-    */
-    controlOperator: t(operator),
-    /**
-    Program or markup punctuation.
-    */
-    punctuation,
-    /**
-    [Punctuation](#highlight.tags.punctuation) that separates
-    things.
-    */
-    separator: t(punctuation),
-    /**
-    Bracket-style [punctuation](#highlight.tags.punctuation).
-    */
-    bracket,
-    /**
-    Angle [brackets](#highlight.tags.bracket) (usually `<` and `>`
-    tokens).
-    */
-    angleBracket: t(bracket),
-    /**
-    Square [brackets](#highlight.tags.bracket) (usually `[` and `]`
-    tokens).
-    */
-    squareBracket: t(bracket),
-    /**
-    Parentheses (usually `(` and `)` tokens). Subtag of
-    [bracket](#highlight.tags.bracket).
-    */
-    paren: t(bracket),
-    /**
-    Braces (usually `{` and `}` tokens). Subtag of
-    [bracket](#highlight.tags.bracket).
-    */
-    brace: t(bracket),
-    /**
-    Content, for example plain text in XML or markup documents.
-    */
-    content,
-    /**
-    [Content](#highlight.tags.content) that represents a heading.
-    */
-    heading,
-    /**
-    A level 1 [heading](#highlight.tags.heading).
-    */
-    heading1: t(heading),
-    /**
-    A level 2 [heading](#highlight.tags.heading).
-    */
-    heading2: t(heading),
-    /**
-    A level 3 [heading](#highlight.tags.heading).
-    */
-    heading3: t(heading),
-    /**
-    A level 4 [heading](#highlight.tags.heading).
-    */
-    heading4: t(heading),
-    /**
-    A level 5 [heading](#highlight.tags.heading).
-    */
-    heading5: t(heading),
-    /**
-    A level 6 [heading](#highlight.tags.heading).
-    */
-    heading6: t(heading),
-    /**
-    A prose [content](#highlight.tags.content) separator (such as a horizontal rule).
-    */
-    contentSeparator: t(content),
-    /**
-    [Content](#highlight.tags.content) that represents a list.
-    */
-    list: t(content),
-    /**
-    [Content](#highlight.tags.content) that represents a quote.
-    */
-    quote: t(content),
-    /**
-    [Content](#highlight.tags.content) that is emphasized.
-    */
-    emphasis: t(content),
-    /**
-    [Content](#highlight.tags.content) that is styled strong.
-    */
-    strong: t(content),
-    /**
-    [Content](#highlight.tags.content) that is part of a link.
-    */
-    link: t(content),
-    /**
-    [Content](#highlight.tags.content) that is styled as code or
-    monospace.
-    */
-    monospace: t(content),
-    /**
-    [Content](#highlight.tags.content) that has a strike-through
-    style.
-    */
-    strikethrough: t(content),
-    /**
-    Inserted text in a change-tracking format.
-    */
-    inserted: t(),
-    /**
-    Deleted text.
-    */
-    deleted: t(),
-    /**
-    Changed text.
-    */
-    changed: t(),
-    /**
-    An invalid or unsyntactic element.
-    */
-    invalid: t(),
-    /**
-    Metadata or meta-instruction.
-    */
-    meta,
-    /**
-    [Metadata](#highlight.tags.meta) that applies to the entire
-    document.
-    */
-    documentMeta: t(meta),
-    /**
-    [Metadata](#highlight.tags.meta) that annotates or adds
-    attributes to a given syntactic element.
-    */
-    annotation: t(meta),
-    /**
-    Processing instruction or preprocessor directive. Subtag of
-    [meta](#highlight.tags.meta).
-    */
-    processingInstruction: t(meta),
-    /**
-    [Modifier](#highlight.Tag^defineModifier) that indicates that a
-    given element is being defined. Expected to be used with the
-    various [name](#highlight.tags.name) tags.
-    */
-    definition: Tag.defineModifier("definition"),
-    /**
-    [Modifier](#highlight.Tag^defineModifier) that indicates that
-    something is constant. Mostly expected to be used with
-    [variable names](#highlight.tags.variableName).
-    */
-    constant: Tag.defineModifier("constant"),
-    /**
-    [Modifier](#highlight.Tag^defineModifier) used to indicate that
-    a [variable](#highlight.tags.variableName) or [property
-    name](#highlight.tags.propertyName) is being called or defined
-    as a function.
-    */
-    function: Tag.defineModifier("function"),
-    /**
-    [Modifier](#highlight.Tag^defineModifier) that can be applied to
-    [names](#highlight.tags.name) to indicate that they belong to
-    the language's standard environment.
-    */
-    standard: Tag.defineModifier("standard"),
-    /**
-    [Modifier](#highlight.Tag^defineModifier) that indicates a given
-    [names](#highlight.tags.name) is local to some scope.
-    */
-    local: Tag.defineModifier("local"),
-    /**
-    A generic variant [modifier](#highlight.Tag^defineModifier) that
-    can be used to tag language-specific alternative variants of
-    some common tag. It is recommended for themes to define special
-    forms of at least the [string](#highlight.tags.string) and
-    [variable name](#highlight.tags.variableName) tags, since those
-    come up a lot.
-    */
-    special: Tag.defineModifier("special")
-};
-for (let name in tags) {
-    let val = tags[name];
-    if (val instanceof Tag)
-        val.name = name;
-}
-/**
-This is a highlighter that adds stable, predictable classes to
-tokens, for styling with external CSS.
-
-The following tags are mapped to their name prefixed with `"tok-"`
-(for example `"tok-comment"`):
-
-* [`link`](#highlight.tags.link)
-* [`heading`](#highlight.tags.heading)
-* [`emphasis`](#highlight.tags.emphasis)
-* [`strong`](#highlight.tags.strong)
-* [`keyword`](#highlight.tags.keyword)
-* [`atom`](#highlight.tags.atom)
-* [`bool`](#highlight.tags.bool)
-* [`url`](#highlight.tags.url)
-* [`labelName`](#highlight.tags.labelName)
-* [`inserted`](#highlight.tags.inserted)
-* [`deleted`](#highlight.tags.deleted)
-* [`literal`](#highlight.tags.literal)
-* [`string`](#highlight.tags.string)
-* [`number`](#highlight.tags.number)
-* [`variableName`](#highlight.tags.variableName)
-* [`typeName`](#highlight.tags.typeName)
-* [`namespace`](#highlight.tags.namespace)
-* [`className`](#highlight.tags.className)
-* [`macroName`](#highlight.tags.macroName)
-* [`propertyName`](#highlight.tags.propertyName)
-* [`operator`](#highlight.tags.operator)
-* [`comment`](#highlight.tags.comment)
-* [`meta`](#highlight.tags.meta)
-* [`punctuation`](#highlight.tags.punctuation)
-* [`invalid`](#highlight.tags.invalid)
-
-In addition, these mappings are provided:
-
-* [`regexp`](#highlight.tags.regexp),
-  [`escape`](#highlight.tags.escape), and
-  [`special`](#highlight.tags.special)[`(string)`](#highlight.tags.string)
-  are mapped to `"tok-string2"`
-* [`special`](#highlight.tags.special)[`(variableName)`](#highlight.tags.variableName)
-  to `"tok-variableName2"`
-* [`local`](#highlight.tags.local)[`(variableName)`](#highlight.tags.variableName)
-  to `"tok-variableName tok-local"`
-* [`definition`](#highlight.tags.definition)[`(variableName)`](#highlight.tags.variableName)
-  to `"tok-variableName tok-definition"`
-* [`definition`](#highlight.tags.definition)[`(propertyName)`](#highlight.tags.propertyName)
-  to `"tok-propertyName tok-definition"`
-*/
-tagHighlighter([
-    { tag: tags.link, class: "tok-link" },
-    { tag: tags.heading, class: "tok-heading" },
-    { tag: tags.emphasis, class: "tok-emphasis" },
-    { tag: tags.strong, class: "tok-strong" },
-    { tag: tags.keyword, class: "tok-keyword" },
-    { tag: tags.atom, class: "tok-atom" },
-    { tag: tags.bool, class: "tok-bool" },
-    { tag: tags.url, class: "tok-url" },
-    { tag: tags.labelName, class: "tok-labelName" },
-    { tag: tags.inserted, class: "tok-inserted" },
-    { tag: tags.deleted, class: "tok-deleted" },
-    { tag: tags.literal, class: "tok-literal" },
-    { tag: tags.string, class: "tok-string" },
-    { tag: tags.number, class: "tok-number" },
-    { tag: [tags.regexp, tags.escape, tags.special(tags.string)], class: "tok-string2" },
-    { tag: tags.variableName, class: "tok-variableName" },
-    { tag: tags.local(tags.variableName), class: "tok-variableName tok-local" },
-    { tag: tags.definition(tags.variableName), class: "tok-variableName tok-definition" },
-    { tag: tags.special(tags.variableName), class: "tok-variableName2" },
-    { tag: tags.definition(tags.propertyName), class: "tok-propertyName tok-definition" },
-    { tag: tags.typeName, class: "tok-typeName" },
-    { tag: tags.namespace, class: "tok-namespace" },
-    { tag: tags.className, class: "tok-className" },
-    { tag: tags.macroName, class: "tok-macroName" },
-    { tag: tags.propertyName, class: "tok-propertyName" },
-    { tag: tags.operator, class: "tok-operator" },
-    { tag: tags.comment, class: "tok-comment" },
-    { tag: tags.meta, class: "tok-meta" },
-    { tag: tags.invalid, class: "tok-invalid" },
-    { tag: tags.punctuation, class: "tok-punctuation" }
-]);
-
-var _a;
-/**
-Node prop stored in a parser's top syntax node to provide the
-facet that stores language-specific data for that language.
-*/
-const languageDataProp = /*@__PURE__*/new NodeProp();
-/**
-Syntax node prop used to register sublanguages. Should be added to
-the top level node type for the language.
-*/
-const sublanguageProp = /*@__PURE__*/new NodeProp();
-/**
-A language object manages parsing and per-language
-[metadata](https://codemirror.net/6/docs/ref/#state.EditorState.languageDataAt). Parse data is
-managed as a [Lezer](https://lezer.codemirror.net) tree. The class
-can be used directly, via the [`LRLanguage`](https://codemirror.net/6/docs/ref/#language.LRLanguage)
-subclass for [Lezer](https://lezer.codemirror.net/) LR parsers, or
-via the [`StreamLanguage`](https://codemirror.net/6/docs/ref/#language.StreamLanguage) subclass
-for stream parsers.
-*/
-class Language {
-    /**
-    Construct a language object. If you need to invoke this
-    directly, first define a data facet with
-    [`defineLanguageFacet`](https://codemirror.net/6/docs/ref/#language.defineLanguageFacet), and then
-    configure your parser to [attach](https://codemirror.net/6/docs/ref/#language.languageDataProp) it
-    to the language's outer syntax node.
-    */
-    constructor(
-    /**
-    The [language data](https://codemirror.net/6/docs/ref/#state.EditorState.languageDataAt) facet
-    used for this language.
-    */
-    data, parser, extraExtensions = [], 
-    /**
-    A language name.
-    */
-    name = "") {
-        this.data = data;
-        this.name = name;
-        // Kludge to define EditorState.tree as a debugging helper,
-        // without the EditorState package actually knowing about
-        // languages and lezer trees.
-        if (!EditorState.prototype.hasOwnProperty("tree"))
-            Object.defineProperty(EditorState.prototype, "tree", { get() { return syntaxTree(this); } });
-        this.parser = parser;
-        this.extension = [
-            language.of(this),
-            EditorState.languageData.of((state, pos, side) => {
-                let top = topNodeAt(state, pos, side), data = top.type.prop(languageDataProp);
-                if (!data)
-                    return [];
-                let base = state.facet(data), sub = top.type.prop(sublanguageProp);
-                if (sub) {
-                    let innerNode = top.resolve(pos - top.from, side);
-                    for (let sublang of sub)
-                        if (sublang.test(innerNode, state)) {
-                            let data = state.facet(sublang.facet);
-                            return sublang.type == "replace" ? data : data.concat(base);
-                        }
-                }
-                return base;
-            })
-        ].concat(extraExtensions);
-    }
-    /**
-    Query whether this language is active at the given position.
-    */
-    isActiveAt(state, pos, side = -1) {
-        return topNodeAt(state, pos, side).type.prop(languageDataProp) == this.data;
-    }
-    /**
-    Find the document regions that were parsed using this language.
-    The returned regions will _include_ any nested languages rooted
-    in this language, when those exist.
-    */
-    findRegions(state) {
-        let lang = state.facet(language);
-        if ((lang === null || lang === void 0 ? void 0 : lang.data) == this.data)
-            return [{ from: 0, to: state.doc.length }];
-        if (!lang || !lang.allowsNesting)
-            return [];
-        let result = [];
-        let explore = (tree, from) => {
-            if (tree.prop(languageDataProp) == this.data) {
-                result.push({ from, to: from + tree.length });
-                return;
-            }
-            let mount = tree.prop(NodeProp.mounted);
-            if (mount) {
-                if (mount.tree.prop(languageDataProp) == this.data) {
-                    if (mount.overlay)
-                        for (let r of mount.overlay)
-                            result.push({ from: r.from + from, to: r.to + from });
-                    else
-                        result.push({ from: from, to: from + tree.length });
-                    return;
-                }
-                else if (mount.overlay) {
-                    let size = result.length;
-                    explore(mount.tree, mount.overlay[0].from + from);
-                    if (result.length > size)
-                        return;
-                }
-            }
-            for (let i = 0; i < tree.children.length; i++) {
-                let ch = tree.children[i];
-                if (ch instanceof Tree)
-                    explore(ch, tree.positions[i] + from);
-            }
-        };
-        explore(syntaxTree(state), 0);
-        return result;
-    }
-    /**
-    Indicates whether this language allows nested languages. The
-    default implementation returns true.
-    */
-    get allowsNesting() { return true; }
-}
-/**
-@internal
-*/
-Language.setState = /*@__PURE__*/StateEffect.define();
-function topNodeAt(state, pos, side) {
-    let topLang = state.facet(language), tree = syntaxTree(state).topNode;
-    if (!topLang || topLang.allowsNesting) {
-        for (let node = tree; node; node = node.enter(pos, side, IterMode.ExcludeBuffers | IterMode.EnterBracketed))
-            if (node.type.isTop)
-                tree = node;
-    }
-    return tree;
-}
-/**
-Get the syntax tree for a state, which is the current (possibly
-incomplete) parse tree of the active
-[language](https://codemirror.net/6/docs/ref/#language.Language), or the empty tree if there is no
-language available.
-*/
-function syntaxTree(state) {
-    let field = state.field(Language.state, false);
-    return field ? field.tree : Tree.empty;
-}
-/**
-Lezer-style
-[`Input`](https://lezer.codemirror.net/docs/ref#common.Input)
-object for a [`Text`](https://codemirror.net/6/docs/ref/#state.Text) object.
-*/
-class DocInput {
-    /**
-    Create an input object for the given document.
-    */
-    constructor(doc) {
-        this.doc = doc;
-        this.cursorPos = 0;
-        this.string = "";
-        this.cursor = doc.iter();
-    }
-    get length() { return this.doc.length; }
-    syncTo(pos) {
-        this.string = this.cursor.next(pos - this.cursorPos).value;
-        this.cursorPos = pos + this.string.length;
-        return this.cursorPos - this.string.length;
-    }
-    chunk(pos) {
-        this.syncTo(pos);
-        return this.string;
-    }
-    get lineChunks() { return true; }
-    read(from, to) {
-        let stringStart = this.cursorPos - this.string.length;
-        if (from < stringStart || to >= this.cursorPos)
-            return this.doc.sliceString(from, to);
-        else
-            return this.string.slice(from - stringStart, to - stringStart);
-    }
-}
-let currentContext = null;
-/**
-A parse context provided to parsers working on the editor content.
-*/
-class ParseContext {
-    constructor(parser, 
-    /**
-    The current editor state.
-    */
-    state, 
-    /**
-    Tree fragments that can be reused by incremental re-parses.
-    */
-    fragments = [], 
-    /**
-    @internal
-    */
-    tree, 
-    /**
-    @internal
-    */
-    treeLen, 
-    /**
-    The current editor viewport (or some overapproximation
-    thereof). Intended to be used for opportunistically avoiding
-    work (in which case
-    [`skipUntilInView`](https://codemirror.net/6/docs/ref/#language.ParseContext.skipUntilInView)
-    should be called to make sure the parser is restarted when the
-    skipped region becomes visible).
-    */
-    viewport, 
-    /**
-    @internal
-    */
-    skipped, 
-    /**
-    This is where skipping parsers can register a promise that,
-    when resolved, will schedule a new parse. It is cleared when
-    the parse worker picks up the promise. @internal
-    */
-    scheduleOn) {
-        this.parser = parser;
-        this.state = state;
-        this.fragments = fragments;
-        this.tree = tree;
-        this.treeLen = treeLen;
-        this.viewport = viewport;
-        this.skipped = skipped;
-        this.scheduleOn = scheduleOn;
-        this.parse = null;
-        /**
-        @internal
-        */
-        this.tempSkipped = [];
-    }
-    /**
-    @internal
-    */
-    static create(parser, state, viewport) {
-        return new ParseContext(parser, state, [], Tree.empty, 0, viewport, [], null);
-    }
-    startParse() {
-        return this.parser.startParse(new DocInput(this.state.doc), this.fragments);
-    }
-    /**
-    @internal
-    */
-    work(until, upto) {
-        if (upto != null && upto >= this.state.doc.length)
-            upto = undefined;
-        if (this.tree != Tree.empty && this.isDone(upto !== null && upto !== void 0 ? upto : this.state.doc.length)) {
-            this.takeTree();
-            return true;
-        }
-        return this.withContext(() => {
-            var _a;
-            if (typeof until == "number") {
-                let endTime = Date.now() + until;
-                until = () => Date.now() > endTime;
-            }
-            if (!this.parse)
-                this.parse = this.startParse();
-            if (upto != null && (this.parse.stoppedAt == null || this.parse.stoppedAt > upto) &&
-                upto < this.state.doc.length)
-                this.parse.stopAt(upto);
-            for (;;) {
-                let done = this.parse.advance();
-                if (done) {
-                    this.fragments = this.withoutTempSkipped(TreeFragment.addTree(done, this.fragments, this.parse.stoppedAt != null));
-                    this.treeLen = (_a = this.parse.stoppedAt) !== null && _a !== void 0 ? _a : this.state.doc.length;
-                    this.tree = done;
-                    this.parse = null;
-                    if (this.treeLen < (upto !== null && upto !== void 0 ? upto : this.state.doc.length))
-                        this.parse = this.startParse();
-                    else
-                        return true;
-                }
-                if (until())
-                    return false;
-            }
-        });
-    }
-    /**
-    @internal
-    */
-    takeTree() {
-        let pos, tree;
-        if (this.parse && (pos = this.parse.parsedPos) >= this.treeLen) {
-            if (this.parse.stoppedAt == null || this.parse.stoppedAt > pos)
-                this.parse.stopAt(pos);
-            this.withContext(() => { while (!(tree = this.parse.advance())) { } });
-            this.treeLen = pos;
-            this.tree = tree;
-            this.fragments = this.withoutTempSkipped(TreeFragment.addTree(this.tree, this.fragments, true));
-            this.parse = null;
-        }
-    }
-    withContext(f) {
-        let prev = currentContext;
-        currentContext = this;
-        try {
-            return f();
-        }
-        finally {
-            currentContext = prev;
-        }
-    }
-    withoutTempSkipped(fragments) {
-        for (let r; r = this.tempSkipped.pop();)
-            fragments = cutFragments(fragments, r.from, r.to);
-        return fragments;
-    }
-    /**
-    @internal
-    */
-    changes(changes, newState) {
-        let { fragments, tree, treeLen, viewport, skipped } = this;
-        this.takeTree();
-        if (!changes.empty) {
-            let ranges = [];
-            changes.iterChangedRanges((fromA, toA, fromB, toB) => ranges.push({ fromA, toA, fromB, toB }));
-            fragments = TreeFragment.applyChanges(fragments, ranges);
-            tree = Tree.empty;
-            treeLen = 0;
-            viewport = { from: changes.mapPos(viewport.from, -1), to: changes.mapPos(viewport.to, 1) };
-            if (this.skipped.length) {
-                skipped = [];
-                for (let r of this.skipped) {
-                    let from = changes.mapPos(r.from, 1), to = changes.mapPos(r.to, -1);
-                    if (from < to)
-                        skipped.push({ from, to });
-                }
-            }
-        }
-        return new ParseContext(this.parser, newState, fragments, tree, treeLen, viewport, skipped, this.scheduleOn);
-    }
-    /**
-    @internal
-    */
-    updateViewport(viewport) {
-        if (this.viewport.from == viewport.from && this.viewport.to == viewport.to)
-            return false;
-        this.viewport = viewport;
-        let startLen = this.skipped.length;
-        for (let i = 0; i < this.skipped.length; i++) {
-            let { from, to } = this.skipped[i];
-            if (from < viewport.to && to > viewport.from) {
-                this.fragments = cutFragments(this.fragments, from, to);
-                this.skipped.splice(i--, 1);
-            }
-        }
-        if (this.skipped.length >= startLen)
-            return false;
-        this.reset();
-        return true;
-    }
-    /**
-    @internal
-    */
-    reset() {
-        if (this.parse) {
-            this.takeTree();
-            this.parse = null;
-        }
-    }
-    /**
-    Notify the parse scheduler that the given region was skipped
-    because it wasn't in view, and the parse should be restarted
-    when it comes into view.
-    */
-    skipUntilInView(from, to) {
-        this.skipped.push({ from, to });
-    }
-    /**
-    Returns a parser intended to be used as placeholder when
-    asynchronously loading a nested parser. It'll skip its input and
-    mark it as not-really-parsed, so that the next update will parse
-    it again.
-    
-    When `until` is given, a reparse will be scheduled when that
-    promise resolves.
-    */
-    static getSkippingParser(until) {
-        return new class extends Parser {
-            createParse(input, fragments, ranges) {
-                let from = ranges[0].from, to = ranges[ranges.length - 1].to;
-                let parser = {
-                    parsedPos: from,
-                    advance() {
-                        let cx = currentContext;
-                        if (cx) {
-                            for (let r of ranges)
-                                cx.tempSkipped.push(r);
-                            if (until)
-                                cx.scheduleOn = cx.scheduleOn ? Promise.all([cx.scheduleOn, until]) : until;
-                        }
-                        this.parsedPos = to;
-                        return new Tree(NodeType.none, [], [], to - from);
-                    },
-                    stoppedAt: null,
-                    stopAt() { }
-                };
-                return parser;
-            }
-        };
-    }
-    /**
-    @internal
-    */
-    isDone(upto) {
-        upto = Math.min(upto, this.state.doc.length);
-        let frags = this.fragments;
-        return this.treeLen >= upto && frags.length && frags[0].from == 0 && frags[0].to >= upto;
-    }
-    /**
-    Get the context for the current parse, or `null` if no editor
-    parse is in progress.
-    */
-    static get() { return currentContext; }
-}
-function cutFragments(fragments, from, to) {
-    return TreeFragment.applyChanges(fragments, [{ fromA: from, toA: to, fromB: from, toB: to }]);
-}
-class LanguageState {
-    constructor(
-    // A mutable parse state that is used to preserve work done during
-    // the lifetime of a state when moving to the next state.
-    context) {
-        this.context = context;
-        this.tree = context.tree;
-    }
-    apply(tr) {
-        if (!tr.docChanged && this.tree == this.context.tree)
-            return this;
-        let newCx = this.context.changes(tr.changes, tr.state);
-        // If the previous parse wasn't done, go forward only up to its
-        // end position or the end of the viewport, to avoid slowing down
-        // state updates with parse work beyond the viewport.
-        let upto = this.context.treeLen == tr.startState.doc.length ? undefined
-            : Math.max(tr.changes.mapPos(this.context.treeLen), newCx.viewport.to);
-        if (!newCx.work(20 /* Work.Apply */, upto))
-            newCx.takeTree();
-        return new LanguageState(newCx);
-    }
-    static init(state) {
-        let vpTo = Math.min(3000 /* Work.InitViewport */, state.doc.length);
-        let parseState = ParseContext.create(state.facet(language).parser, state, { from: 0, to: vpTo });
-        if (!parseState.work(20 /* Work.Apply */, vpTo))
-            parseState.takeTree();
-        return new LanguageState(parseState);
-    }
-}
-Language.state = /*@__PURE__*/StateField.define({
-    create: LanguageState.init,
-    update(value, tr) {
-        for (let e of tr.effects)
-            if (e.is(Language.setState))
-                return e.value;
-        if (tr.startState.facet(language) != tr.state.facet(language))
-            return LanguageState.init(tr.state);
-        return value.apply(tr);
-    }
-});
-let requestIdle = (callback) => {
-    let timeout = setTimeout(() => callback(), 500 /* Work.MaxPause */);
-    return () => clearTimeout(timeout);
-};
-if (typeof requestIdleCallback != "undefined")
-    requestIdle = (callback) => {
-        let idle = -1, timeout = setTimeout(() => {
-            idle = requestIdleCallback(callback, { timeout: 500 /* Work.MaxPause */ - 100 /* Work.MinPause */ });
-        }, 100 /* Work.MinPause */);
-        return () => idle < 0 ? clearTimeout(timeout) : cancelIdleCallback(idle);
-    };
-const isInputPending = typeof navigator != "undefined" && ((_a = navigator.scheduling) === null || _a === void 0 ? void 0 : _a.isInputPending)
-    ? () => navigator.scheduling.isInputPending() : null;
-const parseWorker = /*@__PURE__*/ViewPlugin.fromClass(class ParseWorker {
-    constructor(view) {
-        this.view = view;
-        this.working = null;
-        this.workScheduled = 0;
-        // End of the current time chunk
-        this.chunkEnd = -1;
-        // Milliseconds of budget left for this chunk
-        this.chunkBudget = -1;
-        this.work = this.work.bind(this);
-        this.scheduleWork();
-    }
-    update(update) {
-        let cx = this.view.state.field(Language.state).context;
-        if (cx.updateViewport(update.view.viewport) || this.view.viewport.to > cx.treeLen)
-            this.scheduleWork();
-        if (update.docChanged || update.selectionSet) {
-            if (this.view.hasFocus)
-                this.chunkBudget += 50 /* Work.ChangeBonus */;
-            this.scheduleWork();
-        }
-        this.checkAsyncSchedule(cx);
-    }
-    scheduleWork() {
-        if (this.working)
-            return;
-        let { state } = this.view, field = state.field(Language.state);
-        if (field.tree != field.context.tree || !field.context.isDone(state.doc.length))
-            this.working = requestIdle(this.work);
-    }
-    work(deadline) {
-        this.working = null;
-        let now = Date.now();
-        if (this.chunkEnd < now && (this.chunkEnd < 0 || this.view.hasFocus)) { // Start a new chunk
-            this.chunkEnd = now + 30000 /* Work.ChunkTime */;
-            this.chunkBudget = 3000 /* Work.ChunkBudget */;
-        }
-        if (this.chunkBudget <= 0)
-            return; // No more budget
-        let { state, viewport: { to: vpTo } } = this.view, field = state.field(Language.state);
-        if (field.tree == field.context.tree && field.context.isDone(vpTo + 100000 /* Work.MaxParseAhead */))
-            return;
-        let endTime = Date.now() + Math.min(this.chunkBudget, 100 /* Work.Slice */, deadline && !isInputPending ? Math.max(25 /* Work.MinSlice */, deadline.timeRemaining() - 5) : 1e9);
-        let viewportFirst = field.context.treeLen < vpTo && state.doc.length > vpTo + 1000;
-        let done = field.context.work(() => {
-            return isInputPending && isInputPending() || Date.now() > endTime;
-        }, vpTo + (viewportFirst ? 0 : 100000 /* Work.MaxParseAhead */));
-        this.chunkBudget -= Date.now() - now;
-        if (done || this.chunkBudget <= 0) {
-            field.context.takeTree();
-            this.view.dispatch({ effects: Language.setState.of(new LanguageState(field.context)) });
-        }
-        if (this.chunkBudget > 0 && !(done && !viewportFirst))
-            this.scheduleWork();
-        this.checkAsyncSchedule(field.context);
-    }
-    checkAsyncSchedule(cx) {
-        if (cx.scheduleOn) {
-            this.workScheduled++;
-            cx.scheduleOn
-                .then(() => this.scheduleWork())
-                .catch(err => logException(this.view.state, err))
-                .then(() => this.workScheduled--);
-            cx.scheduleOn = null;
-        }
-    }
-    destroy() {
-        if (this.working)
-            this.working();
-    }
-    isWorking() {
-        return !!(this.working || this.workScheduled > 0);
-    }
-}, {
-    eventHandlers: { focus() { this.scheduleWork(); } }
-});
-/**
-The facet used to associate a language with an editor state. Used
-by `Language` object's `extension` property (so you don't need to
-manually wrap your languages in this). Can be used to access the
-current language on a state.
-*/
-const language = /*@__PURE__*/Facet.define({
-    combine(languages) { return languages.length ? languages[0] : null; },
-    enables: language => [
-        Language.state,
-        parseWorker,
-        EditorView.contentAttributes.compute([language], state => {
-            let lang = state.facet(language);
-            return lang && lang.name ? { "data-language": lang.name } : {};
-        })
-    ]
-});
-
-/**
-A highlight style associates CSS styles with highlighting
-[tags](https://lezer.codemirror.net/docs/ref#highlight.Tag).
-*/
-class HighlightStyle {
-    constructor(
-    /**
-    The tag styles used to create this highlight style.
-    */
-    specs, options) {
-        this.specs = specs;
-        let modSpec;
-        function def(spec) {
-            let cls = StyleModule.newName();
-            (modSpec || (modSpec = Object.create(null)))["." + cls] = spec;
-            return cls;
-        }
-        const all = typeof options.all == "string" ? options.all : options.all ? def(options.all) : undefined;
-        const scopeOpt = options.scope;
-        this.scope = scopeOpt instanceof Language ? (type) => type.prop(languageDataProp) == scopeOpt.data
-            : scopeOpt ? (type) => type == scopeOpt : undefined;
-        this.style = tagHighlighter(specs.map(style => ({
-            tag: style.tag,
-            class: style.class || def(Object.assign({}, style, { tag: null }))
-        })), {
-            all,
-        }).style;
-        this.module = modSpec ? new StyleModule(modSpec) : null;
-        this.themeType = options.themeType;
-    }
-    /**
-    Create a highlighter style that associates the given styles to
-    the given tags. The specs must be objects that hold a style tag
-    or array of tags in their `tag` property, and either a single
-    `class` property providing a static CSS class (for highlighter
-    that rely on external styling), or a
-    [`style-mod`](https://github.com/marijnh/style-mod#documentation)-style
-    set of CSS properties (which define the styling for those tags).
-    
-    The CSS rules created for a highlighter will be emitted in the
-    order of the spec's properties. That means that for elements that
-    have multiple tags associated with them, styles defined further
-    down in the list will have a higher CSS precedence than styles
-    defined earlier.
-    */
-    static define(specs, options) {
-        return new HighlightStyle(specs, options || {});
-    }
-}
-const highlighterFacet = /*@__PURE__*/Facet.define();
-const fallbackHighlighter = /*@__PURE__*/Facet.define({
-    combine(values) { return values.length ? [values[0]] : null; }
-});
-function getHighlighters(state) {
-    let main = state.facet(highlighterFacet);
-    return main.length ? main : state.facet(fallbackHighlighter);
-}
-/**
-Wrap a highlighter in an editor extension that uses it to apply
-syntax highlighting to the editor content.
-
-When multiple (non-fallback) styles are provided, the styling
-applied is the union of the classes they emit.
-*/
-function syntaxHighlighting(highlighter, options) {
-    let ext = [treeHighlighter], themeType;
-    if (highlighter instanceof HighlightStyle) {
-        if (highlighter.module)
-            ext.push(EditorView.styleModule.of(highlighter.module));
-        themeType = highlighter.themeType;
-    }
-    if (themeType)
-        ext.push(highlighterFacet.computeN([EditorView.darkTheme], state => {
-            return state.facet(EditorView.darkTheme) == (themeType == "dark") ? [highlighter] : [];
-        }));
-    else
-        ext.push(highlighterFacet.of(highlighter));
-    return ext;
-}
-class TreeHighlighter {
-    constructor(view) {
-        this.markCache = Object.create(null);
-        this.tree = syntaxTree(view.state);
-        this.decorations = this.buildDeco(view, getHighlighters(view.state));
-        this.decoratedTo = view.viewport.to;
-    }
-    update(update) {
-        let tree = syntaxTree(update.state), highlighters = getHighlighters(update.state);
-        let styleChange = highlighters != getHighlighters(update.startState);
-        let { viewport } = update.view, decoratedToMapped = update.changes.mapPos(this.decoratedTo, 1);
-        if (tree.length < viewport.to && !styleChange && tree.type == this.tree.type && decoratedToMapped >= viewport.to) {
-            this.decorations = this.decorations.map(update.changes);
-            this.decoratedTo = decoratedToMapped;
-        }
-        else if (tree != this.tree || update.viewportChanged || styleChange) {
-            this.tree = tree;
-            this.decorations = this.buildDeco(update.view, highlighters);
-            this.decoratedTo = viewport.to;
-        }
-    }
-    buildDeco(view, highlighters) {
-        if (!highlighters || !this.tree.length)
-            return Decoration.none;
-        let builder = new RangeSetBuilder();
-        for (let { from, to } of view.visibleRanges) {
-            highlightTree(this.tree, highlighters, (from, to, style) => {
-                builder.add(from, to, this.markCache[style] || (this.markCache[style] = Decoration.mark({ class: style })));
-            }, from, to);
-        }
-        return builder.finish();
-    }
-}
-const treeHighlighter = /*@__PURE__*/Prec.high(/*@__PURE__*/ViewPlugin.fromClass(TreeHighlighter, {
-    decorations: v => v.decorations
-}));
-const noTokens = /*@__PURE__*/Object.create(null);
-const typeArray = [NodeType.none];
-const warned = [];
-// Cache of node types by name and tags
-const byTag = /*@__PURE__*/Object.create(null);
-const defaultTable = /*@__PURE__*/Object.create(null);
-for (let [legacyName, name] of [
-    ["variable", "variableName"],
-    ["variable-2", "variableName.special"],
-    ["string-2", "string.special"],
-    ["def", "variableName.definition"],
-    ["tag", "tagName"],
-    ["attribute", "attributeName"],
-    ["type", "typeName"],
-    ["builtin", "variableName.standard"],
-    ["qualifier", "modifier"],
-    ["error", "invalid"],
-    ["header", "heading"],
-    ["property", "propertyName"]
-])
-    defaultTable[legacyName] = /*@__PURE__*/createTokenType(noTokens, name);
-function warnForPart(part, msg) {
-    if (warned.indexOf(part) > -1)
-        return;
-    warned.push(part);
-    console.warn(msg);
-}
-function createTokenType(extra, tagStr) {
-    let tags$1 = [];
-    for (let name of tagStr.split(" ")) {
-        let found = [];
-        for (let part of name.split(".")) {
-            let value = (extra[part] || tags[part]);
-            if (!value) {
-                warnForPart(part, `Unknown highlighting tag ${part}`);
-            }
-            else if (typeof value == "function") {
-                if (!found.length)
-                    warnForPart(part, `Modifier ${part} used at start of tag`);
-                else
-                    found = found.map(value);
-            }
-            else {
-                if (found.length)
-                    warnForPart(part, `Tag ${part} used as modifier`);
-                else
-                    found = Array.isArray(value) ? value : [value];
-            }
-        }
-        for (let tag of found)
-            tags$1.push(tag);
-    }
-    if (!tags$1.length)
-        return 0;
-    let name = tagStr.replace(/ /g, "_"), key = name + " " + tags$1.map(t => t.id);
-    let known = byTag[key];
-    if (known)
-        return known.id;
-    let type = byTag[key] = NodeType.define({
-        id: typeArray.length,
-        name,
-        props: [styleTags({ [name]: tags$1 })]
-    });
-    typeArray.push(type);
-    return type.id;
-}
-({
-    rtl: /*@__PURE__*/Decoration.mark({ class: "cm-iso", inclusive: true, attributes: { dir: "rtl" }, bidiIsolate: Direction.RTL }),
-    ltr: /*@__PURE__*/Decoration.mark({ class: "cm-iso", inclusive: true, attributes: { dir: "ltr" }, bidiIsolate: Direction.LTR })});
-
-class SelectedDiagnostic {
-    constructor(from, to, diagnostic) {
-        this.from = from;
-        this.to = to;
-        this.diagnostic = diagnostic;
-    }
-}
-class LintState {
-    constructor(diagnostics, panel, selected) {
-        this.diagnostics = diagnostics;
-        this.panel = panel;
-        this.selected = selected;
-    }
-    static init(diagnostics, panel, state) {
-        // Filter the list of diagnostics for which to create markers
-        let diagnosticFilter = state.facet(lintConfig).markerFilter;
-        if (diagnosticFilter)
-            diagnostics = diagnosticFilter(diagnostics, state);
-        let sorted = diagnostics.slice().sort((a, b) => a.from - b.from || a.to - b.to);
-        let deco = new RangeSetBuilder(), active = [], pos = 0;
-        let scan = state.doc.iter(), scanPos = 0, docLen = state.doc.length;
-        for (let i = 0;;) {
-            let next = i == sorted.length ? null : sorted[i];
-            if (!next && !active.length)
-                break;
-            let from, to;
-            if (active.length) {
-                from = pos;
-                to = active.reduce((p, d) => Math.min(p, d.to), next && next.from > from ? next.from : 1e8);
-            }
-            else {
-                from = next.from;
-                if (from > docLen)
-                    break;
-                to = next.to;
-                active.push(next);
-                i++;
-            }
-            while (i < sorted.length) {
-                let next = sorted[i];
-                if (next.from == from && (next.to > next.from || next.to == from)) {
-                    active.push(next);
-                    i++;
-                    to = Math.min(next.to, to);
-                }
-                else {
-                    to = Math.min(next.from, to);
-                    break;
-                }
-            }
-            to = Math.min(to, docLen);
-            let widget = false;
-            if (active.some(d => d.from == from && (d.to == to || to == docLen))) {
-                widget = from == to;
-                if (!widget && to - from < 10) {
-                    let behind = from - (scanPos + scan.value.length);
-                    if (behind > 0) {
-                        scan.next(behind);
-                        scanPos = from;
-                    }
-                    for (let check = from;;) {
-                        if (check >= to) {
-                            widget = true;
-                            break;
-                        }
-                        if (!scan.lineBreak && scanPos + scan.value.length > check)
-                            break;
-                        check = scanPos + scan.value.length;
-                        scanPos += scan.value.length;
-                        scan.next();
-                    }
-                }
-            }
-            let sev = maxSeverity(active);
-            if (widget) {
-                deco.add(from, from, Decoration.widget({
-                    widget: new DiagnosticWidget(sev),
-                    diagnostics: active.slice()
-                }));
-            }
-            else {
-                let markClass = active.reduce((c, d) => d.markClass ? c + " " + d.markClass : c, "");
-                deco.add(from, to, Decoration.mark({
-                    class: "cm-lintRange cm-lintRange-" + sev + markClass,
-                    diagnostics: active.slice(),
-                    inclusiveEnd: active.some(a => a.to > to)
-                }));
-            }
-            pos = to;
-            if (pos == docLen)
-                break;
-            for (let i = 0; i < active.length; i++)
-                if (active[i].to <= pos)
-                    active.splice(i--, 1);
-        }
-        let set = deco.finish();
-        return new LintState(set, panel, findDiagnostic(set));
-    }
-}
-function findDiagnostic(diagnostics, diagnostic = null, after = 0) {
-    let found = null;
-    diagnostics.between(after, 1e9, (from, to, { spec }) => {
-        if (diagnostic && spec.diagnostics.indexOf(diagnostic) < 0)
-            return;
-        if (!found)
-            found = new SelectedDiagnostic(from, to, diagnostic || spec.diagnostics[0]);
-        else if (spec.diagnostics.indexOf(found.diagnostic) < 0)
-            return false;
-        else
-            found = new SelectedDiagnostic(found.from, to, found.diagnostic);
-    });
-    return found;
-}
-function hideTooltip(tr, tooltip) {
-    let from = tooltip.pos, to = tooltip.end || from;
-    let result = tr.state.facet(lintConfig).hideOn(tr, from, to);
-    if (result != null)
-        return result;
-    let line = tr.startState.doc.lineAt(tooltip.pos);
-    return !!(tr.effects.some(e => e.is(setDiagnosticsEffect)) || tr.changes.touchesRange(line.from, Math.max(line.to, to)));
-}
-function maybeEnableLint(state, effects) {
-    return state.field(lintState, false) ? effects : effects.concat(StateEffect.appendConfig.of(lintExtensions));
-}
-/**
-Returns a transaction spec which updates the current set of
-diagnostics, and enables the lint extension if if wasn't already
-active.
-*/
-function setDiagnostics(state, diagnostics) {
-    return {
-        effects: maybeEnableLint(state, [setDiagnosticsEffect.of(diagnostics)])
-    };
-}
-/**
-The state effect that updates the set of active diagnostics. Can
-be useful when writing an extension that needs to track these.
-*/
-const setDiagnosticsEffect = /*@__PURE__*/StateEffect.define();
-const togglePanel = /*@__PURE__*/StateEffect.define();
-const movePanelSelection = /*@__PURE__*/StateEffect.define();
-const lintState = /*@__PURE__*/StateField.define({
-    create() {
-        return new LintState(Decoration.none, null, null);
-    },
-    update(value, tr) {
-        if (tr.docChanged && value.diagnostics.size) {
-            let mapped = value.diagnostics.map(tr.changes), selected = null, panel = value.panel;
-            if (value.selected) {
-                let selPos = tr.changes.mapPos(value.selected.from, 1);
-                selected = findDiagnostic(mapped, value.selected.diagnostic, selPos) || findDiagnostic(mapped, null, selPos);
-            }
-            if (!mapped.size && panel && tr.state.facet(lintConfig).autoPanel)
-                panel = null;
-            value = new LintState(mapped, panel, selected);
-        }
-        for (let effect of tr.effects) {
-            if (effect.is(setDiagnosticsEffect)) {
-                let panel = !tr.state.facet(lintConfig).autoPanel ? value.panel : effect.value.length ? LintPanel.open : null;
-                value = LintState.init(effect.value, panel, tr.state);
-            }
-            else if (effect.is(togglePanel)) {
-                value = new LintState(value.diagnostics, effect.value ? LintPanel.open : null, value.selected);
-            }
-            else if (effect.is(movePanelSelection)) {
-                value = new LintState(value.diagnostics, value.panel, effect.value);
-            }
-        }
-        return value;
-    },
-    provide: f => [showPanel.from(f, val => val.panel),
-        EditorView.decorations.from(f, s => s.diagnostics)]
-});
-const activeMark = /*@__PURE__*/Decoration.mark({ class: "cm-lintRange cm-lintRange-active" });
-function lintTooltip(view, pos, side) {
-    let { diagnostics } = view.state.field(lintState);
-    let found, start = -1, end = -1;
-    diagnostics.between(pos - (side < 0 ? 1 : 0), pos + (side > 0 ? 1 : 0), (from, to, { spec }) => {
-        if (pos >= from && pos <= to &&
-            (from == to || ((pos > from || side > 0) && (pos < to || side < 0)))) {
-            found = spec.diagnostics;
-            start = from;
-            end = to;
-            return false;
-        }
-    });
-    let diagnosticFilter = view.state.facet(lintConfig).tooltipFilter;
-    if (found && diagnosticFilter)
-        found = diagnosticFilter(found, view.state);
-    if (!found)
-        return null;
-    return {
-        pos: start,
-        end: end,
-        above: view.state.doc.lineAt(start).to < end,
-        create() {
-            return { dom: diagnosticsTooltip(view, found) };
-        }
-    };
-}
-function diagnosticsTooltip(view, diagnostics) {
-    return crelt("ul", { class: "cm-tooltip-lint" }, diagnostics.map(d => renderDiagnostic(view, d, false)));
-}
-/**
-Command to close the lint panel, when open.
-*/
-const closeLintPanel = (view) => {
-    let field = view.state.field(lintState, false);
-    if (!field || !field.panel)
-        return false;
-    view.dispatch({ effects: togglePanel.of(false) });
-    return true;
-};
-const lintPlugin = /*@__PURE__*/ViewPlugin.fromClass(class {
-    constructor(view) {
-        this.view = view;
-        this.timeout = -1;
-        this.set = true;
-        let { delay } = view.state.facet(lintConfig);
-        this.lintTime = Date.now() + delay;
-        this.run = this.run.bind(this);
-        this.timeout = setTimeout(this.run, delay);
-    }
-    run() {
-        clearTimeout(this.timeout);
-        let now = Date.now();
-        if (now < this.lintTime - 10) {
-            this.timeout = setTimeout(this.run, this.lintTime - now);
-        }
-        else {
-            this.set = false;
-            let { state } = this.view, { sources } = state.facet(lintConfig);
-            if (sources.length)
-                batchResults(sources.map(s => Promise.resolve(s(this.view))), annotations => {
-                    if (this.view.state.doc == state.doc)
-                        this.view.dispatch(setDiagnostics(this.view.state, annotations.reduce((a, b) => a.concat(b))));
-                }, error => { logException(this.view.state, error); });
-        }
-    }
-    update(update) {
-        let config = update.state.facet(lintConfig);
-        if (update.docChanged || config != update.startState.facet(lintConfig) ||
-            config.needsRefresh && config.needsRefresh(update)) {
-            this.lintTime = Date.now() + config.delay;
-            if (!this.set) {
-                this.set = true;
-                this.timeout = setTimeout(this.run, config.delay);
-            }
-        }
-    }
-    force() {
-        if (this.set) {
-            this.lintTime = Date.now();
-            this.run();
-        }
-    }
-    destroy() {
-        clearTimeout(this.timeout);
-    }
-});
-function batchResults(promises, sink, error) {
-    let collected = [], timeout = -1;
-    for (let p of promises)
-        p.then(value => {
-            collected.push(value);
-            clearTimeout(timeout);
-            if (collected.length == promises.length)
-                sink(collected);
-            else
-                timeout = setTimeout(() => sink(collected), 200);
-        }, error);
-}
-const lintConfig = /*@__PURE__*/Facet.define({
-    combine(input) {
-        return {
-            sources: input.map(i => i.source).filter(x => x != null),
-            ...combineConfig(input.map(i => i.config), {
-                delay: 750,
-                markerFilter: null,
-                tooltipFilter: null,
-                needsRefresh: null,
-                hideOn: () => null,
-            }, {
-                delay: Math.max,
-                markerFilter: combineFilter,
-                tooltipFilter: combineFilter,
-                needsRefresh: (a, b) => !a ? b : !b ? a : u => a(u) || b(u),
-                hideOn: (a, b) => !a ? b : !b ? a : (t, x, y) => a(t, x, y) || b(t, x, y),
-                autoPanel: (a, b) => a || b
-            })
-        };
-    }
-});
-function combineFilter(a, b) {
-    return !a ? b : !b ? a : (d, s) => b(a(d, s), s);
-}
-/**
-Given a diagnostic source, this function returns an extension that
-enables linting with that source. It will be called whenever the
-editor is idle (after its content changed).
-
-Note that settings given here will apply to all linters active in
-the editor. If `null` is given as source, this only configures the
-lint extension.
-*/
-function linter(source, config = {}) {
-    return [
-        lintConfig.of({ source, config }),
-        lintPlugin,
-        lintExtensions
-    ];
-}
-function assignKeys(actions) {
-    let assigned = [];
-    if (actions)
-        actions: for (let { name } of actions) {
-            for (let i = 0; i < name.length; i++) {
-                let ch = name[i];
-                if (/[a-zA-Z]/.test(ch) && !assigned.some(c => c.toLowerCase() == ch.toLowerCase())) {
-                    assigned.push(ch);
-                    continue actions;
-                }
-            }
-            assigned.push("");
-        }
-    return assigned;
-}
-function renderDiagnostic(view, diagnostic, inPanel) {
-    var _a;
-    let keys = inPanel ? assignKeys(diagnostic.actions) : [];
-    return crelt("li", { class: "cm-diagnostic cm-diagnostic-" + diagnostic.severity }, crelt("span", { class: "cm-diagnosticText" }, diagnostic.renderMessage ? diagnostic.renderMessage(view) : diagnostic.message), (_a = diagnostic.actions) === null || _a === void 0 ? void 0 : _a.map((action, i) => {
-        let fired = false, click = (e) => {
-            e.preventDefault();
-            if (fired)
-                return;
-            fired = true;
-            let found = findDiagnostic(view.state.field(lintState).diagnostics, diagnostic);
-            if (found)
-                action.apply(view, found.from, found.to);
-        };
-        let { name } = action, keyIndex = keys[i] ? name.indexOf(keys[i]) : -1;
-        let nameElt = keyIndex < 0 ? name : [name.slice(0, keyIndex),
-            crelt("u", name.slice(keyIndex, keyIndex + 1)),
-            name.slice(keyIndex + 1)];
-        let markClass = action.markClass ? " " + action.markClass : "";
-        return crelt("button", {
-            type: "button",
-            class: "cm-diagnosticAction" + markClass,
-            onclick: click,
-            onmousedown: click,
-            "aria-label": ` Action: ${name}${keyIndex < 0 ? "" : ` (access key "${keys[i]})"`}.`
-        }, nameElt);
-    }), diagnostic.source && crelt("div", { class: "cm-diagnosticSource" }, diagnostic.source));
-}
-class DiagnosticWidget extends WidgetType {
-    constructor(sev) {
-        super();
-        this.sev = sev;
-    }
-    eq(other) { return other.sev == this.sev; }
-    toDOM() {
-        return crelt("span", { class: "cm-lintPoint cm-lintPoint-" + this.sev });
-    }
-}
-class PanelItem {
-    constructor(view, diagnostic) {
-        this.diagnostic = diagnostic;
-        this.id = "item_" + Math.floor(Math.random() * 0xffffffff).toString(16);
-        this.dom = renderDiagnostic(view, diagnostic, true);
-        this.dom.id = this.id;
-        this.dom.setAttribute("role", "option");
-    }
-}
-class LintPanel {
-    constructor(view) {
-        this.view = view;
-        this.items = [];
-        let onkeydown = (event) => {
-            if (event.ctrlKey || event.altKey || event.metaKey)
-                return;
-            if (event.keyCode == 27) { // Escape
-                closeLintPanel(this.view);
-                this.view.focus();
-            }
-            else if (event.keyCode == 38 || event.keyCode == 33) { // ArrowUp, PageUp
-                this.moveSelection((this.selectedIndex - 1 + this.items.length) % this.items.length);
-            }
-            else if (event.keyCode == 40 || event.keyCode == 34) { // ArrowDown, PageDown
-                this.moveSelection((this.selectedIndex + 1) % this.items.length);
-            }
-            else if (event.keyCode == 36) { // Home
-                this.moveSelection(0);
-            }
-            else if (event.keyCode == 35) { // End
-                this.moveSelection(this.items.length - 1);
-            }
-            else if (event.keyCode == 13) { // Enter
-                this.view.focus();
-            }
-            else if (event.keyCode >= 65 && event.keyCode <= 90 && this.selectedIndex >= 0) { // A-Z
-                let { diagnostic } = this.items[this.selectedIndex], keys = assignKeys(diagnostic.actions);
-                for (let i = 0; i < keys.length; i++)
-                    if (keys[i].toUpperCase().charCodeAt(0) == event.keyCode) {
-                        let found = findDiagnostic(this.view.state.field(lintState).diagnostics, diagnostic);
-                        if (found)
-                            diagnostic.actions[i].apply(view, found.from, found.to);
-                    }
-            }
-            else {
-                return;
-            }
-            event.preventDefault();
-        };
-        let onclick = (event) => {
-            for (let i = 0; i < this.items.length; i++) {
-                if (this.items[i].dom.contains(event.target))
-                    this.moveSelection(i);
-            }
-        };
-        this.list = crelt("ul", {
-            tabIndex: 0,
-            role: "listbox",
-            "aria-label": this.view.state.phrase("Diagnostics"),
-            onkeydown,
-            onclick
-        });
-        this.dom = crelt("div", { class: "cm-panel-lint" }, this.list, crelt("button", {
-            type: "button",
-            name: "close",
-            "aria-label": this.view.state.phrase("close"),
-            onclick: () => closeLintPanel(this.view)
-        }, "×"));
-        this.update();
-    }
-    get selectedIndex() {
-        let selected = this.view.state.field(lintState).selected;
-        if (!selected)
-            return -1;
-        for (let i = 0; i < this.items.length; i++)
-            if (this.items[i].diagnostic == selected.diagnostic)
-                return i;
-        return -1;
-    }
-    update() {
-        let { diagnostics, selected } = this.view.state.field(lintState);
-        let i = 0, needsSync = false, newSelectedItem = null;
-        let seen = new Set();
-        diagnostics.between(0, this.view.state.doc.length, (_start, _end, { spec }) => {
-            for (let diagnostic of spec.diagnostics) {
-                if (seen.has(diagnostic))
-                    continue;
-                seen.add(diagnostic);
-                let found = -1, item;
-                for (let j = i; j < this.items.length; j++)
-                    if (this.items[j].diagnostic == diagnostic) {
-                        found = j;
-                        break;
-                    }
-                if (found < 0) {
-                    item = new PanelItem(this.view, diagnostic);
-                    this.items.splice(i, 0, item);
-                    needsSync = true;
-                }
-                else {
-                    item = this.items[found];
-                    if (found > i) {
-                        this.items.splice(i, found - i);
-                        needsSync = true;
-                    }
-                }
-                if (selected && item.diagnostic == selected.diagnostic) {
-                    if (!item.dom.hasAttribute("aria-selected")) {
-                        item.dom.setAttribute("aria-selected", "true");
-                        newSelectedItem = item;
-                    }
-                }
-                else if (item.dom.hasAttribute("aria-selected")) {
-                    item.dom.removeAttribute("aria-selected");
-                }
-                i++;
-            }
-        });
-        while (i < this.items.length && !(this.items.length == 1 && this.items[0].diagnostic.from < 0)) {
-            needsSync = true;
-            this.items.pop();
-        }
-        if (this.items.length == 0) {
-            this.items.push(new PanelItem(this.view, {
-                from: -1, to: -1,
-                severity: "info",
-                message: this.view.state.phrase("No diagnostics")
-            }));
-            needsSync = true;
-        }
-        if (newSelectedItem) {
-            this.list.setAttribute("aria-activedescendant", newSelectedItem.id);
-            this.view.requestMeasure({
-                key: this,
-                read: () => ({ sel: newSelectedItem.dom.getBoundingClientRect(), panel: this.list.getBoundingClientRect() }),
-                write: ({ sel, panel }) => {
-                    let scaleY = panel.height / this.list.offsetHeight;
-                    if (sel.top < panel.top)
-                        this.list.scrollTop -= (panel.top - sel.top) / scaleY;
-                    else if (sel.bottom > panel.bottom)
-                        this.list.scrollTop += (sel.bottom - panel.bottom) / scaleY;
-                }
-            });
-        }
-        else if (this.selectedIndex < 0) {
-            this.list.removeAttribute("aria-activedescendant");
-        }
-        if (needsSync)
-            this.sync();
-    }
-    sync() {
-        let domPos = this.list.firstChild;
-        function rm() {
-            let prev = domPos;
-            domPos = prev.nextSibling;
-            prev.remove();
-        }
-        for (let item of this.items) {
-            if (item.dom.parentNode == this.list) {
-                while (domPos != item.dom)
-                    rm();
-                domPos = item.dom.nextSibling;
-            }
-            else {
-                this.list.insertBefore(item.dom, domPos);
-            }
-        }
-        while (domPos)
-            rm();
-    }
-    moveSelection(selectedIndex) {
-        if (this.selectedIndex < 0)
-            return;
-        let field = this.view.state.field(lintState);
-        let selection = findDiagnostic(field.diagnostics, this.items[selectedIndex].diagnostic);
-        if (!selection)
-            return;
-        this.view.dispatch({
-            selection: { anchor: selection.from, head: selection.to },
-            scrollIntoView: true,
-            effects: movePanelSelection.of(selection)
-        });
-    }
-    static open(view) { return new LintPanel(view); }
-}
-function svg(content, attrs = `viewBox="0 0 40 40"`) {
-    return `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${encodeURIComponent(content)}</svg>')`;
-}
-function underline(color) {
-    return svg(`<path d="m0 2.5 l2 -1.5 l1 0 l2 1.5 l1 0" stroke="${color}" fill="none" stroke-width=".7"/>`, `width="6" height="3"`);
-}
-const baseTheme = /*@__PURE__*/EditorView.baseTheme({
-    ".cm-diagnostic": {
-        padding: "3px 6px 3px 8px",
-        marginLeft: "-1px",
-        display: "block",
-        whiteSpace: "pre-wrap"
-    },
-    ".cm-diagnostic-error": { borderLeft: "5px solid #d11" },
-    ".cm-diagnostic-warning": { borderLeft: "5px solid orange" },
-    ".cm-diagnostic-info": { borderLeft: "5px solid #999" },
-    ".cm-diagnostic-hint": { borderLeft: "5px solid #66d" },
-    ".cm-diagnosticAction": {
-        font: "inherit",
-        border: "none",
-        padding: "2px 4px",
-        backgroundColor: "#444",
-        color: "white",
-        borderRadius: "3px",
-        marginLeft: "8px",
-        cursor: "pointer"
-    },
-    ".cm-diagnosticSource": {
-        fontSize: "70%",
-        opacity: .7
-    },
-    ".cm-lintRange": {
-        backgroundPosition: "left bottom",
-        backgroundRepeat: "repeat-x",
-        paddingBottom: "0.7px",
-    },
-    ".cm-lintRange-error": { backgroundImage: /*@__PURE__*/underline("#f11") },
-    ".cm-lintRange-warning": { backgroundImage: /*@__PURE__*/underline("orange") },
-    ".cm-lintRange-info": { backgroundImage: /*@__PURE__*/underline("#999") },
-    ".cm-lintRange-hint": { backgroundImage: /*@__PURE__*/underline("#66d") },
-    ".cm-lintRange-active": { backgroundColor: "#ffdd9980" },
-    ".cm-tooltip-lint": {
-        padding: 0,
-        margin: 0
-    },
-    ".cm-lintPoint": {
-        position: "relative",
-        "&:after": {
-            content: '""',
-            position: "absolute",
-            bottom: 0,
-            left: "-2px",
-            borderLeft: "3px solid transparent",
-            borderRight: "3px solid transparent",
-            borderBottom: "4px solid #d11"
-        }
-    },
-    ".cm-lintPoint-warning": {
-        "&:after": { borderBottomColor: "orange" }
-    },
-    ".cm-lintPoint-info": {
-        "&:after": { borderBottomColor: "#999" }
-    },
-    ".cm-lintPoint-hint": {
-        "&:after": { borderBottomColor: "#66d" }
-    },
-    ".cm-panel.cm-panel-lint": {
-        position: "relative",
-        "& ul": {
-            maxHeight: "100px",
-            overflowY: "auto",
-            "& [aria-selected]": {
-                backgroundColor: "#ddd",
-                "& u": { textDecoration: "underline" }
-            },
-            "&:focus [aria-selected]": {
-                background_fallback: "#bdf",
-                backgroundColor: "Highlight",
-                color_fallback: "white",
-                color: "HighlightText"
-            },
-            "& u": { textDecoration: "none" },
-            padding: 0,
-            margin: 0
-        },
-        "& [name=close]": {
-            position: "absolute",
-            top: "0",
-            right: "2px",
-            background: "inherit",
-            border: "none",
-            font: "inherit",
-            padding: 0,
-            margin: 0
-        }
-    },
-    "&dark .cm-lintRange-active": { backgroundColor: "#86714a80" },
-    "&dark .cm-panel.cm-panel-lint ul": {
-        "& [aria-selected]": {
-            backgroundColor: "#2e343e",
-        },
-    }
-});
-function severityWeight(sev) {
-    return sev == "error" ? 4 : sev == "warning" ? 3 : sev == "info" ? 2 : 1;
-}
-function maxSeverity(diagnostics) {
-    let sev = "hint", weight = 1;
-    for (let d of diagnostics) {
-        let w = severityWeight(d.severity);
-        if (w > weight) {
-            weight = w;
-            sev = d.severity;
-        }
-    }
-    return sev;
-}
-const lintHover = /*@__PURE__*/hoverTooltip(lintTooltip, { hideOn: hideTooltip });
-const lintExtensions = [
-    lintState,
-    /*@__PURE__*/EditorView.decorations.compute([lintState], state => {
-        let { selected, panel } = state.field(lintState);
-        return !selected || !panel || selected.from == selected.to ? Decoration.none : Decoration.set([
-            activeMark.range(selected.from, selected.to)
-        ]);
-    }),
-    lintHover,
-    baseTheme
-];
-
-/**
- * @typedef {import('@lezer/common').Tree} Tree
- * @typedef {import('@codemirror/lint').Diagnostic} LintMessage
- */
-
-/**
- * Create an array of syntax errors in the given tree.
- *
- * @param {Tree} syntaxTree
- * @returns {LintMessage[]} array of syntax errors
- */
-function lintSyntax(syntaxTree) {
-
-  const lintMessages = [];
-
-  syntaxTree.iterate({
-    enter: ref => {
-      const node = ref.node;
-
-      if (!node.type.isError) {
-        return;
-      }
-
-      const parent = node.parent;
-      const next = getNextNode(node);
-
-      const message = {
-        from: node.from,
-        to: node.to,
-        severity: 'error',
-        type: 'Syntax Error'
-      };
-
-      if (node.from !== node.to) {
-        message.message = `Unrecognized token in <${parent.name}>`;
-      } else if (next) {
-        message.message = `Unrecognized token <${next.name}> in <${parent.name}>`;
-        message.to = next.to;
-      } else {
-        const before = parent.enterUnfinishedNodesBefore(node.to);
-        message.message = `Incomplete <${ (before || parent).name }>`;
-      }
-
-      lintMessages.push(message);
-    }
-  });
-
-  return lintMessages;
-}
-
-function getNextNode(node) {
-  if (!node) {
-    return null;
-  }
-
-  return node.nextSibling || getNextNode(node.parent);
-}
-
-/**
- * @typedef {object} Context
- * @property {function} report
- * @property {(from: number, to: number) => string} readContent
- * @property {(from: number, to: number, content: string) => void} updateContent
- */
-
-const RULE_NAME = 'first-item';
-
-var firstItem = {
-  create(/** @type {Context} */ context) {
-    return {
-      enter(node) {
-        if (node.name !== 'FilterExpression') {
-          return;
-        }
-
-        const content = context.readContent(node.from, node.to);
-
-        if (zeroIndexPattern().test(content)) {
-          const {
-            from,
-            to
-          } = node;
-
-          context.report({
-            from,
-            to,
-            message: 'First item is accessed via [1]',
-            severity: 'warning',
-            type: RULE_NAME,
-            actions: [
-              {
-                name: 'fix',
-                apply(_, start = from, end = to) {
-                  context.updateContent(start, end, content.replace(zeroIndexPattern(), '[1]'));
-                }
-              }
-            ]
-          });
-        }
-      }
-    };
-  }
-};
-
-function zeroIndexPattern() {
-  return /\[\s*0\s*\]$/;
-}
-
-/**
- * @typedef {import('@lezer/common').Tree} Tree
- * @typedef {import('@codemirror/lint').Diagnostic} LintMessage
- * @typedef {import('./index').LintAllContext} LintAllContext
- */
-
-const RULES = [
-  firstItem
-];
-
-/**
- * Create an array of messages reported from rules in the given tree.
- *
- * @param {LintAllContext} context
- * @returns {LintMessage[]} array of syntax errors
- */
-function lintRules(context) {
-  const {
-    readContent,
-    syntaxTree,
-    updateContent
-  } = context;
-
-  const lintMessages = [];
-
-  const ruleContext = {
-    readContent,
-    report: message => {
-      lintMessages.push(message);
-    },
-    updateContent
-  };
-
-  const rules = RULES.map(rule => rule.create(ruleContext));
-
-  syntaxTree.iterate({
-    enter: ref => {
-      for (const rule of rules) {
-        rule.enter && rule.enter(ref);
-      }
-    },
-    leave: ref => {
-      for (const rule of rules) {
-        rule.leave && rule.leave(ref);
-      }
-    }
-  });
-
-  return lintMessages;
-}
-
-/**
- * @typedef {import('@lezer/common').Tree} Tree
- * @typedef {import('@codemirror/lint').Diagnostic} LintMessage
- */
-
-/**
- * @typedef {object} LintAllContext
- * @property {Tree} syntaxTree
- * @property {(from: number, to: number) => string} readContent
- * @property {(from: number, to: number, content: string) => void} updateContent
- */
-
-/**
- * Generates lint messages for the given context.
- *
- * @param {LintAllContext} context
- * @returns {LintMessage[]} array of all lint messages
- */
-function lintAll(context) {
-
-  const lintMessages = [
-    ...lintSyntax(context.syntaxTree),
-    ...lintRules(context)
-  ];
-
-  return lintMessages;
-}
-
-/**
- * CodeMirror extension that provides linting for FEEL expressions.
- *
- * @returns {import('@codemirror/lint').LintSource} CodeMirror linting source
- */
-const cmFeelLinter = () => editorView => {
-
-  // don't lint if the Editor is empty
-  if (editorView.state.doc.length === 0) {
-    return [];
-  }
-
-  const tree = syntaxTree(editorView.state);
-
-  const messages = lintAll({
-    syntaxTree: tree,
-    readContent: (from, to) => editorView.state.sliceDoc(from, to),
-    updateContent: (from, to, content) => editorView.dispatch({
-      changes: { from, to, insert: content }
-    })
-  });
-
-  return messages.map(message => ({
-    ...message,
-    source: message.type
-  }));
-};
 
 /**
  * WARNING
@@ -43629,7 +38896,7 @@ const feelBuiltins = [
         "name": "entries"
       }
     ],
-    "info": "<p>Constructs a context of the given list of key-value pairs. It is the reverse function to <a href=\"feel-built-in-functions-context.md#get-entriescontext\">get entries()</a>.</p>\n<p>Each key-value pair must be a context with two entries: <code>key</code> and <code>value</code>. The entry with name <code>key</code> must have a value of the type <code>string</code>.</p>\n<p>It might override context entries if the keys are equal. The entries are overridden in the same order as the contexts in the given list.</p>\n<p>Returns <code>null</code> if one of the entries is not a context or if a context doesn&#39;t contain the required entries.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">context(entries: list&lt;context&gt;): context\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">context([{&quot;key&quot;:&quot;a&quot;, &quot;value&quot;:1}, {&quot;key&quot;:&quot;b&quot;, &quot;value&quot;:2}])\n// {a:1, b:2}\n</code></pre>\n"
+    "info": "<p>Constructs a context of the given list of key-value pairs. It is the reverse function to <a href=\"https://docs.camunda.io/docs/components/modeler/feel/builtin-functions/feel-built-in-functions-context#get-entriescontext\">get entries()</a>.</p>\n<p>Each key-value pair must be a context with two entries: <code>key</code> and <code>value</code>. The entry with name <code>key</code> must have a value of the type <code>string</code>.</p>\n<p>It might override context entries if the keys are equal. The entries are overridden in the same order as the contexts in the given list.</p>\n<p>Returns <code>null</code> if one of the entries is not a context or if a context doesn&#39;t contain the required entries.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">context(entries: list&lt;context&gt;): context\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">context([{&quot;key&quot;:&quot;a&quot;, &quot;value&quot;:1}, {&quot;key&quot;:&quot;b&quot;, &quot;value&quot;:2}])\n// {a:1, b:2}\n</code></pre>\n"
   },
   {
     "name": "date",
@@ -44807,7 +40074,7 @@ const feelBuiltins = [
     "name": "now",
     "type": "function",
     "params": [],
-    "info": "<p>Returns the current date and time including the timezone.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">now(): date and time\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">now()\n// date and time(&quot;2020-07-31T14:27:30@Europe/Berlin&quot;)\n</code></pre>\n"
+    "info": "<p>Returns the current date and time including the timezone.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">now(): date and time\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">now()\n// date and time(&quot;2020-07-31T14:27:30@Europe/Berlin&quot;)\n</code></pre>\n<p>In Camunda, <code>now()</code> uses the default time zone of the cluster. FEEL shows the zone ID after <code>@</code>, for example <code>@Europe/Berlin</code>. If you store the result in a variable, the zone ID is written in brackets after the offset instead, for example <code>2026-09-29T12:31:01.641Z[GMT]</code>, which some ISO 8601 parsers reject. To store the value without the zone ID, convert it to a fixed offset. See <a href=\"https://docs.camunda.io/components/concepts/variables#variable-values\">variable values</a>.</p>\n<pre><code class=\"language-feel\">date and time(now(), &quot;Z&quot;)\n// date and time(&quot;2020-07-31T12:27:30Z&quot;)\n</code></pre>\n"
   },
   {
     "name": "today",
@@ -44873,6 +40140,101 @@ const feelBuiltins = [
  * @type { Builtin[] }
  */
 const camundaExtensions = [
+  {
+    "name": "fromAi",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter, which must be a FEEL variable reference in the form <code>toolCall.&lt;parameterName&gt;</code> (for example, <code>toolCall.userId</code>).</p>\n<ul>\n<li>The purpose of this function is solely to tag the value as being generated by an AI integration.</li>\n<li>The actual handling is not performed by the FEEL engine, but by a custom integration such as a connector or a job worker.</li>\n</ul>\n<p>The main use case of this function is for <a href=\"https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent-tool-definitions\">tool definitions</a> used by the <a href=\"https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent\">AI Agent connector</a>.</p>\n<p>See the following function overloads for additional function parameters.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.userId)\n// toolCall.userId contents\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.8"
+    }
+  },
+  {
+    "name": "fromAi",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      },
+      {
+        "name": "description"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter, which must be a FEEL variable reference in the form <code>toolCall.&lt;parameterName&gt;</code> (for example, <code>toolCall.userId</code>).</p>\n<p>In addition to the previous overload, it also accepts an optional <code>description</code> parameter to provide a textual description of the value. The description must be <code>null</code> or a string constant.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery, &quot;The search query used to find the best match.&quot;)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.searchQuery, null)\n// toolCall.searchQuery contents\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.8"
+    }
+  },
+  {
+    "name": "fromAi",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      },
+      {
+        "name": "description"
+      },
+      {
+        "name": "type"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter, which must be a FEEL variable reference in the form <code>toolCall.&lt;parameterName&gt;</code> (for example, <code>toolCall.userId</code>).</p>\n<p>In addition to the previous overload, it also accepts an optional <code>type</code> parameter to provide type information about the value. The type must be <code>null</code> or a string constant.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery, &quot;The search query used to find the best match.&quot;, &quot;string&quot;)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.userId, &quot;The user&#39;s ID&quot;, &quot;number&quot;)\n// toolCall.userId contents\n\nfromAi(toolCall.userId, null, &quot;number&quot;)\n// toolCall.userId contents\n\nfromAi(value: toolCall.userId, type: &quot;number&quot;)\n// toolCall.userId contents\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.8"
+    }
+  },
+  {
+    "name": "fromAi",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      },
+      {
+        "name": "description"
+      },
+      {
+        "name": "type"
+      },
+      {
+        "name": "schema"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter, which must be a FEEL variable reference in the form <code>toolCall.&lt;parameterName&gt;</code> (for example, <code>toolCall.userId</code>).</p>\n<p>In addition to the previous overload, it also accepts an optional <code>schema</code> parameter to provide a (partial) <a href=\"https://json-schema.org/\">JSON schema</a> for the value.</p>\n<ul>\n<li>The schema must be <code>null</code> or a context (map) containing only constant values. For example, function calls within the schema are not supported.</li>\n<li>The schema is not validated by the FEEL engine but might be by a custom integration consuming the information.</li>\n<li>From the engine side it is possible to specify both a <code>type</code> and a <code>schema</code>, and it depends on the integration as to which value takes precedence. The <a href=\"https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent\">AI Agent connector</a> will override any type specified in the schema if the <code>type</code> parameter is also provided.</li>\n</ul>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string, schema: context): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.documentType, &quot;The document type to provide&quot;, &quot;string&quot;, {\n  enum: [&quot;invoice&quot;, &quot;receipt&quot;, &quot;contract&quot;]\n})\n// toolCall.documentType contents\n\nfromAi(value: toolCall.documentType, description: &quot;The document type to provide&quot;, schema: {\n  type: &quot;string&quot;,\n  enum: [&quot;invoice&quot;, &quot;receipt&quot;, &quot;contract&quot;]\n})\n// toolCall.documentType contents\n\nfromAi(toolCall.tags, &quot;Tags to apply to the blog post&quot;, &quot;array&quot;, {\n  items: {\n    type: &quot;string&quot;\n  }\n})\n// toolCall.tags contents\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.8"
+    }
+  },
+  {
+    "name": "fromAi",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      },
+      {
+        "name": "description"
+      },
+      {
+        "name": "type"
+      },
+      {
+        "name": "schema"
+      },
+      {
+        "name": "options"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter, which must be a FEEL variable reference in the form <code>toolCall.&lt;parameterName&gt;</code> (for example, <code>toolCall.userId</code>).</p>\n<p>In addition to the previous overload, it also accepts an optional <code>options</code> parameter to provide additional options for the integration handling the value definition.</p>\n<ul>\n<li>The options parameter must be <code>null</code> or a context (map) containing only constant values. For example, function calls within options are not supported.</li>\n</ul>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string, schema: context, options: context): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.documentType, &quot;The document type to provide&quot;, &quot;string&quot;, null, {\n  required: false\n})\n// toolCall.documentType contents\n\nfromAi(value: toolCall.documentType, options: {\n  required: false\n})\n// toolCall.documentType contents\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.8"
+    }
+  },
   {
     "name": "is defined",
     "type": "function",
@@ -45051,101 +40413,6 @@ const camundaExtensions = [
     }
   },
   {
-    "name": "fromAi",
-    "type": "function",
-    "params": [
-      {
-        "name": "value"
-      }
-    ],
-    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter.</p>\n<ul>\n<li>The purpose of this function is solely to tag the value as being generated by an AI integration.</li>\n<li>The actual handling is not performed by the FEEL engine, but by a custom integration such as a connector or a job worker.</li>\n</ul>\n<p>The main use case of this function is for <a href=\"../../../connectors/out-of-the-box-connectors/agentic-ai-aiagent-tool-definitions.md\">tool definitions</a> used by the <a href=\"../../../connectors/out-of-the-box-connectors/agentic-ai-aiagent.md\">AI Agent connector</a>.</p>\n<p>See the following function overloads for additional function parameters.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.userId)\n// toolCall.userId contents\n</code></pre>\n",
-    "engines": {
-      "camunda": ">=8.8"
-    }
-  },
-  {
-    "name": "fromAi",
-    "type": "function",
-    "params": [
-      {
-        "name": "value"
-      },
-      {
-        "name": "description"
-      }
-    ],
-    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter.</p>\n<p>In addition to the previous overload, it also accepts an optional <code>description</code> parameter to provide a textual description of the value. The description must be <code>null</code> or a string constant.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery, &quot;The search query used to find the best match.&quot;)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.searchQuery, null)\n// toolCall.searchQuery contents\n</code></pre>\n",
-    "engines": {
-      "camunda": ">=8.8"
-    }
-  },
-  {
-    "name": "fromAi",
-    "type": "function",
-    "params": [
-      {
-        "name": "value"
-      },
-      {
-        "name": "description"
-      },
-      {
-        "name": "type"
-      }
-    ],
-    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter.</p>\n<p>In addition to the previous overload, it also accepts an optional <code>type</code> parameter to provide type information about the value. The type must be <code>null</code> or a string constant.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.searchQuery, &quot;The search query used to find the best match.&quot;, &quot;string&quot;)\n// toolCall.searchQuery contents\n\nfromAi(toolCall.userId, &quot;The user&#39;s ID&quot;, &quot;number&quot;)\n// toolCall.userId contents\n\nfromAi(toolCall.userId, null, &quot;number&quot;)\n// toolCall.userId contents\n\nfromAi(value: toolCall.userId, type: &quot;number&quot;)\n// toolCall.userId contents\n</code></pre>\n",
-    "engines": {
-      "camunda": ">=8.8"
-    }
-  },
-  {
-    "name": "fromAi",
-    "type": "function",
-    "params": [
-      {
-        "name": "value"
-      },
-      {
-        "name": "description"
-      },
-      {
-        "name": "type"
-      },
-      {
-        "name": "schema"
-      }
-    ],
-    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter.</p>\n<p>In addition to the previous overload, it also accepts an optional <code>schema</code> parameter to provide a (partial) <a href=\"https://json-schema.org/\">JSON schema</a> for the value.</p>\n<ul>\n<li>The schema must be <code>null</code> or a context (map) containing only constant values. For example, function calls within the schema are not supported.</li>\n<li>The schema is not validated by the FEEL engine but might be by a custom integration consuming the information.</li>\n<li>From the engine side it is possible to specify both a <code>type</code> and a <code>schema</code>, and it depends on the integration as to which value takes precedence. The <a href=\"../../../connectors/out-of-the-box-connectors/agentic-ai-aiagent.md\">AI Agent connector</a> will override any type specified in the schema if the <code>type</code> parameter is also provided.</li>\n</ul>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string, schema: context): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.documentType, &quot;The document type to provide&quot;, &quot;string&quot;, {\n  enum: [&quot;invoice&quot;, &quot;receipt&quot;, &quot;contract&quot;]\n})\n// toolCall.documentType contents\n\nfromAi(value: toolCall.documentType, description: &quot;The document type to provide&quot;, schema: {\n  type: &quot;string&quot;,\n  enum: [&quot;invoice&quot;, &quot;receipt&quot;, &quot;contract&quot;]\n})\n// toolCall.documentType contents\n\nfromAi(toolCall.tags, &quot;Tags to apply to the blog post&quot;, &quot;array&quot;, {\n  items: {\n    type: &quot;string&quot;\n  }\n})\n// toolCall.tags contents\n</code></pre>\n",
-    "engines": {
-      "camunda": ">=8.8"
-    }
-  },
-  {
-    "name": "fromAi",
-    "type": "function",
-    "params": [
-      {
-        "name": "value"
-      },
-      {
-        "name": "description"
-      },
-      {
-        "name": "type"
-      },
-      {
-        "name": "schema"
-      },
-      {
-        "name": "options"
-      }
-    ],
-    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the unmodified <code>value</code> parameter.</p>\n<p>In addition to the previous overload, it also accepts an optional <code>options</code> parameter to provide additional options for the integration handling the value definition.</p>\n<ul>\n<li>The options parameter must be <code>null</code> or a context (map) containing only constant values. For example, function calls within options are not supported.</li>\n</ul>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">fromAi(value: Any, description: string, type: string, schema: context, options: context): Any\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">fromAi(toolCall.documentType, &quot;The document type to provide&quot;, &quot;string&quot;, null, {\n  required: false\n})\n// toolCall.documentType contents\n\nfromAi(value: toolCall.documentType, options: {\n  required: false\n})\n// toolCall.documentType contents\n</code></pre>\n",
-    "engines": {
-      "camunda": ">=8.8"
-    }
-  },
-  {
     "name": "random number",
     "type": "function",
     "params": [],
@@ -45203,6 +40470,19 @@ const camundaExtensions = [
     }
   },
   {
+    "name": "from base64",
+    "type": "function",
+    "params": [
+      {
+        "name": "value"
+      }
+    ],
+    "info": "<p><em>Camunda Extension</em></p>\n<p>Returns the given Base64 encoded string decoded to a plain string.</p>\n<p><strong>Function signature</strong></p>\n<pre><code class=\"language-feel\">from base64(value: string): string\n</code></pre>\n<p><strong>Examples</strong></p>\n<pre><code class=\"language-feel\">from base64(&quot;RkVFTA==&quot;)\n// &quot;FEEL&quot;\n</code></pre>\n",
+    "engines": {
+      "camunda": ">=8.9"
+    }
+  },
+  {
     "name": "is blank",
     "type": "function",
     "params": [
@@ -45236,8 +40516,6 @@ const camundaExtensions = [
  * @type { Builtin[] }
  */
 const camundaBuiltins = [ ...feelBuiltins, ...camundaExtensions ];
-
-[ linter(cmFeelLinter()) ];
 
 EditorView.theme({
   '& .cm-content': {
@@ -45278,42 +40556,6 @@ EditorView.theme({
   }
 });
 
-EditorView.baseTheme({
-  '& .variableName': {
-    color: '#10f'
-  },
-  '& .number': {
-    color: '#164'
-  },
-  '& .string': {
-    color: '#a11'
-  },
-  '& .bool': {
-    color: '#219'
-  },
-  '& .function': {
-    color: '#aa3731',
-    fontWeight: 'bold'
-  },
-  '& .control': {
-    color: '#708'
-  }
-});
-
-syntaxHighlighting(
-  HighlightStyle.define([
-    { tag: tags.variableName, class: 'variableName' },
-    { tag: tags.name, class: 'variableName' },
-    { tag: tags.number, class: 'number' },
-    { tag: tags.string, class: 'string' },
-    { tag: tags.bool, class: 'bool' },
-    { tag: tags.function(tags.variableName), class: 'function' },
-    { tag: tags.function(tags.special(tags.variableName)), class: 'function' },
-    { tag: tags.controlKeyword, class: 'control' },
-    { tag: tags.operatorKeyword, class: 'control' }
-  ])
-);
-
 /**
  * @typedef { import('../language').Dialect } Dialect
  * @typedef { import('../language').ParserDialect } ParserDialect
@@ -45337,6 +40579,11 @@ Facet.define();
 
 /**
  * @type {Facet<ParserDialect>}
+ */
+Facet.define();
+
+/**
+ * @type {Facet<Record<string, string>>}
  */
 Facet.define();
 
@@ -45412,7 +40659,7 @@ class InputSelect extends Component {
       return;
     }
     const optionsBounds = this.getOptionsBounds();
-    assign$5(this._portalEl.style, optionsBounds);
+    assign$1(this._portalEl.style, optionsBounds);
   }
   getOptionsBounds() {
     const container = this.renderer.getContainer();
@@ -45805,845 +41052,6 @@ var DashboardSection = function (_a) {
         contentSection));
 };
 
-const token = '%[a-f0-9]{2}';
-const singleMatcher = new RegExp('(' + token + ')|([^%]+?)', 'gi');
-const multiMatcher = new RegExp('(' + token + ')+', 'gi');
-
-function decodeComponents(components, split) {
-	try {
-		// Try to decode the entire string first
-		return [decodeURIComponent(components.join(''))];
-	} catch {
-		// Do nothing
-	}
-
-	if (components.length === 1) {
-		return components;
-	}
-
-	split = split || 1;
-
-	// Split the array in 2 parts
-	const left = components.slice(0, split);
-	const right = components.slice(split);
-
-	return Array.prototype.concat.call([], decodeComponents(left), decodeComponents(right));
-}
-
-function decode$1(input) {
-	try {
-		return decodeURIComponent(input);
-	} catch {
-		let tokens = input.match(singleMatcher) || [];
-
-		for (let i = 1; i < tokens.length; i++) {
-			input = decodeComponents(tokens, i).join('');
-
-			tokens = input.match(singleMatcher) || [];
-		}
-
-		return input;
-	}
-}
-
-function customDecodeURIComponent(input) {
-	// Keep track of all the replacements and prefill the map with the `BOM`
-	const replaceMap = {
-		'%FE%FF': '\uFFFD\uFFFD',
-		'%FF%FE': '\uFFFD\uFFFD',
-	};
-
-	let match = multiMatcher.exec(input);
-	while (match) {
-		try {
-			// Decode as big chunks as possible
-			replaceMap[match[0]] = decodeURIComponent(match[0]);
-		} catch {
-			const result = decode$1(match[0]);
-
-			if (result !== match[0]) {
-				replaceMap[match[0]] = result;
-			}
-		}
-
-		match = multiMatcher.exec(input);
-	}
-
-	// Add `%C2` at the end of the map to make sure it does not replace the combinator before everything else
-	replaceMap['%C2'] = '\uFFFD';
-
-	const entries = Object.keys(replaceMap);
-
-	for (const key of entries) {
-		// Replace all decoded components
-		input = input.replace(new RegExp(key, 'g'), replaceMap[key]);
-	}
-
-	return input;
-}
-
-function decodeUriComponent(encodedURI) {
-	if (typeof encodedURI !== 'string') {
-		throw new TypeError('Expected `encodedURI` to be of type `string`, got `' + typeof encodedURI + '`');
-	}
-
-	try {
-		// Try the built in decoder first
-		return decodeURIComponent(encodedURI);
-	} catch {
-		// Fallback to a more advanced decoder
-		return customDecodeURIComponent(encodedURI);
-	}
-}
-
-function includeKeys(object, predicate) {
-	const result = {};
-
-	if (Array.isArray(predicate)) {
-		for (const key of predicate) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor?.enumerable) {
-				Object.defineProperty(result, key, descriptor);
-			}
-		}
-	} else {
-		// `Reflect.ownKeys()` is required to retrieve symbol properties
-		for (const key of Reflect.ownKeys(object)) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor.enumerable) {
-				const value = object[key];
-				if (predicate(key, value, object)) {
-					Object.defineProperty(result, key, descriptor);
-				}
-			}
-		}
-	}
-
-	return result;
-}
-
-function splitOnFirst(string, separator) {
-	if (!(typeof string === 'string' && typeof separator === 'string')) {
-		throw new TypeError('Expected the arguments to be of type `string`');
-	}
-
-	if (string === '' || separator === '') {
-		return [];
-	}
-
-	const separatorIndex = string.indexOf(separator);
-
-	if (separatorIndex === -1) {
-		return [];
-	}
-
-	return [
-		string.slice(0, separatorIndex),
-		string.slice(separatorIndex + separator.length)
-	];
-}
-
-const isNullOrUndefined = value => value === null || value === undefined;
-
-// eslint-disable-next-line unicorn/prefer-code-point
-const strictUriEncode = string => encodeURIComponent(string).replaceAll(/[!'()*]/g, x => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
-
-const encodeFragmentIdentifier = Symbol('encodeFragmentIdentifier');
-
-function encoderForArrayFormat(options) {
-	switch (options.arrayFormat) {
-		case 'index': {
-			return key => (result, value) => {
-				const index = result.length;
-
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result, [encode(key, options), '[', index, ']'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[', encode(index, options), ']=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'bracket': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), '[]'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[]=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), ':list='].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), ':list=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'comma':
-		case 'separator':
-		case 'bracket-separator': {
-			const keyValueSeparator = options.arrayFormat === 'bracket-separator'
-				? '[]='
-				: '=';
-
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				// Translate null to an empty string so that it doesn't serialize as 'null'
-				value = value === null ? '' : value;
-
-				if (result.length === 0) {
-					return [[encode(key, options), keyValueSeparator, encode(value, options)].join('')];
-				}
-
-				return [[result, encode(value, options)].join(options.arrayFormatSeparator)];
-			};
-		}
-
-		default: {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						encode(key, options),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '=', encode(value, options)].join(''),
-				];
-			};
-		}
-	}
-}
-
-function parserForArrayFormat(options) {
-	let result;
-
-	switch (options.arrayFormat) {
-		case 'index': {
-			return (key, value, accumulator) => {
-				result = /\[(\d*)]$/.exec(key);
-
-				key = key.replace(/\[\d*]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = {};
-				}
-
-				accumulator[key][result[1]] = value;
-			};
-		}
-
-		case 'bracket': {
-			return (key, value, accumulator) => {
-				result = /(\[])$/.exec(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return (key, value, accumulator) => {
-				result = /(:list)$/.exec(key);
-				key = key.replace(/:list$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'comma':
-		case 'separator': {
-			return (key, value, accumulator) => {
-				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
-				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
-				accumulator[key] = newValue;
-			};
-		}
-
-		case 'bracket-separator': {
-			return (key, value, accumulator) => {
-				const isArray = /(\[])$/.test(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!isArray) {
-					accumulator[key] = value ? decode(value, options) : value;
-					return;
-				}
-
-				const arrayValue = value === null
-					? []
-					: decode(value, options).split(options.arrayFormatSeparator);
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = arrayValue;
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], ...arrayValue];
-			};
-		}
-
-		default: {
-			return (key, value, accumulator) => {
-				if (accumulator[key] === undefined) {
-					accumulator[key] = value;
-					return;
-				}
-
-				accumulator[key] = [...[accumulator[key]].flat(), value];
-			};
-		}
-	}
-}
-
-function validateArrayFormatSeparator(value) {
-	if (typeof value !== 'string' || value.length !== 1) {
-		throw new TypeError('arrayFormatSeparator must be single character string');
-	}
-}
-
-function encode(value, options) {
-	if (options.encode) {
-		return options.strict ? strictUriEncode(value) : encodeURIComponent(value);
-	}
-
-	return value;
-}
-
-function decode(value, options) {
-	if (options.decode) {
-		return decodeUriComponent(value);
-	}
-
-	return value;
-}
-
-function keysSorter(input) {
-	if (Array.isArray(input)) {
-		return input.sort();
-	}
-
-	if (typeof input === 'object') {
-		return keysSorter(Object.keys(input))
-			.sort((a, b) => Number(a) - Number(b))
-			.map(key => input[key]);
-	}
-
-	return input;
-}
-
-function removeHash(input) {
-	const hashStart = input.indexOf('#');
-	if (hashStart !== -1) {
-		input = input.slice(0, hashStart);
-	}
-
-	return input;
-}
-
-function getHash(url) {
-	let hash = '';
-	const hashStart = url.indexOf('#');
-	if (hashStart !== -1) {
-		hash = url.slice(hashStart);
-	}
-
-	return hash;
-}
-
-function parseValue(value, options, type) {
-	if (type === 'string' && typeof value === 'string') {
-		return value;
-	}
-
-	if (typeof type === 'function' && typeof value === 'string') {
-		return type(value);
-	}
-
-	if (type === 'boolean' && value === null) {
-		return true;
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
-		return value.toLowerCase() === '1';
-	}
-
-	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
-		return [value];
-	}
-
-	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return [Number(value)];
-	}
-
-	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	return value;
-}
-
-function extract(input) {
-	input = removeHash(input);
-	const queryStart = input.indexOf('?');
-	if (queryStart === -1) {
-		return '';
-	}
-
-	return input.slice(queryStart + 1);
-}
-
-function parse(query, options) {
-	options = {
-		decode: true,
-		sort: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		parseNumbers: false,
-		parseBooleans: false,
-		types: Object.create(null),
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const formatter = parserForArrayFormat(options);
-
-	// Create an object with no prototype
-	const returnValue = Object.create(null);
-
-	if (typeof query !== 'string') {
-		return returnValue;
-	}
-
-	query = query.trim().replace(/^[?#&]/, '');
-
-	if (!query) {
-		return returnValue;
-	}
-
-	for (const parameter of query.split('&')) {
-		if (parameter === '') {
-			continue;
-		}
-
-		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
-
-		let [key, value] = splitOnFirst(parameter_, '=');
-
-		if (key === undefined) {
-			key = parameter_;
-		}
-
-		// Missing `=` should be `null`:
-		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
-		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
-		formatter(decode(key, options), value, returnValue);
-	}
-
-	for (const [key, value] of Object.entries(returnValue)) {
-		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
-			for (const [key2, value2] of Object.entries(value)) {
-				const typeOption = options.types[key];
-				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
-				value[key2] = parseValue(value2, options, type);
-			}
-		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
-			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
-		} else {
-			returnValue[key] = parseValue(value, options, options.types[key]);
-		}
-	}
-
-	if (options.sort === false) {
-		return returnValue;
-	}
-
-	// TODO: Remove the use of `reduce`.
-	// eslint-disable-next-line unicorn/no-array-reduce
-	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
-		const value = returnValue[key];
-		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
-		return result;
-	}, Object.create(null));
-}
-
-function stringify(object, options) {
-	if (!object) {
-		return '';
-	}
-
-	options = {
-		encode: true,
-		strict: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const shouldFilter = key => (
-		(options.skipNull && isNullOrUndefined(object[key]))
-		|| (options.skipEmptyString && object[key] === '')
-	);
-
-	const formatter = encoderForArrayFormat(options);
-
-	const objectCopy = {};
-
-	for (const [key, value] of Object.entries(object)) {
-		if (!shouldFilter(key)) {
-			objectCopy[key] = value;
-		}
-	}
-
-	const keys = Object.keys(objectCopy);
-
-	if (options.sort !== false) {
-		keys.sort(options.sort);
-	}
-
-	return keys.map(key => {
-		let value = object[key];
-
-		// Apply replacer function if provided
-		if (options.replacer) {
-			value = options.replacer(key, value);
-
-			// If replacer returns undefined, skip this key
-			if (value === undefined) {
-				return '';
-			}
-		}
-
-		if (value === undefined) {
-			return '';
-		}
-
-		if (value === null) {
-			return encode(key, options);
-		}
-
-		if (Array.isArray(value)) {
-			if (value.length === 0 && options.arrayFormat === 'bracket-separator') {
-				return encode(key, options) + '[]';
-			}
-
-			// Apply replacer to array elements if provided
-			// Note: We don't re-apply replacer to the array itself, only to elements
-			let processedArray = value;
-			if (options.replacer) {
-				processedArray = value.map((item, index) =>
-					options.replacer(`${key}[${index}]`, item),
-				).filter(item => item !== undefined);
-			}
-
-			return processedArray
-				.reduce(formatter(key), [])
-				.join('&');
-		}
-
-		return encode(key, options) + '=' + encode(value, options);
-	}).filter(x => x.length > 0).join('&');
-}
-
-function parseUrl(url, options) {
-	options = {
-		decode: true,
-		...options,
-	};
-
-	let [url_, hash] = splitOnFirst(url, '#');
-
-	if (url_ === undefined) {
-		url_ = url;
-	}
-
-	return {
-		url: url_?.split('?')?.[0] ?? '',
-		query: parse(extract(url), options),
-		...(options && options.parseFragmentIdentifier && hash ? {fragmentIdentifier: decode(hash, options)} : {}),
-	};
-}
-
-function stringifyUrl(object, options) {
-	options = {
-		encode: true,
-		strict: true,
-		[encodeFragmentIdentifier]: true,
-		...options,
-	};
-
-	const url = removeHash(object.url).split('?')[0] || '';
-	const queryFromUrl = extract(object.url);
-
-	const query = {
-		...parse(queryFromUrl, {sort: false, ...options}),
-		...object.query,
-	};
-
-	let queryString = stringify(query, options);
-	queryString &&= `?${queryString}`;
-
-	let hash = getHash(object.url);
-	if (typeof object.fragmentIdentifier === 'string') {
-		const urlObjectForFragmentEncode = new URL(url);
-		urlObjectForFragmentEncode.hash = object.fragmentIdentifier;
-		hash = options[encodeFragmentIdentifier] ? urlObjectForFragmentEncode.hash : `#${object.fragmentIdentifier}`;
-	}
-
-	return `${url}${queryString}${hash}`;
-}
-
-function pick(input, filter, options) {
-	options = {
-		parseFragmentIdentifier: true,
-		[encodeFragmentIdentifier]: false,
-		...options,
-	};
-
-	const {url, query, fragmentIdentifier} = parseUrl(input, options);
-
-	return stringifyUrl({
-		url,
-		query: includeKeys(query, filter),
-		fragmentIdentifier,
-	}, options);
-}
-
-function exclude(input, filter, options) {
-	const exclusionFilter = Array.isArray(filter) ? key => !filter.includes(key) : (key, value) => !filter(key, value);
-
-	return pick(input, exclusionFilter, options);
-}
-
-var queryString = /*#__PURE__*/Object.freeze({
-    __proto__: null,
-    exclude: exclude,
-    extract: extract,
-    parse: parse,
-    parseUrl: parseUrl,
-    pick: pick,
-    stringify: stringify,
-    stringifyUrl: stringifyUrl
-});
-
-/**
- * Storage abstraction for testable localStorage access
- *
- * @module utils/storage
- */
-/**
- * Default localStorage implementation
- */
-var LocalStorageAdapter = /** @class */ (function () {
-    function LocalStorageAdapter() {
-    }
-    /** Get a value from localStorage */
-    LocalStorageAdapter.prototype.get = function (key) {
-        try {
-            return localStorage.getItem(key);
-        }
-        catch (_a) {
-            return null;
-        }
-    };
-    /** Set a value in localStorage */
-    LocalStorageAdapter.prototype.set = function (key, value) {
-        try {
-            localStorage.setItem(key, value);
-        }
-        catch (_a) {
-            // Storage may be unavailable or full
-            console.warn("Failed to save to localStorage: ".concat(key));
-        }
-    };
-    /** Remove a value from localStorage */
-    LocalStorageAdapter.prototype.remove = function (key) {
-        try {
-            localStorage.removeItem(key);
-        }
-        catch (_a) {
-            // Storage may be unavailable
-        }
-    };
-    return LocalStorageAdapter;
-}());
-/** Default storage instance using localStorage */
-var currentStorage = new LocalStorageAdapter();
-/**
- * Get the current storage instance
- * @returns The active storage implementation
- */
-function getStorage() {
-    return currentStorage;
-}
-
-var SETTINGS_KEY = 'minimal-history-plugin';
-/** Default maximum results for API queries */
-var DEFAULT_MAX_RESULTS = 1000;
-/** Default settings when none are stored */
-var DEFAULT_SETTINGS = {
-    leftPaneSize: null,
-    topPaneSize: null,
-    maxResults: DEFAULT_MAX_RESULTS,
-};
-/**
- * Parse stored settings JSON safely
- * @param jsonString - JSON string from localStorage
- * @returns Parsed settings or empty object
- */
-function parseStoredSettings(jsonString) {
-    if (jsonString === null) {
-        return {};
-    }
-    try {
-        return JSON.parse(jsonString);
-    }
-    catch (_a) {
-        return {};
-    }
-}
-/**
- * Load plugin settings from localStorage and URL hash
- * @returns Merged plugin settings
- */
-var loadSettings = function () {
-    var _a, _b, _c;
-    var storage = getStorage();
-    var hashSplit = location.hash.split('?', 1)[0];
-    var parsed = queryString.parse(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
-    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
-    var autoRefreshParam = parsed['autoRefresh'];
-    var showHistoricBadgesParam = parsed['showHistoricBadges'];
-    var showSequenceFlowParam = parsed['showSequenceFlow'];
-    var showHeatmapParam = parsed['showHeatmap'];
-    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
-    var maxResultsParam = parsed['maxResults'];
-    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
-    return {
-        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
-        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
-        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
-        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
-        // Kept separate from showHeatmap: that one drives the definition diagram's
-        // statistics button, where it also implies the badges are on. Sharing it would
-        // mean switching heat on here silently switched badges on over there.
-        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
-        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
-        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
-        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
-    };
-};
-
-/**
- * Gets the configured max results setting as a string for API params.
- * @returns The max results value from settings as a string
- */
-function getMaxResultsParam() {
-    return String(loadSettings().maxResults);
-}
 /**
  * Custom error class for API errors with status code and response body.
  */
@@ -46726,10 +41134,6 @@ var get = function (api, path, params, options) { return __awaiter(void 0, void 
                     api.engineApi = "".concat(api.baseApi, "/engine/").concat(api.engine);
                 }
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
                 return [4 /*yield*/, fetchFn(url, __assign({ method: 'get', headers: headers(api) }, ({})))];
@@ -46765,10 +41169,6 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
         switch (_a.label) {
             case 0:
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 body = payload !== null && payload !== void 0 ? payload : null;
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);

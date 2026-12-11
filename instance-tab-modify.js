@@ -599,12 +599,14 @@ var clientExports = requireClient();
 
 var isCheckBoxInput = (element) => element.type === 'checkbox';
 
+var isFileInput = (element) => element.type === 'file';
+
 var isDateObject = (value) => value instanceof Date;
 
-var isNullOrUndefined$1 = (value) => value == null;
+var isNullOrUndefined = (value) => value == null;
 
 const isObjectType = (value) => typeof value === 'object';
-var isObject$1 = (value) => !isNullOrUndefined$1(value) &&
+var isObject$1 = (value) => !isNullOrUndefined(value) &&
     !Array.isArray(value) &&
     isObjectType(value) &&
     !isDateObject(value);
@@ -612,61 +614,129 @@ var isObject$1 = (value) => !isNullOrUndefined$1(value) &&
 var getEventValue = (event) => isObject$1(event) && event.target
     ? isCheckBoxInput(event.target)
         ? event.target.checked
-        : event.target.value
+        : isFileInput(event.target)
+            ? event.target.files
+            : event.target.value
     : event;
 
-var getNodeParentName = (name) => name.substring(0, name.search(/\.\d+(\.|$)/)) || name;
+const FIELD_PATH_RE = /[.[\]'"]/;
+var stringToPath = (input) => input.split(FIELD_PATH_RE).filter(Boolean);
 
-var isNameInFieldArray = (names, name) => names.has(getNodeParentName(name));
+function getNullAncestorValue(control, name) {
+    const segments = stringToPath(name);
+    let formValues = control._formValues;
+    let defaultValues = control._defaultValues;
+    for (let i = 0; i < segments.length - 1; i++) {
+        const key = segments[i];
+        formValues =
+            formValues == null
+                ? formValues
+                : formValues[key];
+        defaultValues =
+            defaultValues == null
+                ? defaultValues
+                : defaultValues[key];
+        if (formValues === null || defaultValues === null) {
+            return null;
+        }
+    }
+    return undefined;
+}
 
-var isPlainObject = (tempObject) => {
-    const prototypeCopy = tempObject.constructor && tempObject.constructor.prototype;
-    return (isObject$1(prototypeCopy) && prototypeCopy.hasOwnProperty('isPrototypeOf'));
-};
+var isNameInFieldArray = (names, name) => name
+    .split('.')
+    .some((part, index, arr) => !isNaN(Number(part)) && names.has(arr.slice(0, index).join('.')));
+
+var isFileList = (value) => typeof FileList !== 'undefined' && value instanceof FileList;
 
 var isWeb = typeof window !== 'undefined' &&
     typeof window.HTMLElement !== 'undefined' &&
     typeof document !== 'undefined';
 
 function cloneObject(data) {
+    if (data === null || typeof data !== 'object') {
+        return data;
+    }
     if (data instanceof Date) {
         return new Date(data);
     }
-    const isFileListInstance = typeof FileList !== 'undefined' && data instanceof FileList;
-    if (isWeb && (data instanceof Blob || isFileListInstance)) {
+    if (isWeb &&
+        ((typeof Blob !== 'undefined' && data instanceof Blob) || isFileList(data))) {
         return data;
     }
     const isArray = Array.isArray(data);
-    if (!isArray && !(isObject$1(data) && isPlainObject(data))) {
+    const prototype = Object.getPrototypeOf(data);
+    if (!isArray && prototype && prototype.constructor !== Object) {
         return data;
     }
-    const copy = isArray ? [] : Object.create(Object.getPrototypeOf(data));
-    for (const key in data) {
-        if (Object.prototype.hasOwnProperty.call(data, key)) {
-            copy[key] = cloneObject(data[key]);
-        }
+    const copy = isArray ? new Array(data.length) : Object.create(prototype);
+    for (const key of Object.keys(data)) {
+        copy[key] = cloneObject(data[key]);
     }
     return copy;
 }
 
-var isKey = (value) => /^\w*$/.test(value);
+const EVENTS = {
+    BLUR: 'blur',
+    FOCUS_OUT: 'focusout',
+    CHANGE: 'change',
+    SUBMIT: 'submit',
+    TRIGGER: 'trigger',
+    VALID: 'valid',
+};
+const VALIDATION_MODE = {
+    onBlur: 'onBlur',
+    onChange: 'onChange',
+    onSubmit: 'onSubmit',
+    onTouched: 'onTouched',
+    all: 'all',
+};
+const INPUT_VALIDATION_RULES = {
+    max: 'max',
+    min: 'min',
+    maxLength: 'maxLength',
+    minLength: 'minLength',
+    pattern: 'pattern',
+    required: 'required',
+    validate: 'validate',
+};
+const REGISTER_VALIDATION_RULES = [
+    INPUT_VALIDATION_RULES.required,
+    INPUT_VALIDATION_RULES.min,
+    INPUT_VALIDATION_RULES.max,
+    INPUT_VALIDATION_RULES.minLength,
+    INPUT_VALIDATION_RULES.maxLength,
+    INPUT_VALIDATION_RULES.pattern,
+    INPUT_VALIDATION_RULES.validate,
+    'deps',
+];
+const FORM_ERROR_TYPE = 'form';
+const ROOT_ERROR_TYPE = 'root';
+const PROTOTYPE_KEYWORDS = ['__proto__', 'constructor', 'prototype'];
 
-var isUndefined$3 = (val) => val === undefined;
+const IS_KEY_RE = /^\w*$/;
+var isKey = (value) => IS_KEY_RE.test(value);
 
-var compact = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
-
-var stringToPath = (input) => compact(input.replace(/["|']|\]/g, '').split(/\.|\[/));
+var isUndefined$2 = (val) => val === undefined;
 
 var get$1 = (object, path, defaultValue) => {
     if (!path || !isObject$1(object)) {
         return defaultValue;
     }
-    const result = (isKey(path) ? [path] : stringToPath(path)).reduce((result, key) => isNullOrUndefined$1(result) ? result : result[key], object);
-    return isUndefined$3(result) || result === object
-        ? isUndefined$3(object[path])
+    const paths = isKey(path) ? [path] : stringToPath(path);
+    if (paths.some((key) => PROTOTYPE_KEYWORDS.includes(key))) {
+        return defaultValue;
+    }
+    const result = paths.reduce((result, key) => {
+        return isNullOrUndefined(result)
+            ? undefined
+            : result[key];
+    }, object);
+    return (isUndefined$2(result) || result === object
+        ? isUndefined$2(object[path])
             ? defaultValue
             : object[path]
-        : result;
+        : result);
 };
 
 var isBoolean = (value) => typeof value === 'boolean';
@@ -690,34 +760,12 @@ var set$1 = (object, path, value) => {
                         ? []
                         : {};
         }
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        if (PROTOTYPE_KEYWORDS.includes(key)) {
             return;
         }
         object[key] = newValue;
         object = object[key];
     }
-};
-
-const EVENTS = {
-    BLUR: 'blur',
-    FOCUS_OUT: 'focusout',
-    CHANGE: 'change',
-};
-const VALIDATION_MODE = {
-    onBlur: 'onBlur',
-    onChange: 'onChange',
-    onSubmit: 'onSubmit',
-    onTouched: 'onTouched',
-    all: 'all',
-};
-const INPUT_VALIDATION_RULES = {
-    max: 'max',
-    min: 'min',
-    maxLength: 'maxLength',
-    minLength: 'minLength',
-    pattern: 'pattern',
-    required: 'required',
-    validate: 'validate',
 };
 
 /**
@@ -732,9 +780,7 @@ HookFormControlContext.displayName = 'HookFormControlContext';
 const useFormControlContext = () => React.useContext(HookFormControlContext);
 
 var getProxyFormState = (formState, control, localProxyFormState, isRoot = true) => {
-    const result = {
-        defaultValues: control._defaultValues,
-    };
+    const result = {};
     for (const key in formState) {
         Object.defineProperty(result, key, {
             get: () => {
@@ -752,40 +798,124 @@ var getProxyFormState = (formState, control, localProxyFormState, isRoot = true)
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
+var isPlainObject = (tempObject) => {
+    const prototypeCopy = tempObject.constructor && tempObject.constructor.prototype;
+    return (isObject$1(prototypeCopy) && prototypeCopy.hasOwnProperty('isPrototypeOf'));
+};
+
+var isPrimitive = (value) => isNullOrUndefined(value) || !isObjectType(value);
+
+const isEmptyObjectWithCustomPrototype = (object, keys) => keys.length === 0 &&
+    !Array.isArray(object) &&
+    Object.getPrototypeOf(object) !== null &&
+    !isPlainObject(object);
+function deepEqual(object1, object2, isErrorObject = false, visited = new WeakMap()) {
+    if (object1 === object2) {
+        return true;
+    }
+    if (isPrimitive(object1) || isPrimitive(object2)) {
+        return Object.is(object1, object2);
+    }
+    if (isDateObject(object1) && isDateObject(object2)) {
+        return Object.is(object1.getTime(), object2.getTime());
+    }
+    if (Array.isArray(object1) &&
+        Array.isArray(object2) &&
+        object1.length !== object2.length) {
+        return false;
+    }
+    const keys1 = Object.keys(object1);
+    const keys2 = Object.keys(object2);
+    if (keys1.length !== keys2.length) {
+        return false;
+    }
+    if (isEmptyObjectWithCustomPrototype(object1, keys1) ||
+        isEmptyObjectWithCustomPrototype(object2, keys2)) {
+        return Object.is(object1, object2);
+    }
+    if (!keys1.length && Array.isArray(object1) !== Array.isArray(object2)) {
+        return false;
+    }
+    const visitedPairs = visited.get(object1);
+    if (visitedPairs && visitedPairs.has(object2)) {
+        return true;
+    }
+    if (visitedPairs) {
+        visitedPairs.add(object2);
+    }
+    else {
+        const ws = new WeakSet();
+        ws.add(object2);
+        visited.set(object1, ws);
+    }
+    for (const key of keys1) {
+        const val1 = object1[key];
+        if (!Object.prototype.hasOwnProperty.call(object2, key)) {
+            return false;
+        }
+        if (!isErrorObject || key !== 'ref') {
+            const val2 = object2[key];
+            if ((isDateObject(val1) && isDateObject(val2)) ||
+                ((isObject$1(val1) || Array.isArray(val1)) &&
+                    (isObject$1(val2) || Array.isArray(val2)))
+                ? !deepEqual(val1, val2, isErrorObject, visited)
+                : !Object.is(val1, val2)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+const cloneFormState = ({ defaultValues, ...formState }) => ({ ...cloneObject(formState), defaultValues });
+function useResyncOnReconnect(getInitialValue, clone = cloneObject) {
+    const _connected = React.useRef(false);
+    const _initialized = React.useRef(false);
+    const _prevValue = React.useRef(undefined);
+    const _renderCount = React.useRef(0);
+    _renderCount.current++;
+    if (!_initialized.current && getInitialValue) {
+        _initialized.current = true;
+        _prevValue.current = clone(getInitialValue());
+    }
+    const resyncIfNeeded = React.useCallback((enabled, getCurrentValue, setValue) => {
+        if (enabled &&
+            (_connected.current ||
+                (_initialized.current && _renderCount.current > 1))) {
+            const currentValue = getCurrentValue();
+            if (!deepEqual(_prevValue.current, currentValue)) {
+                setValue(currentValue);
+            }
+        }
+        _connected.current = true;
+    }, []);
+    const snapshot = React.useCallback((enabled, getCurrentValue) => {
+        if (enabled) {
+            _prevValue.current = clone(getCurrentValue());
+        }
+    }, [clone]);
+    return { resyncIfNeeded, snapshot };
+}
+
 /**
- * This custom hook allows you to subscribe to each form state, and isolate the re-render at the custom hook level. It has its scope in terms of form state subscription, so it would not affect other useFormState and useForm. Using this hook can reduce the re-render impact on large and complex form application.
+ * Subscribes to form state with re-renders isolated to this hook.
+ * Optionally scope to specific field names to minimize re-render surface.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/useformstate) • [Demo](https://codesandbox.io/s/useformstate-75xly)
- *
- * @param props - include options on specify fields to subscribe. {@link UseFormStateReturn}
+ * @see [API](https://react-hook-form.com/docs/useformstate)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { register, handleSubmit, control } = useForm({
- *     defaultValues: {
- *     firstName: "firstName"
- *   }});
- *   const { dirtyFields } = useFormState({
- *     control
- *   });
- *   const onSubmit = (data) => console.log(data);
- *
- *   return (
- *     <form onSubmit={handleSubmit(onSubmit)}>
- *       <input {...register("firstName")} placeholder="First Name" />
- *       {dirtyFields.firstName && <p>Field is dirty.</p>}
- *       <input type="submit" />
- *     </form>
- *   );
- * }
+ * const { errors, isDirty } = useFormState({ control, name: "email" });
  * ```
  */
 function useFormState(props) {
     const formControl = useFormControlContext();
     const { control = formControl, disabled, name, exact } = props || {};
-    const [formState, updateFormState] = React.useState(control._formState);
+    const getCurrentFormState = () => ({
+        ...control._formState,
+        defaultValues: control._defaultValues,
+    });
+    const [formState, updateFormState] = React.useState(getCurrentFormState);
     const _localProxyFormState = React.useRef({
         isDirty: false,
         isLoading: false,
@@ -796,91 +926,58 @@ function useFormState(props) {
         isValid: false,
         errors: false,
     });
-    useIsomorphicLayoutEffect(() => control._subscribe({
-        name,
-        formState: _localProxyFormState.current,
-        exact,
-        callback: (formState) => {
-            !disabled &&
-                updateFormState({
-                    ...control._formState,
-                    ...formState,
-                });
-        },
-    }), [name, disabled, exact]);
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getCurrentFormState, cloneFormState);
+    useIsomorphicLayoutEffect(() => {
+        resyncIfNeeded(!disabled, getCurrentFormState, updateFormState);
+        const unsubscribe = control._subscribe({
+            name,
+            formState: _localProxyFormState.current,
+            exact,
+            callback: (formState) => {
+                !disabled &&
+                    updateFormState({
+                        ...control._formState,
+                        ...formState,
+                        defaultValues: control._defaultValues,
+                    });
+            },
+        });
+        return () => {
+            unsubscribe();
+            snapshot(!disabled, getCurrentFormState);
+        };
+    }, [control, name, disabled, exact, resyncIfNeeded, snapshot]);
     React.useEffect(() => {
         _localProxyFormState.current.isValid && control._setValid(true);
     }, [control]);
     return React.useMemo(() => getProxyFormState(formState, control, _localProxyFormState.current, false), [formState, control]);
 }
 
-var isString$3 = (value) => typeof value === 'string';
+var isString$1 = (value) => typeof value === 'string';
 
 var generateWatchOutput = (names, _names, formValues, isGlobal, defaultValue) => {
-    if (isString$3(names)) {
+    if (isString$1(names)) {
         isGlobal && _names.watch.add(names);
         return get$1(formValues, names, defaultValue);
     }
     if (Array.isArray(names)) {
         return names.map((fieldName) => (isGlobal && _names.watch.add(fieldName),
-            get$1(formValues, fieldName)));
+            get$1(formValues, fieldName, get$1(defaultValue, fieldName))));
     }
     isGlobal && (_names.watchAll = true);
     return formValues;
 };
 
-var isPrimitive = (value) => isNullOrUndefined$1(value) || !isObjectType(value);
-
-function deepEqual(object1, object2, _internal_visited = new WeakSet()) {
-    if (isPrimitive(object1) || isPrimitive(object2)) {
-        return Object.is(object1, object2);
-    }
-    if (isDateObject(object1) && isDateObject(object2)) {
-        return Object.is(object1.getTime(), object2.getTime());
-    }
-    const keys1 = Object.keys(object1);
-    const keys2 = Object.keys(object2);
-    if (keys1.length !== keys2.length) {
-        return false;
-    }
-    if (_internal_visited.has(object1) || _internal_visited.has(object2)) {
-        return true;
-    }
-    _internal_visited.add(object1);
-    _internal_visited.add(object2);
-    for (const key of keys1) {
-        const val1 = object1[key];
-        if (!keys2.includes(key)) {
-            return false;
-        }
-        if (key !== 'ref') {
-            const val2 = object2[key];
-            if ((isDateObject(val1) && isDateObject(val2)) ||
-                (isObject$1(val1) && isObject$1(val2)) ||
-                (Array.isArray(val1) && Array.isArray(val2))
-                ? !deepEqual(val1, val2, _internal_visited)
-                : !Object.is(val1, val2)) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
 /**
- * Custom hook to subscribe to field change and isolate re-rendering at the component level.
+ * Subscribes to field value changes and isolates re-renders to the hook level.
  *
- * @remarks
- *
- * [API](https://react-hook-form.com/docs/usewatch) • [Demo](https://codesandbox.io/s/react-hook-form-v7-ts-usewatch-h9i5e)
+ * @see [API](https://react-hook-form.com/docs/usewatch)
  *
  * @example
  * ```tsx
- * const { control } = useForm();
- * const values = useWatch({
- *   name: "fieldName"
- *   control,
- * })
+ * const email = useWatch({ control, name: "email" });
+ * const all   = useWatch({ control });
+ * const adult = useWatch({ control, name: "age", compute: (v) => v >= 18 });
  * ```
  */
 function useWatch(props) {
@@ -888,17 +985,20 @@ function useWatch(props) {
     const { control = formControl, name, defaultValue, disabled, exact, compute, } = props || {};
     const _defaultValue = React.useRef(defaultValue);
     const _compute = React.useRef(compute);
-    const _computeFormValues = React.useRef(undefined);
     const _prevControl = React.useRef(control);
     const _prevName = React.useRef(name);
     _compute.current = compute;
-    const [value, updateValue] = React.useState(() => {
+    const getInitialOutput = () => {
         const defaultValue = control._getWatch(name, _defaultValue.current);
         return _compute.current ? _compute.current(defaultValue) : defaultValue;
-    });
+    };
+    const [value, updateValue] = React.useState(getInitialOutput);
+    const _computeFormValues = React.useRef(value);
     const getCurrentOutput = React.useCallback((values) => {
         const formValues = generateWatchOutput(name, control._names, values || control._formValues, false, _defaultValue.current);
-        return _compute.current ? _compute.current(formValues) : formValues;
+        return _compute.current
+            ? _compute.current(formValues)
+            : formValues;
     }, [control._formValues, control._names, name]);
     const refreshValue = React.useCallback((values) => {
         if (!disabled) {
@@ -912,27 +1012,46 @@ function useWatch(props) {
             }
             else {
                 updateValue(formValues);
+                _computeFormValues.current = formValues;
             }
         }
     }, [control._formValues, control._names, disabled, name]);
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getInitialOutput);
+    const _refreshValue = React.useRef(refreshValue);
+    _refreshValue.current = refreshValue;
+    const _getCurrentOutput = React.useRef(getCurrentOutput);
+    _getCurrentOutput.current = getCurrentOutput;
     useIsomorphicLayoutEffect(() => {
         if (_prevControl.current !== control ||
             !deepEqual(_prevName.current, name)) {
             _prevControl.current = control;
             _prevName.current = name;
-            refreshValue();
+            _refreshValue.current();
         }
-        return control._subscribe({
+        else {
+            resyncIfNeeded(!disabled, () => _getCurrentOutput.current(), (currentValue) => {
+                const nextValue = cloneObject(currentValue);
+                updateValue(nextValue);
+                _computeFormValues.current = nextValue;
+            });
+        }
+        const unsubscribe = control._subscribe({
             name,
             formState: {
                 values: true,
             },
             exact,
             callback: (formState) => {
-                refreshValue(formState.values);
+                _refreshValue.current(formState.values);
             },
         });
-    }, [control, exact, name, refreshValue]);
+        return () => {
+            unsubscribe();
+            snapshot(!disabled, () => _compute.current
+                ? _computeFormValues.current
+                : _getCurrentOutput.current());
+        };
+    }, [control, exact, name, disabled, resyncIfNeeded, snapshot]);
     React.useEffect(() => control._removeUnmounted());
     // If name or control changed for this render, synchronously reflect the
     // latest value so callers (like useController) see the correct value
@@ -940,48 +1059,34 @@ function useWatch(props) {
     // Optimize: Check control reference first before expensive deepEqual
     const controlChanged = _prevControl.current !== control;
     const prevName = _prevName.current;
-    // Cache the computed output to avoid duplicate calls within the same render
-    // We include shouldReturnImmediate in deps to ensure proper recomputation
-    const computedOutput = React.useMemo(() => {
-        if (disabled) {
-            return null;
-        }
-        const nameChanged = !controlChanged && !deepEqual(prevName, name);
-        const shouldReturnImmediate = controlChanged || nameChanged;
-        return shouldReturnImmediate ? getCurrentOutput() : null;
-    }, [disabled, controlChanged, name, prevName, getCurrentOutput]);
-    return computedOutput !== null ? computedOutput : value;
+    const nameChanged = React.useMemo(() => !controlChanged && !deepEqual(prevName, name), [controlChanged, name, prevName]);
+    if (controlChanged || nameChanged) {
+        _defaultValue.current = defaultValue;
+    }
+    const shouldReturnImmediate = !disabled && (controlChanged || nameChanged);
+    return shouldReturnImmediate ? getCurrentOutput() : value;
 }
 
 /**
- * Custom hook to work with controlled component, this function provide you with both form and field level state. Re-render is isolated at the hook level.
+ * Hook for controlled inputs. Returns `field`, `fieldState`, and `formState`.
+ * Re-renders are isolated to the hook level.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/usecontroller) • [Demo](https://codesandbox.io/s/usecontroller-0o8px)
- *
- * @param props - the path name to the form field value, and validation rules.
- *
- * @returns field properties, field and form state. {@link UseControllerReturn}
+ * @see [API](https://react-hook-form.com/docs/usecontroller)
  *
  * @example
  * ```tsx
- * function Input(props) {
- *   const { field, fieldState, formState } = useController(props);
- *   return (
- *     <div>
- *       <input {...field} placeholder={props.name} />
- *       <p>{fieldState.isTouched && "Touched"}</p>
- *       <p>{formState.isSubmitted ? "submitted" : ""}</p>
- *     </div>
- *   );
- * }
+ * const { field, fieldState } = useController({ control, name: "email" });
+ * return <input {...field} />;
  * ```
  */
 function useController(props) {
     const formControl = useFormControlContext();
     const { name, disabled, control = formControl, shouldUnregister, defaultValue, exact = true, } = props;
     const isArrayField = isNameInFieldArray(control._names.array, name);
-    const defaultValueMemo = React.useMemo(() => get$1(control._formValues, name, get$1(control._defaultValues, name, defaultValue)), [control, name, defaultValue]);
+    const defaultValueMemo = React.useMemo(() => {
+        const resolved = get$1(control._formValues, name, get$1(control._defaultValues, name, defaultValue));
+        return (isUndefined$2(resolved) ? getNullAncestorValue(control, name) : resolved);
+    }, [control, name, defaultValue]);
     const value = useWatch({
         control,
         name,
@@ -994,12 +1099,17 @@ function useController(props) {
         exact,
     });
     const _props = React.useRef(props);
-    const _previousNameRef = React.useRef(undefined);
+    const _shouldUnregister = React.useRef(shouldUnregister);
+    const _proxyRef = React.useRef(null);
+    const _registeredName = React.useRef(undefined);
     const _registerProps = React.useRef(control.register(name, {
         ...props.rules,
-        value,
+        value: _registeredName.current === name && !get$1(control._fields, name)
+            ? undefined
+            : value,
         ...(isBoolean(props.disabled) ? { disabled: props.disabled } : {}),
     }));
+    _registeredName.current = name;
     _props.current = props;
     const fieldState = React.useMemo(() => Object.defineProperties({}, {
         invalid: {
@@ -1023,29 +1133,51 @@ function useController(props) {
             get: () => get$1(formState.errors, name),
         },
     }), [formState, name]);
-    const onChange = React.useCallback((event) => _registerProps.current.onChange({
-        target: {
-            value: getEventValue(event),
-            name: name,
-        },
-        type: EVENTS.CHANGE,
-    }), [name]);
-    const onBlur = React.useCallback(() => _registerProps.current.onBlur({
-        target: {
-            value: get$1(control._formValues, name),
-            name: name,
-        },
-        type: EVENTS.BLUR,
-    }), [name, control._formValues]);
+    const onChange = React.useCallback((event) => {
+        const value = getEventValue(event);
+        if (!get$1(control._fields, name)) {
+            _registerProps.current = control.register(name, {
+                ..._props.current.rules,
+                value,
+            });
+        }
+        return _registerProps.current.onChange({
+            target: {
+                value: getEventValue(event),
+                name,
+            },
+            type: EVENTS.CHANGE,
+        });
+    }, [name, control]);
+    const onBlur = React.useCallback(() => {
+        const value = get$1(control._formValues, name);
+        if (!get$1(control._fields, name)) {
+            _registerProps.current = control.register(name, {
+                ..._props.current.rules,
+                value,
+            });
+        }
+        return _registerProps.current.onBlur({
+            target: {
+                value,
+                name,
+            },
+            type: EVENTS.BLUR,
+        });
+    }, [name, control]);
     const ref = React.useCallback((elm) => {
-        const field = get$1(control._fields, name);
-        if (field && field._f && elm) {
-            field._f.ref = {
+        if (elm) {
+            _proxyRef.current = {
                 focus: () => isFunction$1(elm.focus) && elm.focus(),
                 select: () => isFunction$1(elm.select) && elm.select(),
                 setCustomValidity: (message) => isFunction$1(elm.setCustomValidity) && elm.setCustomValidity(message),
                 reportValidity: () => isFunction$1(elm.reportValidity) && elm.reportValidity(),
             };
+        }
+        const field = get$1(control._fields, name);
+        if (field && field._f && elm) {
+            field._f.ref = _proxyRef.current;
+            field._f._c = true;
         }
     }, [control._fields, name]);
     const field = React.useMemo(() => ({
@@ -1059,12 +1191,28 @@ function useController(props) {
         ref,
     }), [name, disabled, formState.disabled, onChange, onBlur, ref, value]);
     React.useEffect(() => {
-        const _shouldUnregisterField = control._options.shouldUnregister || shouldUnregister;
-        const previousName = _previousNameRef.current;
-        if (previousName && previousName !== name && !isArrayField) {
-            control.unregister(previousName);
+        _shouldUnregister.current = shouldUnregister;
+        if (control._options.shouldUnregister || shouldUnregister) {
+            const value = cloneObject(get$1(shouldUnregister
+                ? control._defaultValues
+                : control._options.values || control._defaultValues, name, get$1(control._options.defaultValues, name, _props.current.defaultValue)));
+            set$1(control._defaultValues, name, value);
+            if (isUndefined$2(get$1(control._formValues, name))) {
+                set$1(control._formValues, name, value);
+                control._subjects.state.next({ isDirty: control._getDirty() });
+            }
         }
-        control.register(name, {
+        else if (!isArrayField &&
+            !isUndefined$2(_props.current.defaultValue) &&
+            isUndefined$2(get$1(control._defaultValues, name))) {
+            set$1(control._defaultValues, name, cloneObject(_props.current.defaultValue));
+            control._subjects.state.next({
+                defaultValues: control._defaultValues,
+            });
+        }
+    }, [control, name, isArrayField, shouldUnregister]);
+    React.useEffect(() => {
+        _registerProps.current = control.register(name, {
             ..._props.current.rules,
             ...(isBoolean(_props.current.disabled)
                 ? { disabled: _props.current.disabled }
@@ -1074,26 +1222,32 @@ function useController(props) {
             const field = get$1(control._fields, name);
             if (field && field._f) {
                 field._f.mount = value;
+                field._f._c = value;
             }
         };
         updateMounted(name, true);
-        if (_shouldUnregisterField) {
-            const value = cloneObject(get$1(control._options.defaultValues, name, _props.current.defaultValue));
-            set$1(control._defaultValues, name, value);
-            if (isUndefined$3(get$1(control._formValues, name))) {
-                set$1(control._formValues, name, value);
+        !isArrayField &&
+            control.register(name, {
+                ..._props.current.rules,
+                ...(isBoolean(_props.current.disabled)
+                    ? { disabled: _props.current.disabled }
+                    : {}),
+            });
+        if (_proxyRef.current) {
+            const field = get$1(control._fields, name);
+            if (field && field._f) {
+                field._f.ref = _proxyRef.current;
             }
         }
-        !isArrayField && control.register(name);
-        _previousNameRef.current = name;
         return () => {
+            const shouldUnregisterField = control._options.shouldUnregister || _shouldUnregister.current;
             (isArrayField
-                ? _shouldUnregisterField && !control._state.action
-                : _shouldUnregisterField)
+                ? shouldUnregisterField && !control._state.action
+                : shouldUnregisterField)
                 ? control.unregister(name)
                 : updateMounted(name, false);
         };
-    }, [name, control, isArrayField, shouldUnregister]);
+    }, [name, control, isArrayField]);
     React.useEffect(() => {
         control._setDisabledField({
             disabled,
@@ -1108,151 +1262,108 @@ function useController(props) {
 }
 
 /**
- * Component based on `useController` hook to work with controlled component.
+ * Component wrapper around `useController` for controlled inputs.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/usecontroller/controller) • [Demo](https://codesandbox.io/s/react-hook-form-v6-controller-ts-jwyzw) • [Video](https://www.youtube.com/watch?v=N2UNk_UCVyA)
- *
- * @param props - the path name to the form field value, and validation rules.
- *
- * @returns provide field handler functions, field and form state.
+ * @see [API](https://react-hook-form.com/docs/usecontroller/controller)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { control } = useForm<FormValues>({
- *     defaultValues: {
- *       test: ""
- *     }
- *   });
- *
- *   return (
- *     <form>
- *       <Controller
- *         control={control}
- *         name="test"
- *         render={({ field: { onChange, onBlur, value, ref }, formState, fieldState }) => (
- *           <>
- *             <input
- *               onChange={onChange} // send value to hook form
- *               onBlur={onBlur} // notify when input is touched
- *               value={value} // return updated value
- *               ref={ref} // set ref for focus management
- *             />
- *             <p>{formState.isSubmitted ? "submitted" : ""}</p>
- *             <p>{fieldState.isTouched ? "touched" : ""}</p>
- *           </>
- *         )}
- *       />
- *     </form>
- *   );
- * }
+ * <Controller
+ *   control={control}
+ *   name="test"
+ *   render={({ field, fieldState, formState }) => <input {...field} />}
+ * />
  * ```
  */
 const Controller = (props) => props.render(useController(props));
 
-const HookFormContext = React.createContext(null);
-HookFormContext.displayName = 'HookFormContext';
-/**
- * This custom hook allows you to access the form context. useFormContext is intended to be used in deeply nested structures, where it would become inconvenient to pass the context as a prop. To be used with {@link FormProvider}.
- *
- * @remarks
- * [API](https://react-hook-form.com/docs/useformcontext) • [Demo](https://codesandbox.io/s/react-hook-form-v7-form-context-ytudi)
- *
- * @returns return all useForm methods
- *
- * @example
- * ```tsx
- * function App() {
- *   const methods = useForm();
- *   const onSubmit = data => console.log(data);
- *
- *   return (
- *     <FormProvider {...methods} >
- *       <form onSubmit={methods.handleSubmit(onSubmit)}>
- *         <NestedInput />
- *         <input type="submit" />
- *       </form>
- *     </FormProvider>
- *   );
- * }
- *
- *  function NestedInput() {
- *   const { register } = useFormContext(); // retrieve all hook methods
- *   return <input {...register("test")} />;
- * }
- * ```
- */
-const useFormContext = () => React.useContext(HookFormContext);
-/**
- * A provider component that propagates the `useForm` methods to all children components via [React Context](https://react.dev/reference/react/useContext) API. To be used with {@link useFormContext}.
- *
- * @remarks
- * [API](https://react-hook-form.com/docs/useformcontext) • [Demo](https://codesandbox.io/s/react-hook-form-v7-form-context-ytudi)
- *
- * @param props - all useForm methods
- *
- * @example
- * ```tsx
- * function App() {
- *   const methods = useForm();
- *   const onSubmit = data => console.log(data);
- *
- *   return (
- *     <FormProvider {...methods} >
- *       <form onSubmit={methods.handleSubmit(onSubmit)}>
- *         <NestedInput />
- *         <input type="submit" />
- *       </form>
- *     </FormProvider>
- *   );
- * }
- *
- *  function NestedInput() {
- *   const { register } = useFormContext(); // retrieve all hook methods
- *   return <input {...register("test")} />;
- * }
- * ```
- */
-const FormProvider = (props) => {
-    const { children, watch, getValues, getFieldState, setError, clearErrors, setValue, trigger, formState, resetField, reset, handleSubmit, unregister, control, register, setFocus, subscribe, } = props;
-    return (React.createElement(HookFormContext.Provider, { value: React.useMemo(() => ({
-            watch,
-            getValues,
-            getFieldState,
-            setError,
-            clearErrors,
-            setValue,
-            trigger,
-            formState,
-            resetField,
-            reset,
-            handleSubmit,
-            unregister,
-            control,
-            register,
-            setFocus,
-            subscribe,
-        }), [
-            clearErrors,
-            control,
-            formState,
-            getFieldState,
-            getValues,
-            handleSubmit,
-            register,
-            reset,
-            resetField,
-            setError,
-            setFocus,
-            setValue,
-            subscribe,
-            trigger,
-            unregister,
-            watch,
-        ]) },
-        React.createElement(HookFormControlContext.Provider, { value: control }, children)));
+var generateId = () => typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+
+var getFocusFieldName = (name, index, options = {}) => options.shouldFocus || isUndefined$2(options.shouldFocus)
+    ? options.focusName ||
+        `${name}.${isUndefined$2(options.focusIndex) ? index : options.focusIndex}.`
+    : '';
+
+var getValidationModes = (mode) => ({
+    isOnSubmit: !mode || mode === VALIDATION_MODE.onSubmit,
+    isOnBlur: mode === VALIDATION_MODE.onBlur,
+    isOnChange: mode === VALIDATION_MODE.onChange,
+    isOnAll: mode === VALIDATION_MODE.all,
+    isOnTouch: mode === VALIDATION_MODE.onTouched,
+});
+
+var isWatched = (name, _names, isBlurEvent) => {
+    if (isBlurEvent)
+        return false;
+    if (_names.watchAll || _names.watch.has(name))
+        return true;
+    for (const watchName of _names.watch) {
+        if (name.startsWith(watchName) && name.charAt(watchName.length) === '.')
+            return true;
+    }
+    return false;
 };
+
+const iterateFieldsByAction = (fields, action, fieldsNames) => {
+    var _a;
+    for (const key of fieldsNames || Object.keys(fields)) {
+        if (key === '_f') {
+            continue;
+        }
+        const field = (fieldsNames ? get$1(fields, key) : fields[key]);
+        if (field) {
+            const { _f } = field;
+            if (_f) {
+                const groupRef = (_a = _f.refs) === null || _a === void 0 ? void 0 : _a.find((ref) => !ref.disabled);
+                if (groupRef && action(groupRef, _f.name, _f)) {
+                    return true;
+                }
+                else if (_f.ref && action(_f.ref, _f.name, _f)) {
+                    return true;
+                }
+                else {
+                    if (iterateFieldsByAction(field, action)) {
+                        return true;
+                    }
+                }
+            }
+            else if (isObject$1(field) || Array.isArray(field)) {
+                if (iterateFieldsByAction(field, action)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return;
+};
+
+var updateFieldArrayRootError = (errors, error, name) => {
+    const existingErrors = get$1(errors, name);
+    const fieldArrayErrors = Array.isArray(existingErrors) ? existingErrors : [];
+    set$1(fieldArrayErrors, ROOT_ERROR_TYPE, get$1(error[name], ROOT_ERROR_TYPE, error[name]));
+    set$1(errors, name, fieldArrayErrors);
+    return errors;
+};
+
+var isEmptyObject = (value) => isObject$1(value) && !Object.keys(value).length;
+
+var isHTMLElement = (value) => {
+    if (!isWeb) {
+        return false;
+    }
+    const owner = value ? value.ownerDocument : 0;
+    return (value instanceof
+        (owner && owner.defaultView ? owner.defaultView.HTMLElement : HTMLElement));
+};
+
+var isRadioInput = (element) => element.type === 'radio';
+
+var isRegex = (value) => value instanceof RegExp;
 
 var appendErrors = (name, validateAllFieldCriteria, errors, type, message) => validateAllFieldCriteria
     ? {
@@ -1264,198 +1375,32 @@ var appendErrors = (name, validateAllFieldCriteria, errors, type, message) => va
     }
     : {};
 
-var convertToArrayPayload = (value) => (Array.isArray(value) ? value : [value]);
-
-var createSubject = () => {
-    let _observers = [];
-    const next = (value) => {
-        for (const observer of _observers) {
-            observer.next && observer.next(value);
-        }
-    };
-    const subscribe = (observer) => {
-        _observers.push(observer);
-        return {
-            unsubscribe: () => {
-                _observers = _observers.filter((o) => o !== observer);
-            },
-        };
-    };
-    const unsubscribe = () => {
-        _observers = [];
-    };
-    return {
-        get observers() {
-            return _observers;
-        },
-        next,
-        subscribe,
-        unsubscribe,
-    };
-};
-
-function extractFormValues(fieldsState, formValues) {
-    const values = {};
-    for (const key in fieldsState) {
-        if (fieldsState.hasOwnProperty(key)) {
-            const fieldState = fieldsState[key];
-            const fieldValue = formValues[key];
-            if (fieldState && isObject$1(fieldState) && fieldValue) {
-                const nestedFieldsState = extractFormValues(fieldState, fieldValue);
-                if (isObject$1(nestedFieldsState)) {
-                    values[key] = nestedFieldsState;
-                }
-            }
-            else if (fieldsState[key]) {
-                values[key] = fieldValue;
-            }
-        }
-    }
-    return values;
-}
-
-var isEmptyObject = (value) => isObject$1(value) && !Object.keys(value).length;
-
-var isFileInput = (element) => element.type === 'file';
-
-var isHTMLElement = (value) => {
-    if (!isWeb) {
-        return false;
-    }
-    const owner = value ? value.ownerDocument : 0;
-    return (value instanceof
-        (owner && owner.defaultView ? owner.defaultView.HTMLElement : HTMLElement));
-};
-
-var isMultipleSelect = (element) => element.type === `select-multiple`;
-
-var isRadioInput = (element) => element.type === 'radio';
-
-var isRadioOrCheckbox = (ref) => isRadioInput(ref) || isCheckBoxInput(ref);
-
-var live = (ref) => isHTMLElement(ref) && ref.isConnected;
-
-function baseGet(object, updatePath) {
-    const length = updatePath.slice(0, -1).length;
-    let index = 0;
-    while (index < length) {
-        object = isUndefined$3(object) ? index++ : object[updatePath[index++]];
-    }
-    return object;
-}
-function isEmptyArray(obj) {
-    for (const key in obj) {
-        if (obj.hasOwnProperty(key) && !isUndefined$3(obj[key])) {
-            return false;
-        }
-    }
-    return true;
-}
-function unset(object, path) {
-    const paths = Array.isArray(path)
-        ? path
-        : isKey(path)
-            ? [path]
-            : stringToPath(path);
-    const childObject = paths.length === 1 ? object : baseGet(object, paths);
-    const index = paths.length - 1;
-    const key = paths[index];
-    if (childObject) {
-        delete childObject[key];
-    }
-    if (index !== 0 &&
-        ((isObject$1(childObject) && isEmptyObject(childObject)) ||
-            (Array.isArray(childObject) && isEmptyArray(childObject)))) {
-        unset(object, paths.slice(0, -1));
-    }
-    return object;
-}
-
-var objectHasFunction = (data) => {
-    for (const key in data) {
-        if (isFunction$1(data[key])) {
-            return true;
-        }
-    }
-    return false;
-};
-
-function isTraversable(value) {
-    return Array.isArray(value) || (isObject$1(value) && !objectHasFunction(value));
-}
-function markFieldsDirty(data, fields = {}) {
-    for (const key in data) {
-        const value = data[key];
-        if (isTraversable(value)) {
-            fields[key] = Array.isArray(value) ? [] : {};
-            markFieldsDirty(value, fields[key]);
-        }
-        else if (!isUndefined$3(value)) {
-            fields[key] = true;
-        }
-    }
-    return fields;
-}
-function getDirtyFields(data, formValues, dirtyFieldsFromValues) {
-    if (!dirtyFieldsFromValues) {
-        dirtyFieldsFromValues = markFieldsDirty(formValues);
-    }
-    for (const key in data) {
-        const value = data[key];
-        if (isTraversable(value)) {
-            if (isUndefined$3(formValues) || isPrimitive(dirtyFieldsFromValues[key])) {
-                dirtyFieldsFromValues[key] = markFieldsDirty(value, Array.isArray(value) ? [] : {});
-            }
-            else {
-                getDirtyFields(value, isNullOrUndefined$1(formValues) ? {} : formValues[key], dirtyFieldsFromValues[key]);
-            }
-        }
-        else {
-            const formValue = formValues[key];
-            dirtyFieldsFromValues[key] = !deepEqual(value, formValue);
-        }
-    }
-    return dirtyFieldsFromValues;
-}
-
 const defaultResult = {
     value: false,
     isValid: false,
 };
 const validResult = { value: true, isValid: true };
 var getCheckboxValue = (options) => {
-    if (Array.isArray(options)) {
-        if (options.length > 1) {
-            const values = options
-                .filter((option) => option && option.checked && !option.disabled)
-                .map((option) => option.value);
-            return { value: values, isValid: !!values.length };
-        }
-        return options[0].checked && !options[0].disabled
-            ? // @ts-expect-error expected to work in the browser
-                options[0].attributes && !isUndefined$3(options[0].attributes.value)
-                    ? isUndefined$3(options[0].value) || options[0].value === ''
-                        ? validResult
-                        : { value: options[0].value, isValid: true }
-                    : validResult
-            : defaultResult;
+    if (!Array.isArray(options)) {
+        return defaultResult;
     }
-    return defaultResult;
+    if (options.length > 1) {
+        const values = options
+            .filter((option) => option && option.checked && !option.disabled)
+            .map((option) => option.value);
+        return { value: values, isValid: !!values.length };
+    }
+    const option = options[0];
+    if (!option || !option.checked || option.disabled) {
+        return defaultResult;
+    }
+    if (!option.attributes || !('value' in option.attributes)) {
+        return validResult;
+    }
+    return isUndefined$2(option.value) || option.value === ''
+        ? validResult
+        : { value: option.value, isValid: true };
 };
-
-var getFieldValueAs = (value, { valueAsNumber, valueAsDate, setValueAs }) => isUndefined$3(value)
-    ? value
-    : valueAsNumber
-        ? value === ''
-            ? NaN
-            : value
-                ? +value
-                : value
-        : valueAsDate && isString$3(value)
-            ? new Date(value)
-            : setValueAs
-                ? setValueAs(value)
-                : value;
 
 const defaultReturn = {
     isValid: false,
@@ -1470,193 +1415,13 @@ var getRadioValue = (options) => Array.isArray(options)
         : previous, defaultReturn)
     : defaultReturn;
 
-function getFieldValue(_f) {
-    const ref = _f.ref;
-    if (isFileInput(ref)) {
-        return ref.files;
-    }
-    if (isRadioInput(ref)) {
-        return getRadioValue(_f.refs).value;
-    }
-    if (isMultipleSelect(ref)) {
-        return [...ref.selectedOptions].map(({ value }) => value);
-    }
-    if (isCheckBoxInput(ref)) {
-        return getCheckboxValue(_f.refs).value;
-    }
-    return getFieldValueAs(isUndefined$3(ref.value) ? _f.ref.value : ref.value, _f);
-}
-
-var getResolverOptions = (fieldsNames, _fields, criteriaMode, shouldUseNativeValidation) => {
-    const fields = {};
-    for (const name of fieldsNames) {
-        const field = get$1(_fields, name);
-        field && set$1(fields, name, field._f);
-    }
-    return {
-        criteriaMode,
-        names: [...fieldsNames],
-        fields,
-        shouldUseNativeValidation,
-    };
-};
-
-var isRegex = (value) => value instanceof RegExp;
-
-var getRuleValue = (rule) => isUndefined$3(rule)
-    ? rule
-    : isRegex(rule)
-        ? rule.source
-        : isObject$1(rule)
-            ? isRegex(rule.value)
-                ? rule.value.source
-                : rule.value
-            : rule;
-
-var getValidationModes = (mode) => ({
-    isOnSubmit: !mode || mode === VALIDATION_MODE.onSubmit,
-    isOnBlur: mode === VALIDATION_MODE.onBlur,
-    isOnChange: mode === VALIDATION_MODE.onChange,
-    isOnAll: mode === VALIDATION_MODE.all,
-    isOnTouch: mode === VALIDATION_MODE.onTouched,
-});
-
-const ASYNC_FUNCTION = 'AsyncFunction';
-var hasPromiseValidation = (fieldReference) => !!fieldReference &&
-    !!fieldReference.validate &&
-    !!((isFunction$1(fieldReference.validate) &&
-        fieldReference.validate.constructor.name === ASYNC_FUNCTION) ||
-        (isObject$1(fieldReference.validate) &&
-            Object.values(fieldReference.validate).find((validateFunction) => validateFunction.constructor.name === ASYNC_FUNCTION)));
-
-var hasValidation = (options) => options.mount &&
-    (options.required ||
-        options.min ||
-        options.max ||
-        options.maxLength ||
-        options.minLength ||
-        options.pattern ||
-        options.validate);
-
-var isWatched = (name, _names, isBlurEvent) => !isBlurEvent &&
-    (_names.watchAll ||
-        _names.watch.has(name) ||
-        [..._names.watch].some((watchName) => name.startsWith(watchName) &&
-            /^\.\w+/.test(name.slice(watchName.length))));
-
-const iterateFieldsByAction = (fields, action, fieldsNames, abortEarly) => {
-    for (const key of fieldsNames || Object.keys(fields)) {
-        const field = get$1(fields, key);
-        if (field) {
-            const { _f, ...currentField } = field;
-            if (_f) {
-                if (_f.refs && _f.refs[0] && action(_f.refs[0], key) && !abortEarly) {
-                    return true;
-                }
-                else if (_f.ref && action(_f.ref, _f.name) && !abortEarly) {
-                    return true;
-                }
-                else {
-                    if (iterateFieldsByAction(currentField, action)) {
-                        break;
-                    }
-                }
-            }
-            else if (isObject$1(currentField)) {
-                if (iterateFieldsByAction(currentField, action)) {
-                    break;
-                }
-            }
-        }
-    }
-    return;
-};
-
-function schemaErrorLookup(errors, _fields, name) {
-    const error = get$1(errors, name);
-    if (error || isKey(name)) {
-        return {
-            error,
-            name,
-        };
-    }
-    const names = name.split('.');
-    while (names.length) {
-        const fieldName = names.join('.');
-        const field = get$1(_fields, fieldName);
-        const foundError = get$1(errors, fieldName);
-        if (field && !Array.isArray(field) && name !== fieldName) {
-            return { name };
-        }
-        if (foundError && foundError.type) {
-            return {
-                name: fieldName,
-                error: foundError,
-            };
-        }
-        if (foundError && foundError.root && foundError.root.type) {
-            return {
-                name: `${fieldName}.root`,
-                error: foundError.root,
-            };
-        }
-        names.pop();
-    }
-    return {
-        name,
-    };
-}
-
-var shouldRenderFormState = (formStateData, _proxyFormState, updateFormState, isRoot) => {
-    updateFormState(formStateData);
-    const { name, ...formState } = formStateData;
-    return (isEmptyObject(formState) ||
-        Object.keys(formState).length >= Object.keys(_proxyFormState).length ||
-        Object.keys(formState).find((key) => _proxyFormState[key] ===
-            (!isRoot || VALIDATION_MODE.all)));
-};
-
-var shouldSubscribeByName = (name, signalName, exact) => !name ||
-    !signalName ||
-    name === signalName ||
-    convertToArrayPayload(name).some((currentName) => currentName &&
-        (exact
-            ? currentName === signalName
-            : currentName.startsWith(signalName) ||
-                signalName.startsWith(currentName)));
-
-var skipValidation = (isBlurEvent, isTouched, isSubmitted, reValidateMode, mode) => {
-    if (mode.isOnAll) {
-        return false;
-    }
-    else if (!isSubmitted && mode.isOnTouch) {
-        return !(isTouched || isBlurEvent);
-    }
-    else if (isSubmitted ? reValidateMode.isOnBlur : mode.isOnBlur) {
-        return !isBlurEvent;
-    }
-    else if (isSubmitted ? reValidateMode.isOnChange : mode.isOnChange) {
-        return isBlurEvent;
-    }
-    return true;
-};
-
-var unsetEmptyArray = (ref, name) => !compact(get$1(ref, name)).length && unset(ref, name);
-
-var updateFieldArrayRootError = (errors, error, name) => {
-    const fieldArrayErrors = convertToArrayPayload(get$1(errors, name));
-    set$1(fieldArrayErrors, 'root', error[name]);
-    set$1(errors, name, fieldArrayErrors);
-    return errors;
-};
-
 function getValidateError(result, ref, type = 'validate') {
-    if (isString$3(result) ||
-        (Array.isArray(result) && result.every(isString$3)) ||
+    if (isString$1(result) ||
+        (Array.isArray(result) && !!result.length && result.every(isString$1)) ||
         (isBoolean(result) && !result)) {
         return {
             type,
-            message: isString$3(result) ? result : '',
+            message: isString$1(result) ? result : '',
             ref,
         };
     }
@@ -1670,28 +1435,38 @@ var getValueAndMessage = (validationData) => isObject$1(validationData) && !isRe
     };
 
 var validateField = async (field, disabledFieldNames, formValues, validateAllFieldCriteria, shouldUseNativeValidation, isFieldArray) => {
-    const { ref, refs, required, maxLength, minLength, min, max, pattern, validate, name, valueAsNumber, mount, } = field._f;
+    const { ref, refs, required, maxLength, minLength, min, max, pattern, validate, name, valueAsNumber, mount, _c, } = field._f;
     const inputValue = get$1(formValues, name);
     if (!mount || disabledFieldNames.has(name)) {
         return {};
     }
     const inputRef = refs ? refs[0] : ref;
     const setCustomValidity = (message) => {
-        if (shouldUseNativeValidation && inputRef.reportValidity) {
-            inputRef.setCustomValidity(isBoolean(message) ? '' : message || '');
-            inputRef.reportValidity();
+        if (shouldUseNativeValidation && isFunction$1(inputRef.reportValidity)) {
+            const validationRef = (refs === null || refs === void 0 ? void 0 : refs.find((ref) => !ref.disabled && isFunction$1(ref.reportValidity))) ||
+                inputRef;
+            const validityMessage = isBoolean(message) ? '' : message || '';
+            if (refs) {
+                refs.forEach((ref) => isFunction$1(ref.setCustomValidity) &&
+                    ref.setCustomValidity(validityMessage));
+            }
+            else {
+                inputRef.setCustomValidity(validityMessage);
+            }
+            validationRef.reportValidity();
         }
     };
     const error = {};
-    const isRadio = isRadioInput(ref);
-    const isCheckBox = isCheckBoxInput(ref);
+    const isRadio = !_c && isRadioInput(ref);
+    const isCheckBox = !_c && isCheckBoxInput(ref);
     const isRadioOrCheckbox = isRadio || isCheckBox;
     const isEmpty = ((valueAsNumber || isFileInput(ref)) &&
-        isUndefined$3(ref.value) &&
-        isUndefined$3(inputValue)) ||
-        (isHTMLElement(ref) && ref.value === '') ||
+        isUndefined$2(ref.value) &&
+        isUndefined$2(inputValue)) ||
+        (isHTMLElement(ref) && ref.value === '' && !_c) ||
         inputValue === '' ||
-        (Array.isArray(inputValue) && !inputValue.length);
+        ((Array.isArray(inputValue) || isFileList(inputValue)) &&
+            !inputValue.length);
     const appendErrorsCurry = appendErrors.bind(null, name, validateAllFieldCriteria, error);
     const getMinMaxMessage = (exceedMax, maxLengthMessage, minLengthMessage, maxType = INPUT_VALIDATION_RULES.maxLength, minType = INPUT_VALIDATION_RULES.minLength) => {
         const message = exceedMax ? maxLengthMessage : minLengthMessage;
@@ -1705,11 +1480,11 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
     if (isFieldArray
         ? !Array.isArray(inputValue) || !inputValue.length
         : required &&
-            ((!isRadioOrCheckbox && (isEmpty || isNullOrUndefined$1(inputValue))) ||
+            ((!isRadioOrCheckbox && (isEmpty || isNullOrUndefined(inputValue))) ||
                 (isBoolean(inputValue) && !inputValue) ||
                 (isCheckBox && !getCheckboxValue(refs).isValid) ||
                 (isRadio && !getRadioValue(refs).isValid))) {
-        const { value, message } = isString$3(required)
+        const { value, message } = isString$1(required)
             ? { value: !!required, message: required }
             : getValueAndMessage(required);
         if (value) {
@@ -1725,34 +1500,37 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    if (!isEmpty && (!isNullOrUndefined$1(min) || !isNullOrUndefined$1(max))) {
+    if (!isEmpty && (!isNullOrUndefined(min) || !isNullOrUndefined(max))) {
         let exceedMax;
         let exceedMin;
         const maxOutput = getValueAndMessage(max);
         const minOutput = getValueAndMessage(min);
-        if (!isNullOrUndefined$1(inputValue) && !isNaN(inputValue)) {
-            const valueNumber = ref.valueAsNumber ||
+        if (!isNullOrUndefined(inputValue) &&
+            !isDateObject(inputValue) &&
+            !isNaN(inputValue)) {
+            const valueNumber = (!_c && ref.valueAsNumber) ||
                 (inputValue ? +inputValue : inputValue);
-            if (!isNullOrUndefined$1(maxOutput.value)) {
+            if (!isNullOrUndefined(maxOutput.value)) {
                 exceedMax = valueNumber > maxOutput.value;
             }
-            if (!isNullOrUndefined$1(minOutput.value)) {
+            if (!isNullOrUndefined(minOutput.value)) {
                 exceedMin = valueNumber < minOutput.value;
             }
         }
         else {
-            const valueDate = ref.valueAsDate || new Date(inputValue);
+            const valueDate = (!_c && ref.valueAsDate) ||
+                new Date(inputValue);
             const convertTimeToDate = (time) => new Date(new Date().toDateString() + ' ' + time);
             const isTime = ref.type == 'time';
             const isWeek = ref.type == 'week';
-            if (isString$3(maxOutput.value) && inputValue) {
+            if (isString$1(maxOutput.value) && inputValue) {
                 exceedMax = isTime
                     ? convertTimeToDate(inputValue) > convertTimeToDate(maxOutput.value)
                     : isWeek
                         ? inputValue > maxOutput.value
                         : valueDate > new Date(maxOutput.value);
             }
-            if (isString$3(minOutput.value) && inputValue) {
+            if (isString$1(minOutput.value) && inputValue) {
                 exceedMin = isTime
                     ? convertTimeToDate(inputValue) < convertTimeToDate(minOutput.value)
                     : isWeek
@@ -1768,14 +1546,14 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    if ((maxLength || minLength) &&
+    if ((!isNullOrUndefined(maxLength) || !isNullOrUndefined(minLength)) &&
         !isEmpty &&
-        (isString$3(inputValue) || (isFieldArray && Array.isArray(inputValue)))) {
+        (isString$1(inputValue) || (isFieldArray && Array.isArray(inputValue)))) {
         const maxLengthOutput = getValueAndMessage(maxLength);
         const minLengthOutput = getValueAndMessage(minLength);
-        const exceedMax = !isNullOrUndefined$1(maxLengthOutput.value) &&
+        const exceedMax = !isNullOrUndefined(maxLengthOutput.value) &&
             inputValue.length > +maxLengthOutput.value;
-        const exceedMin = !isNullOrUndefined$1(minLengthOutput.value) &&
+        const exceedMin = !isNullOrUndefined(minLengthOutput.value) &&
             inputValue.length < +minLengthOutput.value;
         if (exceedMax || exceedMin) {
             getMinMaxMessage(exceedMax, maxLengthOutput.message, minLengthOutput.message);
@@ -1785,7 +1563,7 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    if (pattern && !isEmpty && isString$3(inputValue)) {
+    if (pattern && !isEmpty && isString$1(inputValue)) {
         const { value: patternValue, message } = getValueAndMessage(pattern);
         if (isRegex(patternValue) && !inputValue.match(patternValue)) {
             error[name] = {
@@ -1827,7 +1605,9 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
                         ...validateError,
                         ...appendErrorsCurry(key, validateError.message),
                     };
-                    setCustomValidity(validateError.message);
+                    if (!validateAllFieldCriteria) {
+                        setCustomValidity(validateError.message);
+                    }
                     if (validateAllFieldCriteria) {
                         error[name] = validationResult;
                     }
@@ -1844,8 +1624,847 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    setCustomValidity(true);
+    const fieldError = error[name];
+    setCustomValidity(fieldError ? fieldError.message : true);
     return error;
+};
+
+var convertToArrayPayload = (value) => (Array.isArray(value) ? value : [value]);
+
+var appendAt = (data, value) => [
+    ...data,
+    ...convertToArrayPayload(value),
+];
+
+var fillEmptyArray = (value) => Array.isArray(value) ? value.map(() => undefined) : undefined;
+
+function insert(data, index, value) {
+    return [
+        ...data.slice(0, index),
+        ...convertToArrayPayload(value),
+        ...data.slice(index),
+    ];
+}
+
+var moveArrayAt = (data, from, to) => {
+    if (!Array.isArray(data)) {
+        return [];
+    }
+    if (isUndefined$2(data[to])) {
+        data[to] = undefined;
+    }
+    data.splice(to, 0, data.splice(from, 1)[0]);
+    return data;
+};
+
+var prependAt = (data, value) => [
+    ...convertToArrayPayload(value),
+    ...convertToArrayPayload(data),
+];
+
+var compact = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
+
+function removeAtIndexes(data, indexes) {
+    let i = 0;
+    const temp = [...data];
+    for (const index of indexes) {
+        temp.splice(index - i, 1);
+        i++;
+    }
+    return compact(temp).length ? temp : [];
+}
+var removeArrayAt = (data, index) => isUndefined$2(index)
+    ? []
+    : removeAtIndexes(data, [...new Set(convertToArrayPayload(index))].sort((a, b) => a - b));
+
+var swapArrayAt = (data, indexA, indexB) => {
+    [data[indexA], data[indexB]] = [data[indexB], data[indexA]];
+};
+
+function baseGet(object, updatePath) {
+    const length = updatePath.length - 1;
+    let index = 0;
+    while (index < length) {
+        if (isNullOrUndefined(object)) {
+            object = undefined;
+            break;
+        }
+        object = object[updatePath[index]];
+        index++;
+    }
+    return object;
+}
+function isEmptyArray(obj) {
+    for (const key in obj) {
+        if (obj.hasOwnProperty(key) && !isUndefined$2(obj[key])) {
+            return false;
+        }
+    }
+    return true;
+}
+function unset(object, path) {
+    if (!isObject$1(object) && !Array.isArray(object)) {
+        return object;
+    }
+    if (isString$1(path) && Object.prototype.hasOwnProperty.call(object, path)) {
+        delete object[path];
+        return object;
+    }
+    const paths = Array.isArray(path)
+        ? path
+        : isKey(path)
+            ? [path]
+            : stringToPath(path);
+    if (paths.some((segment) => PROTOTYPE_KEYWORDS.includes(String(segment)))) {
+        return object;
+    }
+    const childObject = paths.length === 1 ? object : baseGet(object, paths);
+    const index = paths.length - 1;
+    const key = paths[index];
+    if (childObject && (isObject$1(childObject) || Array.isArray(childObject))) {
+        delete childObject[key];
+    }
+    if (index !== 0 &&
+        ((isObject$1(childObject) && isEmptyObject(childObject)) ||
+            (Array.isArray(childObject) && isEmptyArray(childObject)))) {
+        unset(object, paths.slice(0, -1));
+    }
+    return object;
+}
+
+var updateAt = (fieldValues, index, value) => {
+    fieldValues[index] = value;
+    return fieldValues;
+};
+
+/**
+ * Hook for dynamic field arrays. Provides `fields` and mutation methods:
+ * `append`, `prepend`, `remove`, `insert`, `swap`, `move`, `update`, `replace`.
+ *
+ * @see [API](https://react-hook-form.com/docs/usefieldarray)
+ *
+ * @example
+ * ```tsx
+ * const { fields, append } = useFieldArray({ control, name: "items" });
+ * return fields.map((f, i) => <input key={f.id} {...register(`items.${i}.name`)} />);
+ * ```
+ */
+function useFieldArray(props) {
+    const formControl = useFormControlContext();
+    const { control = formControl, name, keyName = 'id', disabled, shouldUnregister, rules, } = props;
+    const getCurrentFieldArray = () => control._getFieldArray(name);
+    const [fields, setFields] = React.useState(getCurrentFieldArray);
+    const ids = React.useRef(control._getFieldArray(name).map(generateId));
+    const _actioned = React.useRef(false);
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getCurrentFieldArray);
+    const _prevControl = React.useRef(control);
+    const _prevName = React.useRef(name);
+    const _rules = React.useRef({ control, name, rules });
+    if (!disabled) {
+        control._names.array.add(name);
+    }
+    React.useMemo(() => {
+        if (!disabled && fields) {
+            if (rules ||
+                (_rules.current.rules &&
+                    _rules.current.control === control &&
+                    _rules.current.name === name)) {
+                control.register(name, rules);
+            }
+            _rules.current = { control, name, rules };
+        }
+    }, [control, name, fields, rules, disabled]);
+    useIsomorphicLayoutEffect(() => {
+        if (disabled) {
+            return;
+        }
+        if (_prevControl.current === control && _prevName.current === name) {
+            resyncIfNeeded(true, getCurrentFieldArray, (fieldValues) => {
+                setFields(fieldValues);
+                ids.current = fieldValues.map(generateId);
+            });
+        }
+        else {
+            _prevControl.current = control;
+            _prevName.current = name;
+            const fieldValues = getCurrentFieldArray();
+            if (!deepEqual(fields, fieldValues)) {
+                setFields(fieldValues);
+                ids.current = fieldValues.map(generateId);
+            }
+            snapshot(true, getCurrentFieldArray);
+        }
+        const unsubscribe = control._subjects.array.subscribe({
+            next: ({ values, name: fieldArrayName, }) => {
+                if (fieldArrayName === name || !fieldArrayName) {
+                    const fieldValues = get$1(values, name);
+                    if (Array.isArray(fieldValues)) {
+                        setFields(fieldValues);
+                        ids.current = fieldValues.map(generateId);
+                    }
+                    else if (!fieldArrayName) {
+                        setFields([]);
+                        ids.current = [];
+                    }
+                }
+            },
+        }).unsubscribe;
+        return () => {
+            unsubscribe();
+            snapshot(true, getCurrentFieldArray);
+        };
+    }, [control, name, disabled, resyncIfNeeded, snapshot]);
+    const updateValues = React.useCallback((updatedFieldArrayValues) => {
+        _actioned.current = true;
+        control._setFieldArray(name, updatedFieldArrayValues);
+    }, [control, name]);
+    const append = (value, options) => {
+        if (disabled) {
+            return;
+        }
+        const appendValue = convertToArrayPayload(cloneObject(value));
+        const updatedFieldArrayValues = appendAt(control._getFieldArray(name), appendValue);
+        control._names.focus = getFocusFieldName(name, updatedFieldArrayValues.length - 1, options);
+        ids.current = appendAt(ids.current, appendValue.map(generateId));
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, appendAt, {
+            argA: fillEmptyArray(value),
+        });
+    };
+    const prepend = (value, options) => {
+        if (disabled) {
+            return;
+        }
+        const prependValue = convertToArrayPayload(cloneObject(value));
+        const updatedFieldArrayValues = prependAt(control._getFieldArray(name), prependValue);
+        control._names.focus = getFocusFieldName(name, 0, options);
+        ids.current = prependAt(ids.current, prependValue.map(generateId));
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, prependAt, {
+            argA: fillEmptyArray(value),
+        });
+    };
+    const remove = (index) => {
+        if (disabled) {
+            return;
+        }
+        const updatedFieldArrayValues = removeArrayAt(control._getFieldArray(name), index);
+        ids.current = removeArrayAt(ids.current, index);
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, removeArrayAt, {
+            argA: index,
+        });
+    };
+    const insert$1 = (index, value, options) => {
+        if (disabled) {
+            return;
+        }
+        const insertValue = convertToArrayPayload(cloneObject(value));
+        const updatedFieldArrayValues = insert(control._getFieldArray(name), index, insertValue);
+        control._names.focus = getFocusFieldName(name, index, options);
+        ids.current = insert(ids.current, index, insertValue.map(generateId));
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, insert, {
+            argA: index,
+            argB: fillEmptyArray(value),
+        });
+    };
+    const swap = (indexA, indexB) => {
+        if (disabled) {
+            return;
+        }
+        const updatedFieldArrayValues = control._getFieldArray(name);
+        swapArrayAt(updatedFieldArrayValues, indexA, indexB);
+        swapArrayAt(ids.current, indexA, indexB);
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, swapArrayAt, {
+            argA: indexA,
+            argB: indexB,
+        }, false);
+    };
+    const move = (from, to) => {
+        if (disabled) {
+            return;
+        }
+        const updatedFieldArrayValues = control._getFieldArray(name);
+        moveArrayAt(updatedFieldArrayValues, from, to);
+        moveArrayAt(ids.current, from, to);
+        updateValues(updatedFieldArrayValues);
+        setFields(updatedFieldArrayValues);
+        control._setFieldArray(name, updatedFieldArrayValues, moveArrayAt, {
+            argA: from,
+            argB: to,
+        }, false);
+    };
+    const update = (index, value) => {
+        if (disabled) {
+            return;
+        }
+        const updateValue = cloneObject(value);
+        const updatedFieldArrayValues = updateAt(control._getFieldArray(name), index, updateValue);
+        ids.current = [...updatedFieldArrayValues].map((item, i) => !item || i === index ? generateId() : ids.current[i]);
+        updateValues(updatedFieldArrayValues);
+        setFields([...updatedFieldArrayValues]);
+        control._setFieldArray(name, updatedFieldArrayValues, updateAt, {
+            argA: index,
+            argB: fillEmptyArray(value),
+        });
+    };
+    const replace = (value) => {
+        if (disabled) {
+            return;
+        }
+        const updatedFieldArrayValues = convertToArrayPayload(cloneObject(value));
+        ids.current = updatedFieldArrayValues.map(generateId);
+        updateValues([...updatedFieldArrayValues]);
+        setFields([...updatedFieldArrayValues]);
+        control._setFieldArray(name, [...updatedFieldArrayValues], (data) => Array.isArray(data)
+            ? data.slice(0, updatedFieldArrayValues.length)
+            : data, {});
+    };
+    React.useEffect(() => {
+        if (disabled) {
+            control._state.actionArrayLengths.delete(name);
+            return;
+        }
+        control._state.action = false;
+        control._state.actionArrayLengths.delete(name);
+        isWatched(name, control._names) &&
+            control._subjects.state.next({
+                ...control._formState,
+            });
+        const validationModes = getValidationModes(control._options.mode);
+        const reValidateModes = getValidationModes(control._options.reValidateMode);
+        if (_actioned.current &&
+            (!validationModes.isOnSubmit || control._formState.isSubmitted) &&
+            !(control._formState.isSubmitted && reValidateModes.isOnSubmit) &&
+            (!validationModes.isOnBlur ||
+                (control._formState.isSubmitted && reValidateModes.isOnChange))) {
+            const fieldArrayValues = get$1(control._formValues, name);
+            const fieldArrayVersion = control._state.fieldArrayVersion;
+            const isStale = () => fieldArrayValues !== get$1(control._formValues, name) ||
+                fieldArrayVersion !== control._state.fieldArrayVersion;
+            if (control._options.resolver) {
+                control._runSchema([name]).then((result) => {
+                    control._updateIsValidating([name]);
+                    if (isStale()) {
+                        return;
+                    }
+                    const error = get$1(result.errors, name);
+                    const isUntouchedRowError = validationModes.isOnTouch &&
+                        !control._formState.isSubmitted &&
+                        error &&
+                        Object.keys(error).some((key) => !Number.isNaN(+key));
+                    if (!isUntouchedRowError &&
+                        !deepEqual(get$1(control._formState.errors, name), error, true)) {
+                        if (error) {
+                            isObject$1(error) &&
+                                !Object.keys(error).some((key) => !Number.isNaN(+key))
+                                ? updateFieldArrayRootError(control._formState.errors, { [name]: error }, name)
+                                : set$1(control._formState.errors, name, error);
+                        }
+                        else {
+                            unset(control._formState.errors, name);
+                        }
+                        control._formState.errors = { ...control._formState.errors };
+                        control._subjects.state.next({
+                            errors: control._formState.errors,
+                        });
+                    }
+                });
+            }
+            else {
+                const field = get$1(control._fields, name);
+                if (field && field._f) {
+                    validateField(field, control._names.disabled, control._formValues, control._options.criteriaMode === VALIDATION_MODE.all, control._options.shouldUseNativeValidation, true).then((error) => {
+                        if (isStale()) {
+                            return;
+                        }
+                        if (!isEmptyObject(error)) {
+                            updateFieldArrayRootError(control._formState.errors, error, name);
+                            control._formState.errors = { ...control._formState.errors };
+                            control._subjects.state.next({
+                                errors: control._formState.errors,
+                            });
+                        }
+                        else {
+                            const existingError = get$1(control._formState.errors, name);
+                            if (existingError && existingError[ROOT_ERROR_TYPE]) {
+                                unset(control._formState.errors, `${name}.${ROOT_ERROR_TYPE}`);
+                                control._formState.errors = { ...control._formState.errors };
+                                control._subjects.state.next({
+                                    errors: control._formState.errors,
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        // External updates that change `fields` (e.g. reset() or setValue() on
+        // the array) already notify subscribers with the up-to-date values
+        // themselves, so only re-broadcast here for genuine array method calls.
+        _actioned.current &&
+            control._subjects.state.next({
+                name,
+                values: cloneObject(control._formValues),
+            });
+        control._names.focus &&
+            iterateFieldsByAction(control._fields, (ref, key) => {
+                if (control._names.focus &&
+                    key.startsWith(control._names.focus) &&
+                    ref.focus) {
+                    ref.focus();
+                    return 1;
+                }
+                return;
+            });
+        control._names.focus = '';
+        control._setValid();
+        _actioned.current = false;
+    }, [fields, name, control, disabled]);
+    React.useEffect(() => {
+        if (!disabled) {
+            isUndefined$2(get$1(control._formValues, name)) &&
+                control._setFieldArray(name);
+        }
+        return () => {
+            control._state.actionArrayLengths.delete(name);
+            control._state.actionArrayLengths.size || (control._state.action = false);
+            if (disabled) {
+                return;
+            }
+            const shouldKeepFieldArrayValues = !(control._options.shouldUnregister || shouldUnregister);
+            const updateMounted = (name, value) => {
+                const field = get$1(control._fields, name);
+                if (field && field._f) {
+                    field._f.mount = value;
+                }
+            };
+            if (_actioned.current && shouldKeepFieldArrayValues) {
+                control._subjects.state.next({
+                    name,
+                    values: cloneObject(control._formValues),
+                });
+            }
+            if (!shouldKeepFieldArrayValues &&
+                control._state.action &&
+                [...control._state.actionArrayLengths.keys()].some((arrayName) => name.startsWith(arrayName + '.'))) {
+                return;
+            }
+            shouldKeepFieldArrayValues
+                ? updateMounted(name, false)
+                : control.unregister(name);
+        };
+    }, [name, control, keyName, shouldUnregister, disabled]);
+    return {
+        swap: React.useCallback(swap, [updateValues, name, control, disabled]),
+        move: React.useCallback(move, [updateValues, name, control, disabled]),
+        prepend: React.useCallback(prepend, [
+            updateValues,
+            name,
+            control,
+            disabled,
+        ]),
+        append: React.useCallback(append, [updateValues, name, control, disabled]),
+        remove: React.useCallback(remove, [updateValues, name, control, disabled]),
+        insert: React.useCallback(insert$1, [updateValues, name, control, disabled]),
+        update: React.useCallback(update, [updateValues, name, control, disabled]),
+        replace: React.useCallback(replace, [
+            updateValues,
+            name,
+            control,
+            disabled,
+        ]),
+        fields: React.useMemo(() => fields.map((field, index) => ({
+            ...field,
+            ...(isBoolean(disabled) ? { disabled } : {}),
+            [keyName]: ids.current[index] || generateId(),
+        })), [fields, keyName, disabled]),
+    };
+}
+
+var createSubject = () => {
+    let _observers = new Set();
+    let _iterationCount = 0;
+    const next = (value) => {
+        const observers = _observers;
+        _iterationCount++;
+        for (const observer of observers) {
+            observer.next && observer.next(value);
+        }
+        observers === _observers && _iterationCount--;
+    };
+    const subscribe = (observer) => {
+        _observers.add(observer);
+        return {
+            unsubscribe: () => {
+                if (_iterationCount) {
+                    _observers = new Set(_observers);
+                    _iterationCount = 0;
+                }
+                _observers.delete(observer);
+            },
+        };
+    };
+    const unsubscribe = () => {
+        _observers = new Set();
+        _iterationCount = 0;
+    };
+    return {
+        get observers() {
+            return Array.from(_observers);
+        },
+        next,
+        subscribe,
+        unsubscribe,
+    };
+};
+
+function extractFormValues(fieldsState, formValues) {
+    const values = (Array.isArray(fieldsState) ? [] : {});
+    for (const key in fieldsState) {
+        if (Object.prototype.hasOwnProperty.call(fieldsState, key)) {
+            const fieldState = fieldsState[key];
+            const fieldValue = formValues[key];
+            if (fieldState &&
+                (isObject$1(fieldState) || Array.isArray(fieldState)) &&
+                fieldValue) {
+                values[key] = extractFormValues(fieldState, fieldValue);
+            }
+            else if (fieldsState[key]) {
+                values[key] = fieldValue;
+            }
+        }
+    }
+    return values;
+}
+
+const hasOwn = (value, key) => value !== null &&
+    isObjectType(value) &&
+    Object.prototype.hasOwnProperty.call(value, key);
+var has$1 = (object, path) => {
+    if (!path) {
+        return false;
+    }
+    let result = object;
+    for (const key of isKey(path) ? [path] : stringToPath(path)) {
+        if (!hasOwn(result, key)) {
+            // `get` also resolves a path held as a single literal key, eg `{ 'a.b': 1 }`
+            return hasOwn(object, path);
+        }
+        result = result[key];
+    }
+    return true;
+};
+
+var isMultipleSelect = (element) => element.type === `select-multiple`;
+
+const isSelectEdited = (select) => {
+    const options = [...select.options];
+    return !select.multiple &&
+        select.size < 2 &&
+        !options.some((option) => option.defaultSelected)
+        ? select.selectedIndex !==
+            options.findIndex((option) => {
+                var _a;
+                return !option.disabled &&
+                    !((_a = option.parentElement) === null || _a === void 0 ? void 0 : _a.matches('optgroup[disabled]'));
+            })
+        : options.some((option) => option.selected !== option.defaultSelected);
+};
+var isEdited = (ref) => isCheckBoxInput(ref)
+    ? ref.checked !== ref.defaultChecked
+    : ref.type === 'select-one' || isMultipleSelect(ref)
+        ? isSelectEdited(ref)
+        : !isRadioInput(ref) &&
+            ref.type !== 'range' &&
+            ref.type !== 'color' &&
+            'defaultValue' in ref &&
+            ref.value !== ref.defaultValue;
+
+var isRadioOrCheckbox = (ref) => isRadioInput(ref) || isCheckBoxInput(ref);
+
+var live = (ref) => isHTMLElement(ref) && ref.isConnected;
+
+function isDirtyContainer(value) {
+    return Array.isArray(value) || isObject$1(value);
+}
+function collectDirtyFieldNames(dirtyTree, cachedDirtyFields, prefix = '', names = []) {
+    for (const key in dirtyTree) {
+        const path = prefix ? `${prefix}.${key}` : key;
+        const value = dirtyTree[key];
+        if (isDirtyContainer(value) &&
+            isDirtyContainer(get$1(cachedDirtyFields, path))) {
+            collectDirtyFieldNames(value, cachedDirtyFields, path, names);
+        }
+        else if (value) {
+            names.push(path);
+        }
+    }
+    return names;
+}
+
+var objectHasFunction = (data) => {
+    for (const key in data) {
+        if (isFunction$1(data[key])) {
+            return true;
+        }
+    }
+    return false;
+};
+
+function isTraversable(value) {
+    return Array.isArray(value) || (isObject$1(value) && !objectHasFunction(value));
+}
+function isRegisteredLeaf(fieldRef, fieldArrayNames) {
+    return !!(fieldRef &&
+        '_f' in fieldRef &&
+        !(fieldArrayNames && fieldArrayNames.has(fieldRef._f.name)));
+}
+function isEmptyDirtyContainer(value) {
+    return Array.isArray(value)
+        ? !value.some((item) => !isUndefined$2(item))
+        : !Object.keys(value).length;
+}
+function clearDirtyField(container, key) {
+    if (Array.isArray(container)) {
+        container[key] = undefined;
+    }
+    else {
+        delete container[key];
+    }
+}
+function markFieldsDirty(data, fields = {}, fieldRefs, fieldArrayNames) {
+    for (const key in data) {
+        const value = data[key];
+        const fieldRef = fieldRefs && fieldRefs[key];
+        if (isTraversable(value) && !isRegisteredLeaf(fieldRef, fieldArrayNames)) {
+            fields[key] = Array.isArray(value) ? [] : {};
+            markFieldsDirty(value, fields[key], fieldRef, fieldArrayNames);
+            if (isEmptyDirtyContainer(fields[key])) {
+                clearDirtyField(fields, key);
+            }
+        }
+        else if (!isUndefined$2(value)) {
+            fields[key] = true;
+        }
+    }
+    return fields;
+}
+function getDirtyFields(data, formValues, dirtyFieldsFromValues, fieldRefs, fieldArrayNames) {
+    if (!dirtyFieldsFromValues) {
+        dirtyFieldsFromValues = markFieldsDirty(formValues, (Array.isArray(isNullOrUndefined(formValues) ? data : formValues)
+            ? []
+            : {}), fieldRefs, fieldArrayNames);
+    }
+    for (const key in data) {
+        const value = data[key];
+        const fieldRef = fieldRefs && fieldRefs[key];
+        if (isTraversable(value) && !isRegisteredLeaf(fieldRef, fieldArrayNames)) {
+            if (isUndefined$2(formValues) || isPrimitive(dirtyFieldsFromValues[key])) {
+                dirtyFieldsFromValues[key] = markFieldsDirty(value, (Array.isArray(value) ? [] : {}), fieldRef, fieldArrayNames);
+            }
+            else {
+                getDirtyFields(value, isNullOrUndefined(formValues) ? {} : formValues[key], dirtyFieldsFromValues[key], fieldRef, fieldArrayNames);
+            }
+            if (isEmptyDirtyContainer(dirtyFieldsFromValues[key])) {
+                clearDirtyField(dirtyFieldsFromValues, key);
+            }
+        }
+        else if (deepEqual(value, isNullOrUndefined(formValues) ? undefined : formValues[key])) {
+            clearDirtyField(dirtyFieldsFromValues, key);
+        }
+        else {
+            dirtyFieldsFromValues[key] = true;
+        }
+    }
+    return dirtyFieldsFromValues;
+}
+
+var getFieldArrayItemNames = (names, name) => {
+    const segments = name.split('.');
+    const matches = [];
+    let prefix = segments[0];
+    for (let i = 1; i < segments.length; prefix += '.' + segments[i++]) {
+        if (!isNaN(+segments[i]) && names.has(prefix)) {
+            matches.push(`${prefix}.${segments[i]}`);
+        }
+    }
+    return matches;
+};
+
+var getFieldValueAs = (value, { valueAsNumber, valueAsDate, setValueAs }) => isUndefined$2(value)
+    ? value
+    : valueAsNumber
+        ? value === ''
+            ? NaN
+            : value
+                ? +value
+                : value
+        : valueAsDate && isString$1(value)
+            ? new Date(value)
+            : setValueAs
+                ? setValueAs(value)
+                : value;
+
+function getFieldValue(_f) {
+    const ref = _f.ref;
+    if (isFileInput(ref)) {
+        return ref.files;
+    }
+    if (isRadioInput(ref)) {
+        return getRadioValue(_f.refs).value;
+    }
+    if (isMultipleSelect(ref)) {
+        return [...ref.selectedOptions]
+            .filter((option) => { var _a; return !option.disabled && !((_a = option.closest) === null || _a === void 0 ? void 0 : _a.call(option, 'optgroup[disabled]')); })
+            .map(({ value }) => value);
+    }
+    if (isCheckBoxInput(ref)) {
+        return getCheckboxValue(_f.refs).value;
+    }
+    return getFieldValueAs(ref.value, _f);
+}
+
+var getResolverOptions = (fieldsNames, _fields, criteriaMode, shouldUseNativeValidation) => {
+    const fields = {};
+    for (const name of fieldsNames) {
+        const field = get$1(_fields, name);
+        field && set$1(fields, name, cloneObject(field._f));
+    }
+    return {
+        criteriaMode,
+        names: [...fieldsNames],
+        fields,
+        shouldUseNativeValidation,
+    };
+};
+
+var getRuleValue = (rule) => isUndefined$2(rule)
+    ? rule
+    : isRegex(rule)
+        ? rule.source
+        : isObject$1(rule)
+            ? isRegex(rule.value)
+                ? rule.value.source
+                : rule.value
+            : rule;
+
+const ASYNC_FUNCTION = 'AsyncFunction';
+var hasPromiseValidation = (fieldReference) => {
+    if (!fieldReference || !fieldReference.validate)
+        return false;
+    if (isFunction$1(fieldReference.validate)) {
+        return fieldReference.validate.constructor.name === ASYNC_FUNCTION;
+    }
+    if (isObject$1(fieldReference.validate)) {
+        for (const key in fieldReference.validate) {
+            if (fieldReference.validate[key].constructor.name === ASYNC_FUNCTION) {
+                return true;
+            }
+        }
+    }
+    return false;
+};
+
+var hasValidation = (options) => options.mount &&
+    (options.required ||
+        (!isUndefined$2(options.required) && options.required !== false) ||
+        !isUndefined$2(options.min) ||
+        !isUndefined$2(options.max) ||
+        !isUndefined$2(options.maxLength) ||
+        !isUndefined$2(options.minLength) ||
+        options.pattern ||
+        options.validate);
+
+function schemaErrorLookup(errors, _fields, name) {
+    const error = get$1(errors, name);
+    if ((error && (error.type || error.message)) || Array.isArray(error)) {
+        return {
+            error,
+            name,
+        };
+    }
+    const names = name.split('.');
+    while (names.length) {
+        const fieldName = names.join('.');
+        const field = get$1(_fields, fieldName);
+        const foundError = get$1(errors, fieldName);
+        if (field && !Array.isArray(field) && name !== fieldName) {
+            return { name };
+        }
+        if (foundError && foundError.type) {
+            return {
+                name: fieldName,
+                error: foundError,
+            };
+        }
+        if (foundError && foundError.root && foundError.root.type) {
+            return {
+                name: `${fieldName}.root`,
+                error: foundError.root,
+            };
+        }
+        names.pop();
+    }
+    return {
+        name,
+    };
+}
+
+var shouldRenderFormState = (formStateData, _proxyFormState, isRoot) => {
+    const keys = Object.keys(formStateData).filter((key) => key !== 'name');
+    return (!keys.length ||
+        (isRoot && keys.length >= Object.keys(_proxyFormState).length) ||
+        keys.find((key) => _proxyFormState[key] ===
+            (!isRoot || VALIDATION_MODE.all)));
+};
+
+const isNameMatch = (currentName, signalName, exact) => exact
+    ? currentName === signalName || currentName.startsWith(signalName + '.')
+    : currentName.startsWith(signalName) || signalName.startsWith(currentName);
+var shouldSubscribeByName = (name, signalName, exact) => {
+    if (!name || !signalName || name === signalName) {
+        return true;
+    }
+    if (!Array.isArray(name)) {
+        return isNameMatch(name, signalName, exact);
+    }
+    for (const currentName of name) {
+        if (currentName && isNameMatch(currentName, signalName, exact)) {
+            return true;
+        }
+    }
+    return false;
+};
+
+var skipValidation = (isBlurEvent, isTouched, isSubmitted, reValidateMode, mode) => {
+    if (mode.isOnAll) {
+        return false;
+    }
+    else if (!isSubmitted && mode.isOnTouch) {
+        return !(isTouched || isBlurEvent);
+    }
+    else if (isSubmitted ? reValidateMode.isOnBlur : mode.isOnBlur) {
+        return !isBlurEvent;
+    }
+    else if (isSubmitted ? reValidateMode.isOnChange : mode.isOnChange) {
+        return isBlurEvent;
+    }
+    return true;
+};
+
+var unsetEmptyArray = (ref, name) => {
+    const array = get$1(ref, name);
+    !compact(array).length &&
+        !(array && array.root) &&
+        unset(ref, name);
 };
 
 const defaultOptions = {
@@ -1853,25 +2472,34 @@ const defaultOptions = {
     reValidateMode: VALIDATION_MODE.onChange,
     shouldFocusError: true,
 };
+const replaceDirtyFieldsInPlace = (dirtyFields, nextDirtyFields) => {
+    for (const key in dirtyFields) {
+        delete dirtyFields[key];
+    }
+    Object.assign(dirtyFields, nextDirtyFields);
+};
+const DEFAULT_FORM_STATE = {
+    submitCount: 0,
+    isDirty: false,
+    isReady: false,
+    isValidating: false,
+    isSubmitted: false,
+    isSubmitting: false,
+    isSubmitSuccessful: false,
+    isValid: false,
+    touchedFields: {},
+    dirtyFields: {},
+    validatingFields: {},
+};
 function createFormControl(props = {}) {
     let _options = {
         ...defaultOptions,
         ...props,
     };
     let _formState = {
-        submitCount: 0,
-        isDirty: false,
-        isReady: false,
+        ...cloneObject(DEFAULT_FORM_STATE),
         isLoading: isFunction$1(_options.defaultValues),
-        isValidating: false,
-        isSubmitted: false,
-        isSubmitting: false,
-        isSubmitSuccessful: false,
-        isValid: false,
-        touchedFields: {},
-        dirtyFields: {},
-        validatingFields: {},
-        errors: _options.errors || {},
+        errors: cloneObject(_options.errors) || {},
         disabled: _options.disabled || false,
     };
     let _fields = {};
@@ -1883,19 +2511,26 @@ function createFormControl(props = {}) {
         : cloneObject(_defaultValues);
     let _state = {
         action: false,
+        actionArrayLengths: new Map(),
+        fieldArrayVersion: 0,
         mount: false,
         watch: false,
         keepIsValid: false,
     };
+    let _dirtyFieldsStale = false;
     let _names = {
         mount: new Set(),
         disabled: new Set(),
         unMount: new Set(),
         array: new Set(),
         watch: new Set(),
+        registerName: new Set(),
     };
-    let delayErrorCallback;
-    let timer = 0;
+    const delayErrorCallbacks = {};
+    const timers = {};
+    const _valuesSubscribers = new Set();
+    let _validationModeBeforeSubmit = getValidationModes(_options.mode);
+    let _validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
     const defaultProxyFormState = {
         isDirty: false,
         dirtyFields: false,
@@ -1908,33 +2543,66 @@ function createFormControl(props = {}) {
     const _proxyFormState = {
         ...defaultProxyFormState,
     };
-    let _proxySubscribeFormState = {
-        ..._proxyFormState,
+    const _proxySubscribeFormState = {};
+    const _isTracked = (...keys) => keys.some((key) => _proxyFormState[key] || _proxySubscribeFormState[key]);
+    const _hasValuesSubscriber = (name) => {
+        for (const subscriber of _valuesSubscribers) {
+            if (shouldSubscribeByName(subscriber.name, name, subscriber.exact)) {
+                return true;
+            }
+        }
+        return false;
     };
     const _subjects = {
         array: createSubject(),
         state: createSubject(),
     };
-    const shouldDisplayAllAssociatedErrors = _options.criteriaMode === VALIDATION_MODE.all;
-    const debounce = (callback) => (wait) => {
-        clearTimeout(timer);
-        timer = setTimeout(callback, wait);
+    let _setValidCallId = 0;
+    let _validateFormCallId = 0;
+    let _resetCallId = 0;
+    let _registerCallId = 0;
+    const _registerCallIds = {};
+    let shouldDisplayAllAssociatedErrors = _options.criteriaMode === VALIDATION_MODE.all;
+    const debounce = (name, callback) => (wait) => {
+        clearTimeout(timers[name]);
+        timers[name] = setTimeout(callback, wait);
+    };
+    const cancelDelayedError = (name) => {
+        clearTimeout(timers[name]);
+        delete timers[name];
+        delete delayErrorCallbacks[name];
+    };
+    const cancelDelayedErrorTree = (name) => {
+        cancelDelayedError(name);
+        const prefix = `${name}.`;
+        for (const key of Object.keys(delayErrorCallbacks)) {
+            key.startsWith(prefix) && cancelDelayedError(key);
+        }
     };
     const _setValid = async (shouldUpdateValid) => {
         if (_state.keepIsValid) {
             return;
         }
-        if (!_options.disabled &&
-            (_proxyFormState.isValid ||
-                _proxySubscribeFormState.isValid ||
-                shouldUpdateValid)) {
+        if (!_options.disabled && (_isTracked('isValid') || shouldUpdateValid)) {
+            const callId = ++_setValidCallId;
+            const resetCallId = _resetCallId;
             let isValid;
             if (_options.resolver) {
-                isValid = isEmptyObject((await _runSchema()).errors);
-                _updateIsValidating();
+                isValid = isEmptyObject((await _runSchema(undefined, true)).errors);
+                callId === _setValidCallId && _updateIsValidating();
             }
             else {
-                isValid = await executeBuiltInValidation(_fields, true);
+                isValid = await executeBuiltInValidation({
+                    fields: _fields,
+                    onlyCheckValid: true,
+                    eventType: EVENTS.VALID,
+                });
+            }
+            if (callId !== _setValidCallId) {
+                return;
+            }
+            if (resetCallId !== _resetCallId) {
+                return _setValid(shouldUpdateValid);
             }
             if (isValid !== _formState.isValid) {
                 _subjects.state.next({
@@ -1943,52 +2611,99 @@ function createFormControl(props = {}) {
             }
         }
     };
+    const _updateValidatingFields = (names, isValidating) => {
+        const fieldNames = [...names];
+        if (!fieldNames.some((name) => name &&
+            (isValidating
+                ? get$1(_formState.validatingFields, name) !== true
+                : has$1(_formState.validatingFields, name)))) {
+            return;
+        }
+        const validatingFields = cloneObject(_formState.validatingFields);
+        for (const name of fieldNames) {
+            if (name) {
+                isValidating
+                    ? set$1(validatingFields, name, true)
+                    : unset(validatingFields, name);
+            }
+        }
+        if (!deepEqual(_formState.validatingFields, validatingFields)) {
+            _formState.validatingFields = validatingFields;
+        }
+    };
+    const _isStale = (name, callId) => _registerCallIds[name] > callId;
+    const _namesNotStale = (names, callId) => names.filter((name) => !_isStale(name, callId));
     const _updateIsValidating = (names, isValidating) => {
-        if (!_options.disabled &&
-            (_proxyFormState.isValidating ||
-                _proxyFormState.validatingFields ||
-                _proxySubscribeFormState.isValidating ||
-                _proxySubscribeFormState.validatingFields)) {
-            (names || Array.from(_names.mount)).forEach((name) => {
-                if (name) {
-                    isValidating
-                        ? set$1(_formState.validatingFields, name, isValidating)
-                        : unset(_formState.validatingFields, name);
-                }
-            });
+        if (!_options.disabled && _isTracked('isValidating', 'validatingFields')) {
+            _updateValidatingFields(names || _names.mount, isValidating);
             _subjects.state.next({
                 validatingFields: _formState.validatingFields,
                 isValidating: !isEmptyObject(_formState.validatingFields),
             });
         }
     };
+    const _updateDirtyFields = () => {
+        _formState.dirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+    };
+    const _bumpFieldArrayVersion = (name) => {
+        for (const arrayName of _names.array) {
+            if (name.startsWith(`${arrayName}.`)) {
+                _state.fieldArrayVersion++;
+                return;
+            }
+        }
+    };
     const _setFieldArray = (name, values = [], method, args, shouldSetValues = true, shouldUpdateFieldsAndState = true) => {
         if (args && method && !_options.disabled) {
             _state.action = true;
-            if (shouldUpdateFieldsAndState && Array.isArray(get$1(_fields, name))) {
-                const fieldValues = method(get$1(_fields, name), args.argA, args.argB);
-                shouldSetValues && set$1(_fields, name, fieldValues);
+            _state.keepIsValid = false;
+            const field = get$1(_fields, name);
+            const rootField = field && field._f;
+            const fields = rootField ? Object.assign([], field) : field;
+            if (!_state.actionArrayLengths.has(name)) {
+                _state.actionArrayLengths.set(name, Array.isArray(fields) ? fields.length : 0);
             }
-            if (shouldUpdateFieldsAndState &&
-                Array.isArray(get$1(_formState.errors, name))) {
-                const errors = method(get$1(_formState.errors, name), args.argA, args.argB);
+            if (shouldUpdateFieldsAndState && Array.isArray(fields)) {
+                const fieldValues = method(fields, args.argA, args.argB) || fields;
+                rootField
+                    ? set$1(_fields, name, { ...fieldValues, _f: rootField })
+                    : shouldSetValues && set$1(_fields, name, fieldValues);
+            }
+            const fieldArrayErrors = get$1(_formState.errors, name);
+            if (shouldUpdateFieldsAndState && Array.isArray(fieldArrayErrors)) {
+                const rootError = fieldArrayErrors.root;
+                const errors = method(fieldArrayErrors, args.argA, args.argB) || fieldArrayErrors;
+                if (rootError) {
+                    errors.root = rootError;
+                }
                 shouldSetValues && set$1(_formState.errors, name, errors);
                 unsetEmptyArray(_formState.errors, name);
+                _formState.errors = { ..._formState.errors };
             }
-            if ((_proxyFormState.touchedFields ||
-                _proxySubscribeFormState.touchedFields) &&
-                shouldUpdateFieldsAndState &&
-                Array.isArray(get$1(_formState.touchedFields, name))) {
-                const touchedFields = method(get$1(_formState.touchedFields, name), args.argA, args.argB);
+            const touchedFieldsArray = get$1(_formState.touchedFields, name);
+            const shouldUpdateTouchedFields = shouldUpdateFieldsAndState && Array.isArray(touchedFieldsArray);
+            if (shouldUpdateTouchedFields) {
+                const touchedFields = method(touchedFieldsArray, args.argA, args.argB);
                 shouldSetValues && set$1(_formState.touchedFields, name, touchedFields);
             }
-            if (_proxyFormState.dirtyFields || _proxySubscribeFormState.dirtyFields) {
-                _formState.dirtyFields = getDirtyFields(_defaultValues, _formValues);
+            const dirtyFieldsArray = get$1(_formState.dirtyFields, name);
+            if (shouldUpdateFieldsAndState && Array.isArray(dirtyFieldsArray)) {
+                const dirtyFields = method(dirtyFieldsArray, args.argA, args.argB) || dirtyFieldsArray;
+                shouldSetValues && set$1(_formState.dirtyFields, name, dirtyFields);
+            }
+            if (_isTracked('dirtyFields')) {
+                _updateDirtyFields();
+            }
+            else {
+                _dirtyFieldsStale = true;
             }
             _subjects.state.next({
                 name,
                 isDirty: _getDirty(name, values),
                 dirtyFields: _formState.dirtyFields,
+                ...(shouldUpdateTouchedFields && {
+                    touchedFields: _formState.touchedFields,
+                }),
                 errors: _formState.errors,
                 isValid: _formState.isValid,
             });
@@ -1999,27 +2714,138 @@ function createFormControl(props = {}) {
     };
     const updateErrors = (name, error) => {
         set$1(_formState.errors, name, error);
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
             errors: _formState.errors,
         });
     };
     const _setErrors = (errors) => {
-        _formState.errors = errors;
+        Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+        const hasErrors = !isEmptyObject(errors);
+        _formState.errors = cloneObject(errors);
         _subjects.state.next({
             errors: _formState.errors,
-            isValid: false,
+            ...(hasErrors ? { isValid: false } : {}),
         });
+        !hasErrors && _state.mount && _setValid();
+    };
+    const toPath = (name) => isKey(name) ? [name] : stringToPath(name);
+    const hasExplicitNullIntermediate = (name) => {
+        const segments = toPath(name);
+        let formValues = _formValues;
+        let defaultValues = _defaultValues;
+        for (let i = 0; i < segments.length - 1; i++) {
+            const key = segments[i];
+            formValues = isNullOrUndefined(formValues) ? formValues : formValues[key];
+            defaultValues = isNullOrUndefined(defaultValues)
+                ? defaultValues
+                : defaultValues[key];
+            if (formValues === null && defaultValues !== null) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const isStaleArrayField = (name) => {
+        if (!_state.actionArrayLengths.size) {
+            return false;
+        }
+        const segments = toPath(name);
+        let node = _formValues;
+        let path = '';
+        let ownerDepth = -1;
+        let ownerPreActionLength = 0;
+        for (let i = 0; i < segments.length; i++) {
+            if (isNullOrUndefined(node)) {
+                return false;
+            }
+            const key = segments[i];
+            path = path ? `${path}.${key}` : key;
+            if (Array.isArray(node) && +key >= node.length) {
+                return ownerDepth === -1
+                    ? false
+                    : i === ownerDepth
+                        ? +key < ownerPreActionLength
+                        : true;
+            }
+            if (_state.actionArrayLengths.has(path)) {
+                ownerDepth = i + 1;
+                ownerPreActionLength = _state.actionArrayLengths.get(path);
+            }
+            node = node[key];
+            if (isUndefined$2(node) &&
+                ownerDepth !== -1 &&
+                i > ownerDepth &&
+                +segments[ownerDepth] < ownerPreActionLength) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const isPastArrayEnd = (name) => {
+        let node = _formValues;
+        for (const key of toPath(name)) {
+            if (Array.isArray(node) && +key >= node.length) {
+                return true;
+            }
+            node = node && node[key];
+        }
+        return false;
     };
     const updateValidAndValue = (name, shouldSkipSetValueAs, value, ref) => {
         const field = get$1(_fields, name);
         if (field) {
-            const defaultValue = get$1(_formValues, name, isUndefined$3(value) ? get$1(_defaultValues, name) : value);
-            isUndefined$3(defaultValue) ||
+            if (hasExplicitNullIntermediate(name) || isStaleArrayField(name)) {
+                return;
+            }
+            const wasUnsetInFormValues = isUndefined$2(get$1(_formValues, name));
+            const defaultValue = get$1(_formValues, name, isUndefined$2(value) ? get$1(_defaultValues, name) : value);
+            const isEditedBeforeReady = !!ref && !_formState.isReady && isEdited(ref);
+            if (isUndefined$2(defaultValue) ||
                 (ref && ref.defaultChecked) ||
-                shouldSkipSetValueAs
-                ? set$1(_formValues, name, shouldSkipSetValueAs ? defaultValue : getFieldValue(field._f))
-                : setFieldValue(name, defaultValue);
-            _state.mount && !_state.action && _setValid();
+                isEditedBeforeReady ||
+                shouldSkipSetValueAs) {
+                const fieldValue = shouldSkipSetValueAs
+                    ? defaultValue
+                    : getFieldValue(field._f);
+                if (!isUndefined$2(fieldValue) || !isPastArrayEnd(name)) {
+                    if (_isTracked('dirtyFields') &&
+                        !deepEqual(get$1(_formValues, name), fieldValue)) {
+                        _dirtyFieldsStale = true;
+                    }
+                    set$1(_formValues, name, fieldValue);
+                    if (isEditedBeforeReady) {
+                        updateTouchAndDirty(name, fieldValue);
+                    }
+                }
+            }
+            else {
+                setFieldValue(name, defaultValue);
+            }
+            if (_state.mount && !_state.action) {
+                if (_options.resolver &&
+                    _isTracked('isValidating', 'validatingFields')) {
+                    Promise.resolve().then(() => _setValid());
+                }
+                else {
+                    _setValid();
+                }
+                if (wasUnsetInFormValues &&
+                    _formState.isDirty &&
+                    _isTracked('isDirty')) {
+                    const isDirty = _getDirty();
+                    if (!isDirty) {
+                        _formState.isDirty = false;
+                        _subjects.state.next({ ..._formState });
+                    }
+                }
+                if (_options.shouldUnregister &&
+                    wasUnsetInFormValues &&
+                    !isUndefined$2(get$1(_formValues, name)) &&
+                    isWatched(name, _names)) {
+                    _state.watch = true;
+                }
+            }
         }
     };
     const updateTouchAndDirty = (name, fieldValue, isBlurEvent, shouldDirty, shouldRender) => {
@@ -2028,34 +2854,56 @@ function createFormControl(props = {}) {
         const output = {
             name,
         };
-        if (!_options.disabled) {
+        if (!_options.disabled || shouldDirty === true) {
             if (!isBlurEvent || shouldDirty) {
-                if (_proxyFormState.isDirty || _proxySubscribeFormState.isDirty) {
+                const isCurrentFieldPristine = deepEqual(get$1(_defaultValues, name), fieldValue);
+                if (_isTracked('isDirty')) {
                     isPreviousDirty = _formState.isDirty;
-                    _formState.isDirty = output.isDirty = _getDirty();
+                    _formState.isDirty = output.isDirty =
+                        !isCurrentFieldPristine || _getDirty();
                     shouldUpdateField = isPreviousDirty !== output.isDirty;
                 }
-                const isCurrentFieldPristine = deepEqual(get$1(_defaultValues, name), fieldValue);
                 isPreviousDirty = !!get$1(_formState.dirtyFields, name);
-                isCurrentFieldPristine
-                    ? unset(_formState.dirtyFields, name)
-                    : set$1(_formState.dirtyFields, name, true);
+                if (isCurrentFieldPristine) {
+                    unset(_formState.dirtyFields, name);
+                }
+                else {
+                    const defaultFieldValue = get$1(_defaultValues, name);
+                    const field = get$1(_fields, name);
+                    const dirtyValue = (!(field && field._f) || _names.array.has(name)) &&
+                        (isObject$1(defaultFieldValue) || Array.isArray(defaultFieldValue))
+                        ? getDirtyFields(defaultFieldValue, fieldValue, undefined, field, _names.array)
+                        : true;
+                    set$1(_formState.dirtyFields, name, dirtyValue);
+                }
+                let didResyncDirtyFields = false;
+                if (_dirtyFieldsStale ||
+                    (isCurrentFieldPristine &&
+                        (_isTracked('isDirty') ? _formState.isDirty : _getDirty()))) {
+                    _dirtyFieldsStale = false;
+                    const nextDirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+                    if (!deepEqual(_formState.dirtyFields, nextDirtyFields)) {
+                        didResyncDirtyFields = true;
+                        replaceDirtyFieldsInPlace(_formState.dirtyFields, nextDirtyFields);
+                    }
+                }
                 output.dirtyFields = _formState.dirtyFields;
                 shouldUpdateField =
                     shouldUpdateField ||
-                        ((_proxyFormState.dirtyFields ||
-                            _proxySubscribeFormState.dirtyFields) &&
-                            isPreviousDirty !== !isCurrentFieldPristine);
+                        (_isTracked('dirtyFields') &&
+                            (didResyncDirtyFields ||
+                                isPreviousDirty !== !isCurrentFieldPristine));
             }
             if (isBlurEvent) {
-                const isPreviousFieldTouched = get$1(_formState.touchedFields, name);
+                const isPreviousFieldTouched = has$1(_formState.touchedFields, name)
+                    ? get$1(_formState.touchedFields, name)
+                    : undefined;
                 if (!isPreviousFieldTouched) {
                     set$1(_formState.touchedFields, name, isBlurEvent);
                     output.touchedFields = _formState.touchedFields;
                     shouldUpdateField =
                         shouldUpdateField ||
-                            ((_proxyFormState.touchedFields ||
-                                _proxySubscribeFormState.touchedFields) &&
+                            (_isTracked('touchedFields') &&
                                 isPreviousFieldTouched !== isBlurEvent);
                 }
             }
@@ -2065,21 +2913,23 @@ function createFormControl(props = {}) {
     };
     const shouldRenderByError = (name, isValid, error, fieldState) => {
         const previousFieldError = get$1(_formState.errors, name);
-        const shouldUpdateValid = (_proxyFormState.isValid || _proxySubscribeFormState.isValid) &&
+        const shouldUpdateValid = _isTracked('isValid') &&
             isBoolean(isValid) &&
             _formState.isValid !== isValid;
         if (_options.delayError && error) {
-            delayErrorCallback = debounce(() => updateErrors(name, error));
-            delayErrorCallback(_options.delayError);
+            delayErrorCallbacks[name] = debounce(name, () => updateErrors(name, error));
+            delayErrorCallbacks[name](_options.delayError);
         }
         else {
-            clearTimeout(timer);
-            delayErrorCallback = null;
+            cancelDelayedError(name);
             error
                 ? set$1(_formState.errors, name, error)
                 : unset(_formState.errors, name);
+            _formState.errors = { ..._formState.errors };
         }
-        if ((error ? !deepEqual(previousFieldError, error) : previousFieldError) ||
+        if ((error
+            ? !deepEqual(previousFieldError, error, true)
+            : previousFieldError) ||
             !isEmptyObject(fieldState) ||
             shouldUpdateValid) {
             const updatedFormState = {
@@ -2088,66 +2938,182 @@ function createFormControl(props = {}) {
                 errors: _formState.errors,
                 name,
             };
-            _formState = {
-                ..._formState,
-                ...updatedFormState,
-            };
             _subjects.state.next(updatedFormState);
         }
     };
-    const _runSchema = async (name) => {
+    const _runSchema = async (name, onlyCheckValid) => {
         _updateIsValidating(name, true);
-        const result = await _options.resolver(_formValues, _options.context, getResolverOptions(name || _names.mount, _fields, _options.criteriaMode, _options.shouldUseNativeValidation));
-        return result;
+        return await _options.resolver(_formValues, _options.context, getResolverOptions(name || _names.mount, _fields, _options.criteriaMode, _options.shouldUseNativeValidation && !onlyCheckValid));
     };
     const executeSchemaAndUpdateState = async (names) => {
+        const resetCallId = _resetCallId;
+        const registerCallId = _registerCallId;
+        const registeredNames = names
+            ? names.filter((name) => get$1(_fields, name))
+            : [];
         const { errors } = await _runSchema(names);
-        _updateIsValidating(names);
+        if (resetCallId !== _resetCallId) {
+            return errors;
+        }
+        _updateIsValidating(_namesNotStale(names || [..._names.mount], registerCallId));
         if (names) {
             for (const name of names) {
+                if (registeredNames.includes(name) &&
+                    (!get$1(_fields, name) || _isStale(name, registerCallId))) {
+                    unset(errors, name);
+                    continue;
+                }
                 const error = get$1(errors, name);
-                error
-                    ? set$1(_formState.errors, name, error)
-                    : unset(_formState.errors, name);
+                cancelDelayedErrorTree(name);
+                const isFieldArrayRootError = _names.array.has(name) &&
+                    isObject$1(error) &&
+                    !Object.keys(error).some((key) => !Number.isNaN(Number(key)));
+                const field = get$1(_fields, name);
+                const hasNestedFields = isObject$1(field) && Object.keys(field).some((key) => key !== '_f');
+                isFieldArrayRootError
+                    ? updateFieldArrayRootError(_formState.errors, { [name]: error }, name)
+                    : (error && (error.type || error.message)) ||
+                        Array.isArray(error) ||
+                        (isObject$1(error) && hasNestedFields)
+                        ? set$1(_formState.errors, name, error)
+                        : unset(_formState.errors, name);
             }
+            _formState.errors = { ..._formState.errors };
         }
         else {
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+            for (const name of _names.mount) {
+                if (_isStale(name, registerCallId)) {
+                    const error = get$1(_formState.errors, name);
+                    error ? set$1(errors, name, error) : unset(errors, name);
+                }
+            }
             _formState.errors = errors;
         }
         return errors;
     };
-    const executeBuiltInValidation = async (fields, shouldOnlyCheckValid, context = {
+    const validateForm = async ({ name, eventType, onlyCheckValid, }) => {
+        if (_options.validate) {
+            const resetCallId = _resetCallId;
+            const validateFormCallId = ++_validateFormCallId;
+            const result = await _options.validate({
+                formValues: _formValues,
+                formState: _formState,
+                name,
+                eventType,
+            });
+            if (resetCallId !== _resetCallId ||
+                (eventType !== EVENTS.SUBMIT &&
+                    validateFormCallId !== _validateFormCallId)) {
+                return true;
+            }
+            if (onlyCheckValid &&
+                (isObject$1(result)
+                    ? Object.values(result).some(Boolean)
+                    : isString$1(result) || !result)) {
+                return false;
+            }
+            if (isObject$1(result)) {
+                let isValid = true;
+                clearErrors(FORM_ERROR_TYPE);
+                for (const key in result) {
+                    const error = result[key];
+                    if (error) {
+                        isValid = false;
+                        setError(`${FORM_ERROR_TYPE}.${key}`, {
+                            message: isString$1(error.message) ? error.message : '',
+                            type: error.type || INPUT_VALIDATION_RULES.validate,
+                        });
+                    }
+                }
+                return isValid;
+            }
+            else if (isString$1(result) || !result) {
+                clearErrors(FORM_ERROR_TYPE);
+                setError(FORM_ERROR_TYPE, {
+                    message: result || '',
+                    type: INPUT_VALIDATION_RULES.validate,
+                });
+                return false;
+            }
+            else {
+                clearErrors(FORM_ERROR_TYPE);
+                return true;
+            }
+        }
+        return true;
+    };
+    const executeBuiltInValidation = async ({ fields, onlyCheckValid, name, eventType, context = {
         valid: true,
-    }) => {
+        runRootValidation: false,
+    }, }) => {
+        const resetCallId = _resetCallId;
+        if (_options.validate && !context.runRootValidation) {
+            context.runRootValidation = true;
+            const result = await validateForm({
+                name,
+                eventType,
+                onlyCheckValid,
+            });
+            if (!result) {
+                context.valid = false;
+                if (onlyCheckValid) {
+                    return context.valid;
+                }
+            }
+        }
         for (const name in fields) {
             const field = fields[name];
             if (field) {
                 const { _f, ...fieldValue } = field;
                 if (_f) {
                     const isFieldArrayRoot = _names.array.has(_f.name);
-                    const isPromiseFunction = field._f && hasPromiseValidation(field._f);
-                    if (isPromiseFunction && _proxyFormState.validatingFields) {
+                    const isPromiseFunction = hasPromiseValidation(_f);
+                    const shouldTrackIsValidatingState = _isTracked('isValidating', 'validatingFields');
+                    if (isPromiseFunction && shouldTrackIsValidatingState) {
                         _updateIsValidating([_f.name], true);
                     }
-                    const fieldError = await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation && !shouldOnlyCheckValid, isFieldArrayRoot);
-                    if (isPromiseFunction && _proxyFormState.validatingFields) {
-                        _updateIsValidating([_f.name]);
+                    const registerCallId = _registerCallId;
+                    const fieldError = await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation && !onlyCheckValid, isFieldArrayRoot);
+                    if (resetCallId !== _resetCallId) {
+                        return context.valid;
+                    }
+                    if (isPromiseFunction && shouldTrackIsValidatingState) {
+                        _updateIsValidating(_namesNotStale([_f.name], registerCallId));
+                    }
+                    if (!get$1(_fields, _f.name) || _isStale(_f.name, registerCallId)) {
+                        continue;
                     }
                     if (fieldError[_f.name]) {
                         context.valid = false;
-                        if (shouldOnlyCheckValid || props.shouldUseNativeValidation) {
+                        if (onlyCheckValid) {
                             break;
                         }
                     }
-                    !shouldOnlyCheckValid &&
-                        (get$1(fieldError, _f.name)
+                    if (!onlyCheckValid) {
+                        cancelDelayedError(_f.name);
+                        get$1(fieldError, _f.name)
                             ? isFieldArrayRoot
                                 ? updateFieldArrayRootError(_formState.errors, fieldError, _f.name)
                                 : set$1(_formState.errors, _f.name, fieldError[_f.name])
-                            : unset(_formState.errors, _f.name));
+                            : unset(_formState.errors, _f.name);
+                    }
+                    if (_options.shouldUseNativeValidation && fieldError[_f.name]) {
+                        context.hasNativeError = true;
+                        break;
+                    }
                 }
                 !isEmptyObject(fieldValue) &&
-                    (await executeBuiltInValidation(fieldValue, shouldOnlyCheckValid, context));
+                    (await executeBuiltInValidation({
+                        context,
+                        onlyCheckValid,
+                        fields: fieldValue,
+                        name: name,
+                        eventType,
+                    }));
+                if (context.hasNativeError || (onlyCheckValid && !context.valid)) {
+                    break;
+                }
             }
         }
         return context.valid;
@@ -2163,20 +3129,18 @@ function createFormControl(props = {}) {
         }
         _names.unMount = new Set();
     };
-    const _getDirty = (name, data) => !_options.disabled &&
-        (name && data && set$1(_formValues, name, data),
-            !deepEqual(getValues(), _defaultValues));
-    const _getWatch = (names, defaultValue, isGlobal) => generateWatchOutput(names, _names, {
-        ...(_state.mount
+    const _getDirty = (name, data) => (name && !isUndefined$2(data) && set$1(_formValues, name, data),
+        !deepEqual(_state.mount ? _formValues : _defaultValues, _defaultValues));
+    const _getWatch = (names, defaultValue, isGlobal) => {
+        const values = _state.mount
             ? _formValues
-            : isUndefined$3(defaultValue)
+            : isUndefined$2(defaultValue) || !isUndefined$2(names)
                 ? _defaultValues
-                : isString$3(names)
-                    ? { [names]: defaultValue }
-                    : defaultValue),
-    }, isGlobal, defaultValue);
+                : defaultValue;
+        return generateWatchOutput(names, _names, isUndefined$2(names) ? { ...values } : values, isGlobal, defaultValue);
+    };
     const _getFieldArray = (name) => compact(get$1(_state.mount ? _formValues : _defaultValues, name, _options.shouldUnregister ? get$1(_defaultValues, name, []) : []));
-    const setFieldValue = (name, value, options = {}) => {
+    const setFieldValue = (name, value, options = {}, skipClone = false, skipRender = false, skipValueRender = false) => {
         const field = get$1(_fields, name);
         let fieldValue = value;
         if (field) {
@@ -2185,18 +3149,23 @@ function createFormControl(props = {}) {
                 !fieldReference.disabled &&
                     set$1(_formValues, name, getFieldValueAs(value, fieldReference));
                 fieldValue =
-                    isHTMLElement(fieldReference.ref) && isNullOrUndefined$1(value)
+                    isHTMLElement(fieldReference.ref) && isNullOrUndefined(value)
                         ? ''
                         : value;
                 if (isMultipleSelect(fieldReference.ref)) {
-                    [...fieldReference.ref.options].forEach((optionRef) => (optionRef.selected = fieldValue.includes(optionRef.value)));
+                    const selectedValues = isNullOrUndefined(value)
+                        ? []
+                        : convertToArrayPayload(value);
+                    [...fieldReference.ref.options].forEach((optionRef) => (optionRef.selected = selectedValues.includes(optionRef.value)));
                 }
                 else if (fieldReference.refs) {
                     if (isCheckBoxInput(fieldReference.ref)) {
                         fieldReference.refs.forEach((checkboxRef) => {
                             if (!checkboxRef.defaultChecked || !checkboxRef.disabled) {
                                 if (Array.isArray(fieldValue)) {
-                                    checkboxRef.checked = !!fieldValue.find((data) => data === checkboxRef.value);
+                                    checkboxRef.checked =
+                                        !isUndefined$2(checkboxRef.value) &&
+                                            fieldValue.includes(checkboxRef.value);
                                 }
                                 else {
                                     checkboxRef.checked =
@@ -2214,74 +3183,166 @@ function createFormControl(props = {}) {
                 }
                 else {
                     fieldReference.ref.value = fieldValue;
-                    if (!fieldReference.ref.type) {
+                    if (!fieldReference.ref.type && !skipRender && !skipValueRender) {
                         _subjects.state.next({
                             name,
-                            values: cloneObject(_formValues),
+                            values: skipClone
+                                ? _formValues
+                                : _hasValuesSubscriber(name)
+                                    ? cloneObject(_formValues)
+                                    : undefined,
                         });
                     }
                 }
             }
         }
         (options.shouldDirty || options.shouldTouch) &&
-            updateTouchAndDirty(name, fieldValue, options.shouldTouch, options.shouldDirty, true);
-        options.shouldValidate && trigger(name);
+            updateTouchAndDirty(name, field &&
+                field._f &&
+                !field._f.disabled &&
+                (field._f.valueAsNumber ||
+                    field._f.valueAsDate ||
+                    field._f.setValueAs)
+                ? getFieldValueAs(value, field._f)
+                : fieldValue, options.shouldTouch, options.shouldDirty, !skipRender);
+        options.shouldValidate &&
+            trigger(name, {
+                delayError: options.delayError,
+            });
+        if (options.shouldValidate &&
+            field &&
+            field._f &&
+            field._f.deps &&
+            (!Array.isArray(field._f.deps) || field._f.deps.length > 0)) {
+            trigger(field._f.deps);
+        }
     };
-    const setValues = (name, value, options) => {
+    const setFieldValues = (name, value, options, skipClone = false, skipRender = false, skipValueRender = false) => {
         for (const fieldKey in value) {
-            if (!value.hasOwnProperty(fieldKey)) {
-                return;
+            if (!Object.prototype.hasOwnProperty.call(value, fieldKey)) {
+                continue;
             }
             const fieldValue = value[fieldKey];
             const fieldName = name + '.' + fieldKey;
             const field = get$1(_fields, fieldName);
+            if (_names.array.has(fieldName)) {
+                _subjects.array.next({
+                    name: fieldName,
+                    values: skipClone ? _formValues : cloneObject(_formValues),
+                });
+            }
+            if (field && field._f && isObject$1(fieldValue)) {
+                setFieldValues(fieldName, fieldValue, {}, skipClone, skipRender, skipValueRender);
+                setFieldValue(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender);
+                continue;
+            }
             (_names.array.has(name) ||
                 isObject$1(fieldValue) ||
                 (field && !field._f)) &&
                 !isDateObject(fieldValue)
-                ? setValues(fieldName, fieldValue, options)
-                : setFieldValue(fieldName, fieldValue, options);
+                ? setFieldValues(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender)
+                : setFieldValue(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender);
         }
     };
-    const setValue = (name, value, options = {}) => {
+    const _setValue = (name, value, options, skipClone, skipStateEmit = false) => {
         const field = get$1(_fields, name);
         const isFieldArray = _names.array.has(name);
-        const cloneValue = cloneObject(value);
-        set$1(_formValues, name, cloneValue);
+        const cloneValue = skipClone ? value : cloneObject(value);
+        const previousValue = get$1(_formValues, name);
+        const isValueUnchanged = deepEqual(previousValue, cloneValue);
+        if (!isValueUnchanged) {
+            _bumpFieldArrayVersion(name);
+            set$1(_formValues, name, cloneValue);
+        }
         if (isFieldArray) {
             _subjects.array.next({
                 name,
-                values: cloneObject(_formValues),
+                values: skipClone ? _formValues : cloneObject(_formValues),
             });
-            if ((_proxyFormState.isDirty ||
-                _proxyFormState.dirtyFields ||
-                _proxySubscribeFormState.isDirty ||
-                _proxySubscribeFormState.dirtyFields) &&
-                options.shouldDirty) {
+            if (_isTracked('isDirty', 'dirtyFields') && options.shouldDirty) {
+                _updateDirtyFields();
+                _formState.isDirty = _getDirty(name, cloneValue);
+                if (!skipStateEmit) {
+                    _subjects.state.next({
+                        name,
+                        dirtyFields: _formState.dirtyFields,
+                        isDirty: _formState.isDirty,
+                    });
+                }
+            }
+            options.shouldValidate &&
+                trigger(name, {
+                    delayError: options.delayError,
+                });
+        }
+        else {
+            const isEmpty = (Array.isArray(cloneValue) && !cloneValue.length) ||
+                isEmptyObject(cloneValue);
+            const skipValueRender = !isValueUnchanged && !skipStateEmit;
+            if (!field || field._f || isNullOrUndefined(cloneValue) || isEmpty) {
+                setFieldValue(name, cloneValue, options, skipClone, skipStateEmit, skipValueRender);
+            }
+            else {
+                setFieldValues(name, cloneValue, options, skipClone, skipStateEmit, skipValueRender);
+            }
+        }
+        if (!isValueUnchanged && !skipStateEmit) {
+            const watched = isWatched(name, _names);
+            const emittedName = _state.mount || watched ? name : undefined;
+            const fieldArrayItemNames = isFieldArray
+                ? []
+                : getFieldArrayItemNames(_names.array, name);
+            const values = skipClone
+                ? _formValues
+                : _hasValuesSubscriber(emittedName) ||
+                    fieldArrayItemNames.some(_hasValuesSubscriber)
+                    ? cloneObject(_formValues)
+                    : undefined;
+            _subjects.state.next({
+                ...(watched && _formState),
+                name: emittedName,
+                values,
+            });
+            for (const itemName of fieldArrayItemNames) {
                 _subjects.state.next({
-                    name,
-                    dirtyFields: getDirtyFields(_defaultValues, _formValues),
-                    isDirty: _getDirty(name, cloneValue),
+                    name: itemName,
+                    values: values && cloneObject(_formValues),
                 });
             }
         }
-        else {
-            field && !field._f && !isNullOrUndefined$1(cloneValue)
-                ? setValues(name, cloneValue, options)
-                : setFieldValue(name, cloneValue, options);
-        }
-        if (isWatched(name, _names)) {
+    };
+    const setValue = (name, value, options = {}) => _setValue(name, value, options, false);
+    const setValues = (formValues, options = {}) => {
+        const updatedFormValues = isFunction$1(formValues)
+            ? formValues(_formValues)
+            : formValues;
+        if (!deepEqual(_formValues, updatedFormValues) ||
+            options.shouldValidate ||
+            options.shouldDirty ||
+            options.shouldTouch) {
+            _formValues = {
+                ..._formValues,
+                ...updatedFormValues,
+            };
+            for (const fieldName of new Set([..._names.mount, ..._names.array])) {
+                if (has$1(updatedFormValues, fieldName)) {
+                    _setValue(fieldName, get$1(updatedFormValues, fieldName), options, true, true);
+                }
+            }
+            if (options.shouldDirty && _isTracked('isDirty', 'dirtyFields')) {
+                for (const name of Object.keys(updatedFormValues)) {
+                    updateTouchAndDirty(name, _formValues[name], false, true);
+                }
+            }
             _subjects.state.next({
                 ..._formState,
-                name,
-                values: cloneObject(_formValues),
+                name: undefined,
+                type: undefined,
+                ...(_valuesSubscribers.size ? { values: _formValues } : {}),
             });
-        }
-        else {
-            _subjects.state.next({
-                name: _state.mount ? name : undefined,
-                values: cloneObject(_formValues),
-            });
+            if (options.shouldValidate) {
+                _setValid();
+            }
         }
     };
     const onChange = async (event) => {
@@ -2290,32 +3351,40 @@ function createFormControl(props = {}) {
         let name = target.name;
         let isFieldValueUpdated = true;
         const field = get$1(_fields, name);
+        const registerCallId = _registerCallId;
+        const changeResetCallId = _resetCallId;
         const _updateIsFieldValueUpdated = (fieldValue) => {
             isFieldValueUpdated =
-                Number.isNaN(fieldValue) ||
-                    (isDateObject(fieldValue) && isNaN(fieldValue.getTime())) ||
+                !!get$1(_fields, name) &&
+                    !_isStale(name, registerCallId) &&
                     deepEqual(fieldValue, get$1(_formValues, name, fieldValue));
         };
-        const validationModeBeforeSubmit = getValidationModes(_options.mode);
-        const validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
         if (field) {
+            _state.keepIsValid = false;
             let error;
             let isValid;
+            let shouldFlushError = false;
             const fieldValue = target.type
                 ? getFieldValue(field._f)
                 : getEventValue(event);
             const isBlurEvent = event.type === EVENTS.BLUR || event.type === EVENTS.FOCUS_OUT;
-            const shouldSkipValidation = (!hasValidation(field._f) &&
+            const hasNoValidationEffect = !hasValidation(field._f) &&
+                !_options.validate &&
                 !_options.resolver &&
                 !get$1(_formState.errors, name) &&
-                !field._f.deps) ||
-                skipValidation(isBlurEvent, get$1(_formState.touchedFields, name), _formState.isSubmitted, validationModeAfterSubmit, validationModeBeforeSubmit);
+                !field._f.deps;
+            const shouldSkipValidation = hasNoValidationEffect ||
+                skipValidation(isBlurEvent, get$1(_formState.touchedFields, name), _formState.isSubmitted, _validationModeAfterSubmit, _validationModeBeforeSubmit);
             const watched = isWatched(name, _names, isBlurEvent);
-            set$1(_formValues, name, fieldValue);
+            !isBlurEvent && _bumpFieldArrayVersion(name);
+            set$1(_formValues, name, cloneObject(fieldValue));
             if (isBlurEvent) {
                 if (!target || !target.readOnly) {
                     field._f.onBlur && field._f.onBlur(event);
-                    delayErrorCallback && delayErrorCallback(0);
+                    if (Object.prototype.hasOwnProperty.call(delayErrorCallbacks, name)) {
+                        shouldFlushError = true;
+                        delayErrorCallbacks[name](0);
+                    }
                 }
             }
             else if (field._f.onChange) {
@@ -2327,10 +3396,13 @@ function createFormControl(props = {}) {
                 _subjects.state.next({
                     name,
                     type: event.type,
-                    values: cloneObject(_formValues),
+                    ...(_hasValuesSubscriber(name)
+                        ? { values: cloneObject(_formValues) }
+                        : {}),
                 });
             if (shouldSkipValidation) {
-                if (_proxyFormState.isValid || _proxySubscribeFormState.isValid) {
+                if ((!hasNoValidationEffect || !_formState.isValid) &&
+                    _isTracked('isValid')) {
                     if (_options.mode === 'onBlur') {
                         if (isBlurEvent) {
                             _setValid();
@@ -2343,31 +3415,62 @@ function createFormControl(props = {}) {
                 return (shouldRender &&
                     _subjects.state.next({ name, ...(watched ? {} : fieldState) }));
             }
-            !isBlurEvent && watched && _subjects.state.next({ ..._formState });
-            if (_options.resolver) {
-                const { errors } = await _runSchema([name]);
-                _updateIsValidating([name]);
-                _updateIsFieldValueUpdated(fieldValue);
-                if (isFieldValueUpdated) {
-                    const previousErrorLookupResult = schemaErrorLookup(_formState.errors, _fields, name);
-                    const errorLookupResult = schemaErrorLookup(errors, _fields, previousErrorLookupResult.name || name);
-                    error = errorLookupResult.error;
-                    name = errorLookupResult.name;
-                    isValid = isEmptyObject(errors);
+            if (!_options.resolver && _options.validate) {
+                await validateForm({
+                    name: name,
+                    eventType: event.type,
+                });
+                if (changeResetCallId !== _resetCallId) {
+                    return;
                 }
             }
+            !isBlurEvent && watched && _subjects.state.next({ ..._formState });
+            if (_options.resolver) {
+                const resetCallId = _resetCallId;
+                const { errors } = await _runSchema([name]);
+                if (resetCallId !== _resetCallId) {
+                    return;
+                }
+                _updateIsValidating(_namesNotStale([name], registerCallId));
+                _updateIsFieldValueUpdated(fieldValue);
+                if (!isFieldValueUpdated) {
+                    !isEmptyObject(fieldState) && _subjects.state.next(fieldState);
+                    return;
+                }
+                const previousErrorLookupResult = schemaErrorLookup(_formState.errors, _fields, name);
+                const errorLookupResult = schemaErrorLookup(errors, _fields, previousErrorLookupResult.name || name);
+                error = errorLookupResult.error;
+                name = errorLookupResult.name;
+                isValid = isEmptyObject(errors);
+            }
             else {
+                const resetCallId = _resetCallId;
+                const setValidCallId = ++_setValidCallId;
                 _updateIsValidating([name], true);
                 error = (await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation))[name];
-                _updateIsValidating([name]);
+                if (resetCallId !== _resetCallId) {
+                    return;
+                }
+                _updateIsValidating(_namesNotStale([name], registerCallId));
                 _updateIsFieldValueUpdated(fieldValue);
                 if (isFieldValueUpdated) {
                     if (error) {
                         isValid = false;
                     }
-                    else if (_proxyFormState.isValid ||
-                        _proxySubscribeFormState.isValid) {
-                        isValid = await executeBuiltInValidation(_fields, true);
+                    else if (_isTracked('isValid')) {
+                        isValid = await executeBuiltInValidation({
+                            fields: _fields,
+                            onlyCheckValid: true,
+                            name: name,
+                            eventType: event.type,
+                        });
+                        if (resetCallId !== _resetCallId) {
+                            return;
+                        }
+                        _updateIsFieldValueUpdated(fieldValue);
+                        if (setValidCallId !== _setValidCallId) {
+                            isValid = undefined;
+                        }
                     }
                 }
             }
@@ -2376,6 +3479,9 @@ function createFormControl(props = {}) {
                     (!Array.isArray(field._f.deps) || field._f.deps.length > 0) &&
                     trigger(field._f.deps);
                 shouldRenderByError(name, isValid, error, fieldState);
+                shouldFlushError &&
+                    Object.prototype.hasOwnProperty.call(delayErrorCallbacks, name) &&
+                    delayErrorCallbacks[name](0);
             }
         }
     };
@@ -2387,33 +3493,81 @@ function createFormControl(props = {}) {
         return;
     };
     const trigger = async (name, options = {}) => {
+        _state.keepIsValid = false;
         let isValid;
         let validationResult;
         const fieldNames = convertToArrayPayload(name);
+        const resetCallId = _resetCallId;
         if (_options.resolver) {
-            const errors = await executeSchemaAndUpdateState(isUndefined$3(name) ? name : fieldNames);
+            const errors = await executeSchemaAndUpdateState(isUndefined$2(name) ? name : fieldNames);
             isValid = isEmptyObject(errors);
             validationResult = name
                 ? !fieldNames.some((name) => get$1(errors, name))
                 : isValid;
         }
         else if (name) {
-            validationResult = (await Promise.all(fieldNames.map(async (fieldName) => {
+            const fields = fieldNames.map((fieldName) => {
                 const field = get$1(_fields, fieldName);
-                return await executeBuiltInValidation(field && field._f ? { [fieldName]: field } : field);
-            }))).every(Boolean);
+                return field && field._f ? { [fieldName]: field } : field;
+            });
+            const formValid = !_options.validate ||
+                (await validateForm({
+                    name: name,
+                    eventType: EVENTS.TRIGGER,
+                }));
+            validationResult =
+                (await Promise.all(fields.map((field) => executeBuiltInValidation({
+                    fields: field,
+                    context: { valid: true, runRootValidation: true },
+                    eventType: EVENTS.TRIGGER,
+                })))).every(Boolean) && formValid;
             !(!validationResult && !_formState.isValid) && _setValid();
         }
         else {
-            validationResult = isValid = await executeBuiltInValidation(_fields);
+            validationResult = isValid = await executeBuiltInValidation({
+                fields: _fields,
+                name,
+                eventType: EVENTS.TRIGGER,
+            });
         }
+        if (resetCallId !== _resetCallId) {
+            return validationResult;
+        }
+        if (options.delayError && _options.delayError && isString$1(name)) {
+            const error = get$1(_formState.errors, name);
+            if (error) {
+                unset(_formState.errors, name);
+                delayErrorCallbacks[name] = debounce(name, () => updateErrors(name, error));
+                delayErrorCallbacks[name](_options.delayError);
+            }
+            else {
+                cancelDelayedError(name);
+            }
+        }
+        if (options.shouldTouch) {
+            const touchField = (fieldName) => {
+                !_names.array.has(fieldName) &&
+                    set$1(_formState.touchedFields, fieldName, true);
+            };
+            for (const fieldName of name ? fieldNames : _names.mount) {
+                const field = get$1(_fields, fieldName);
+                isObject$1(field) || Array.isArray(field)
+                    ? iterateFieldsByAction(_fields, (_, key) => touchField(key), [
+                        fieldName,
+                    ])
+                    : touchField(fieldName);
+            }
+        }
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
-            ...(!isString$3(name) ||
-                ((_proxyFormState.isValid || _proxySubscribeFormState.isValid) &&
-                    isValid !== _formState.isValid)
+            ...(!isString$1(name) ||
+                (_isTracked('isValid') && isValid !== _formState.isValid)
                 ? {}
                 : { name }),
             ...(_options.resolver || !name ? { isValid } : {}),
+            ...(options.shouldTouch && _isTracked('touchedFields')
+                ? { touchedFields: _formState.touchedFields }
+                : {}),
             errors: _formState.errors,
         });
         options.shouldFocus &&
@@ -2421,106 +3575,200 @@ function createFormControl(props = {}) {
             iterateFieldsByAction(_fields, _focusInput, name ? fieldNames : _names.mount);
         return validationResult;
     };
-    const getValues = (fieldNames, config) => {
-        let values = {
-            ...(_state.mount ? _formValues : _defaultValues),
-        };
-        if (config) {
-            values = extractFormValues(config.dirtyFields ? _formState.dirtyFields : _formState.touchedFields, values);
+    const getValues = ((fieldNames, config) => {
+        const fieldsState = (config === null || config === void 0 ? void 0 : config.dirtyFields)
+            ? _formState.dirtyFields
+            : (config === null || config === void 0 ? void 0 : config.touchedFields)
+                ? _formState.touchedFields
+                : undefined;
+        let values = isUndefined$2(fieldNames) && !fieldsState
+            ? { ...(_state.mount ? _formValues : _defaultValues) }
+            : _state.mount
+                ? _formValues
+                : _defaultValues;
+        if (fieldsState) {
+            values = extractFormValues(fieldsState, values);
         }
-        return isUndefined$3(fieldNames)
+        return isUndefined$2(fieldNames)
             ? values
-            : isString$3(fieldNames)
+            : isString$1(fieldNames)
                 ? get$1(values, fieldNames)
                 : fieldNames.map((name) => get$1(values, name));
-    };
-    const getFieldState = (name, formState) => ({
-        invalid: !!get$1((formState || _formState).errors, name),
-        isDirty: !!get$1((formState || _formState).dirtyFields, name),
-        error: get$1((formState || _formState).errors, name),
-        isValidating: !!get$1(_formState.validatingFields, name),
-        isTouched: !!get$1((formState || _formState).touchedFields, name),
     });
+    const getErrors = ((fieldNames) => isUndefined$2(fieldNames)
+        ? { ..._formState.errors }
+        : isString$1(fieldNames)
+            ? get$1(_formState.errors, fieldNames)
+            : fieldNames.map((name) => get$1(_formState.errors, name)));
+    const getFieldState = (name, formState) => {
+        const targetFormState = formState || _formState;
+        const error = get$1(targetFormState.errors, name);
+        return {
+            invalid: !!error,
+            isDirty: !!get$1(targetFormState.dirtyFields, name),
+            error,
+            isValidating: !!get$1(targetFormState.validatingFields, name),
+            isTouched: !!get$1(targetFormState.touchedFields, name),
+        };
+    };
+    const clearCustomValidity = (fields, names) => _options.shouldUseNativeValidation &&
+        iterateFieldsByAction(fields, (ref, _, _f) => (_f.refs || [ref]).forEach((ref) => isFunction$1(ref.setCustomValidity) && ref.setCustomValidity('')), names);
     const clearErrors = (name) => {
-        name &&
-            convertToArrayPayload(name).forEach((inputName) => unset(_formState.errors, inputName));
-        _subjects.state.next({
-            errors: name ? _formState.errors : {},
-        });
+        const names = name ? convertToArrayPayload(name) : undefined;
+        if (names) {
+            names.forEach((inputName) => {
+                cancelDelayedErrorTree(inputName);
+                clearCustomValidity(_fields, [inputName]);
+                unset(_formState.errors, inputName);
+                _formState.errors = { ..._formState.errors };
+                _subjects.state.next({
+                    name: inputName,
+                    errors: _formState.errors,
+                });
+            });
+        }
+        else {
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+            clearCustomValidity(_fields);
+            _formState.errors = {};
+            _subjects.state.next({
+                errors: _formState.errors,
+            });
+        }
     };
     const setError = (name, error, options) => {
-        const ref = (get$1(_fields, name, { _f: {} })._f || {}).ref;
+        var _a;
+        cancelDelayedErrorTree(name);
+        const field = get$1(_fields, name, { _f: {} });
+        const ref = field._f && field._f.ref;
         const currentError = get$1(_formState.errors, name) || {};
-        // Don't override existing error messages elsewhere in the object tree.
-        const { ref: currentRef, message, type, ...restOfErrorTree } = currentError;
+        const { ref: currentRef, message, type, types, ...restOfErrorTree } = currentError;
         set$1(_formState.errors, name, {
             ...restOfErrorTree,
             ...error,
             ref,
         });
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
             name,
             errors: _formState.errors,
             isValid: false,
         });
-        options && options.shouldFocus && ref && ref.focus && ref.focus();
+        if (options && options.shouldFocus) {
+            const fieldRef = ((_a = field._f) === null || _a === void 0 ? void 0 : _a.refs)
+                ? field._f.refs.find((ref) => !ref.disabled) || field._f.refs[0]
+                : ref;
+            fieldRef && fieldRef.focus && fieldRef.focus();
+        }
     };
-    const watch = (name, defaultValue) => isFunction$1(name)
-        ? _subjects.state.subscribe({
-            next: (payload) => 'values' in payload &&
-                name(_getWatch(undefined, defaultValue), payload),
-        })
-        : _getWatch(name, defaultValue, true);
-    const _subscribe = (props) => _subjects.state.subscribe({
-        next: (formState) => {
-            if (shouldSubscribeByName(props.name, formState.name, props.exact) &&
-                shouldRenderFormState(formState, props.formState || _proxyFormState, _setFormState, props.reRenderRoot)) {
-                props.callback({
-                    values: { ..._formValues },
-                    ..._formState,
-                    ...formState,
-                    defaultValues: _defaultValues,
-                });
-            }
-        },
-    }).unsubscribe;
+    const watch = (name, defaultValue) => {
+        if (isFunction$1(name)) {
+            const valuesSubscriber = {};
+            _valuesSubscribers.add(valuesSubscriber);
+            const { unsubscribe } = _subjects.state.subscribe({
+                next: (payload) => 'values' in payload &&
+                    name(payload.values || _getWatch(undefined, defaultValue), payload),
+            });
+            return {
+                unsubscribe: () => {
+                    _valuesSubscribers.delete(valuesSubscriber);
+                    unsubscribe();
+                },
+            };
+        }
+        return _getWatch(name, defaultValue, true);
+    };
+    const _subscribe = (props) => {
+        const valuesSubscriber = { name: props.name, exact: props.exact };
+        props.formState &&
+            props.formState.values &&
+            _valuesSubscribers.add(valuesSubscriber);
+        const { unsubscribe } = _subjects.state.subscribe({
+            next: (formState) => {
+                if (shouldSubscribeByName(props.name, formState.name, props.exact) &&
+                    shouldRenderFormState(formState, props.formState || _proxyFormState, props.reRenderRoot)) {
+                    const values = formState.values || { ..._formValues };
+                    props.callback({
+                        ..._formState,
+                        ...formState,
+                        validatingFields: _formState.validatingFields,
+                        isValidating: _formState.isValidating,
+                        values,
+                        defaultValues: _defaultValues,
+                    });
+                }
+            },
+        });
+        return () => {
+            _valuesSubscribers.delete(valuesSubscriber);
+            unsubscribe();
+        };
+    };
     const subscribe = (props) => {
         _state.mount = true;
-        _proxySubscribeFormState = {
-            ..._proxySubscribeFormState,
-            ...props.formState,
-        };
-        return _subscribe({
+        const trackedKeys = Object.keys(props.formState || {}).filter((key) => props.formState && props.formState[key]);
+        for (const key of trackedKeys) {
+            _proxySubscribeFormState[key] = (_proxySubscribeFormState[key] || 0) + 1;
+        }
+        const unsubscribe = _subscribe({
             ...props,
             formState: {
                 ...defaultProxyFormState,
                 ...props.formState,
             },
         });
+        return () => {
+            // splice(0) empties the list, so a repeated unsubscribe releases nothing
+            for (const key of trackedKeys.splice(0)) {
+                _proxySubscribeFormState[key]--;
+            }
+            unsubscribe();
+        };
     };
     const unregister = (name, options = {}) => {
-        for (const fieldName of name ? convertToArrayPayload(name) : _names.mount) {
+        const requestedNames = name
+            ? convertToArrayPayload(name)
+            : [..._names.mount];
+        const fieldNames = new Set(requestedNames);
+        if (name) {
+            for (const fieldName of _names.mount) {
+                if (requestedNames.some((parent) => fieldName.startsWith(`${parent}.`))) {
+                    fieldNames.add(fieldName);
+                }
+            }
+        }
+        if (!options.keepIsValidating) {
+            _updateValidatingFields(fieldNames);
+        }
+        for (const fieldName of fieldNames) {
             _names.mount.delete(fieldName);
             _names.array.delete(fieldName);
-            if (!options.keepValue) {
-                unset(_fields, fieldName);
-                unset(_formValues, fieldName);
+            _names.disabled.delete(fieldName);
+            unset(_fields, fieldName);
+            !options.keepValue && unset(_formValues, fieldName);
+            if (!options.keepError) {
+                cancelDelayedErrorTree(fieldName);
+                unset(_formState.errors, fieldName);
             }
-            !options.keepError && unset(_formState.errors, fieldName);
             !options.keepDirty && unset(_formState.dirtyFields, fieldName);
             !options.keepTouched && unset(_formState.touchedFields, fieldName);
-            !options.keepIsValidating &&
-                unset(_formState.validatingFields, fieldName);
             !_options.shouldUnregister &&
                 !options.keepDefaultValue &&
                 unset(_defaultValues, fieldName);
         }
-        _subjects.state.next({
-            values: cloneObject(_formValues),
-        });
+        if (!options.keepError) {
+            _formState.errors = { ..._formState.errors };
+        }
+        _valuesSubscribers.size &&
+            _subjects.state.next({
+                values: cloneObject(_formValues),
+            });
         _subjects.state.next({
             ..._formState,
-            ...(!options.keepDirty ? {} : { isDirty: _getDirty() }),
+            ...(options.keepDirty ? {} : { isDirty: _getDirty() }),
+            ...(options.keepIsValidating
+                ? {}
+                : { isValidating: !isEmptyObject(_formState.validatingFields) }),
         });
         !options.keepIsValid && _setValid();
     };
@@ -2538,6 +3786,10 @@ function createFormControl(props = {}) {
     const register = (name, options = {}) => {
         let field = get$1(_fields, name);
         const disabledIsDefined = isBoolean(options.disabled) || isBoolean(_options.disabled);
+        const shouldRevalidateRemount = !_names.registerName.has(name) && field && field._f && !field._f.mount;
+        if (!field || !field._f) {
+            _registerCallIds[name] = ++_registerCallId;
+        }
         set$1(_fields, name, {
             ...(field || {}),
             _f: {
@@ -2548,15 +3800,21 @@ function createFormControl(props = {}) {
             },
         });
         _names.mount.add(name);
-        if (field) {
-            _setDisabledField({
-                disabled: isBoolean(options.disabled)
-                    ? options.disabled
-                    : _options.disabled,
-                name,
-            });
+        if (field && field._f) {
+            const nextField = get$1(_fields, name);
+            for (const rule of REGISTER_VALIDATION_RULES) {
+                if (!(rule in options)) {
+                    delete nextField._f[rule];
+                }
+            }
         }
-        else {
+        _setDisabledField({
+            disabled: isBoolean(options.disabled)
+                ? options.disabled
+                : _options.disabled,
+            name,
+        });
+        if (!field || shouldRevalidateRemount) {
             updateValidAndValue(name, true, options.value);
         }
         return {
@@ -2565,7 +3823,7 @@ function createFormControl(props = {}) {
                 : {}),
             ...(_options.progressive
                 ? {
-                    required: !!options.required,
+                    required: !!getRuleValue(options.required),
                     min: getRuleValue(options.min),
                     max: getRuleValue(options.max),
                     minLength: getRuleValue(options.minLength),
@@ -2578,9 +3836,11 @@ function createFormControl(props = {}) {
             onBlur: onChange,
             ref: (ref) => {
                 if (ref) {
+                    _names.registerName.add(name);
                     register(name, options);
+                    _names.registerName.delete(name);
                     field = get$1(_fields, name);
-                    const fieldRef = isUndefined$3(ref.value)
+                    const fieldRef = isUndefined$2(ref.value)
                         ? ref.querySelectorAll
                             ? ref.querySelectorAll('input,select,textarea')[0] || ref
                             : ref
@@ -2592,20 +3852,25 @@ function createFormControl(props = {}) {
                         : fieldRef === field._f.ref) {
                         return;
                     }
+                    const newField = {
+                        ...field._f,
+                    };
+                    if (radioOrCheckbox) {
+                        newField.refs = [
+                            ...refs.filter(live),
+                            fieldRef,
+                            ...(Array.isArray(get$1(_defaultValues, name))
+                                ? [{}]
+                                : []),
+                        ];
+                        newField.ref = { type: fieldRef.type, name };
+                    }
+                    else {
+                        newField.ref = fieldRef;
+                        delete newField.refs;
+                    }
                     set$1(_fields, name, {
-                        _f: {
-                            ...field._f,
-                            ...(radioOrCheckbox
-                                ? {
-                                    refs: [
-                                        ...refs.filter(live),
-                                        fieldRef,
-                                        ...(Array.isArray(get$1(_defaultValues, name)) ? [{}] : []),
-                                    ],
-                                    ref: { type: fieldRef.type, name },
-                                }
-                                : { ref: fieldRef }),
-                        },
+                        _f: newField,
                     });
                     updateValidAndValue(name, false, undefined, fieldRef);
                 }
@@ -2622,6 +3887,7 @@ function createFormControl(props = {}) {
         };
     };
     const _focusError = () => _options.shouldFocusError &&
+        !_options.shouldUseNativeValidation &&
         iterateFieldsByAction(_fields, _focusInput, _names.mount);
     const _disableForm = (disabled) => {
         if (isBoolean(disabled)) {
@@ -2636,71 +3902,123 @@ function createFormControl(props = {}) {
                         });
                     }
                 }
-            }, 0, false);
+            }, 0);
         }
     };
     const handleSubmit = (onValid, onInvalid) => async (e) => {
+        let result = undefined;
         let onValidError = undefined;
+        let onValidFailed = false;
         if (e) {
             e.preventDefault && e.preventDefault();
-            e.persist &&
-                e.persist();
+            e.persist && e.persist();
         }
         let fieldValues = cloneObject(_formValues);
         _subjects.state.next({
             isSubmitting: true,
         });
+        const resetCallId = _resetCallId;
+        const onSubmitError = (error) => {
+            if (resetCallId === _resetCallId) {
+                _subjects.state.next({ isSubmitting: false });
+            }
+            throw error;
+        };
         if (_options.resolver) {
-            const { errors, values } = await _runSchema();
+            let validationResult;
+            try {
+                validationResult = await _runSchema();
+            }
+            catch (error) {
+                onSubmitError(error);
+            }
+            const { errors, values } = validationResult;
+            if (resetCallId !== _resetCallId) {
+                return;
+            }
             _updateIsValidating();
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
             _formState.errors = errors;
             fieldValues = cloneObject(values);
         }
         else {
-            await executeBuiltInValidation(_fields);
+            try {
+                await executeBuiltInValidation({
+                    fields: _fields,
+                    eventType: EVENTS.SUBMIT,
+                });
+            }
+            catch (error) {
+                onSubmitError(error);
+            }
+            if (resetCallId !== _resetCallId) {
+                return;
+            }
+            unset(_formState.errors, ROOT_ERROR_TYPE);
+            _formState.errors = { ..._formState.errors };
         }
-        if (_names.disabled.size) {
+        if (_names.disabled.size &&
+            (isObject$1(fieldValues) || Array.isArray(fieldValues))) {
             for (const name of _names.disabled) {
                 unset(fieldValues, name);
             }
         }
-        unset(_formState.errors, 'root');
         if (isEmptyObject(_formState.errors)) {
             _subjects.state.next({
                 errors: {},
             });
             try {
-                await onValid(fieldValues, e);
+                result = await onValid(fieldValues, e);
             }
             catch (error) {
+                onValidFailed = true;
                 onValidError = error;
             }
         }
         else {
             if (onInvalid) {
-                await onInvalid({ ..._formState.errors }, e);
+                try {
+                    await onInvalid({ ..._formState.errors }, e);
+                }
+                catch (error) {
+                    onSubmitError(error);
+                }
             }
-            _focusError();
-            setTimeout(_focusError);
+            if (resetCallId === _resetCallId) {
+                _focusError();
+                setTimeout(_focusError);
+            }
         }
-        _subjects.state.next({
-            isSubmitted: true,
-            isSubmitting: false,
-            isSubmitSuccessful: isEmptyObject(_formState.errors) && !onValidError,
-            submitCount: _formState.submitCount + 1,
-            errors: _formState.errors,
-        });
-        if (onValidError) {
+        if (resetCallId === _resetCallId) {
+            _subjects.state.next({
+                isSubmitted: true,
+                isSubmitting: false,
+                isSubmitSuccessful: isEmptyObject(_formState.errors) && !onValidFailed,
+                submitCount: _formState.submitCount + 1,
+                errors: _formState.errors,
+            });
+        }
+        if (onValidFailed) {
             throw onValidError;
         }
+        return result;
     };
     const resetField = (name, options = {}) => {
         if (get$1(_fields, name)) {
-            if (isUndefined$3(options.defaultValue)) {
+            const callId = ++_registerCallId;
+            _registerCallIds[name] = callId;
+            for (const fieldName of _names.mount) {
+                if (fieldName.startsWith(`${name}.`)) {
+                    _registerCallIds[fieldName] = callId;
+                }
+            }
+            _updateValidatingFields([name]);
+            if (isUndefined$2(options.defaultValue)) {
                 setValue(name, cloneObject(get$1(_defaultValues, name)));
             }
             else {
                 setValue(name, options.defaultValue);
+                _defaultValues = cloneObject(_defaultValues);
                 set$1(_defaultValues, name, cloneObject(options.defaultValue));
             }
             if (!options.keepTouched) {
@@ -2708,22 +4026,32 @@ function createFormControl(props = {}) {
             }
             if (!options.keepDirty) {
                 unset(_formState.dirtyFields, name);
-                _formState.isDirty = options.defaultValue
+                _formState.isDirty = !isUndefined$2(options.defaultValue)
                     ? _getDirty(name, cloneObject(get$1(_defaultValues, name)))
                     : _getDirty();
             }
             if (!options.keepError) {
+                cancelDelayedErrorTree(name);
+                clearCustomValidity(_fields, [name]);
                 unset(_formState.errors, name);
-                _proxyFormState.isValid && _setValid();
+                _formState.errors = { ..._formState.errors };
+                _setValid();
             }
-            _subjects.state.next({ ..._formState });
+            _subjects.state.next({
+                ..._formState,
+                isValidating: !isEmptyObject(_formState.validatingFields),
+            });
         }
     };
     const _reset = (formValues, keepStateOptions = {}) => {
+        _resetCallId++;
         const updatedValues = formValues ? cloneObject(formValues) : _defaultValues;
         const cloneUpdatedValues = cloneObject(updatedValues);
         const isEmptyResetValues = isEmptyObject(formValues);
-        const values = isEmptyResetValues ? _defaultValues : cloneUpdatedValues;
+        const values = cloneUpdatedValues;
+        const fieldRefs = _fields;
+        const fieldArrayNames = _names.array;
+        Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
         if (!keepStateOptions.keepDefaultValues) {
             _defaultValues = updatedValues;
         }
@@ -2731,22 +4059,22 @@ function createFormControl(props = {}) {
             if (keepStateOptions.keepDirtyValues) {
                 const fieldsToCheck = new Set([
                     ..._names.mount,
-                    ...Object.keys(getDirtyFields(_defaultValues, _formValues)),
+                    ...collectDirtyFieldNames(getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames), _formState.dirtyFields),
                 ]);
-                for (const fieldName of Array.from(fieldsToCheck)) {
+                for (const fieldName of fieldsToCheck) {
                     const isDirty = get$1(_formState.dirtyFields, fieldName);
                     const existingValue = get$1(_formValues, fieldName);
                     const newValue = get$1(values, fieldName);
-                    if (isDirty && !isUndefined$3(existingValue)) {
+                    if (isDirty && !isUndefined$2(existingValue)) {
                         set$1(values, fieldName, existingValue);
                     }
-                    else if (!isDirty && !isUndefined$3(newValue)) {
+                    else if (!isDirty && !isUndefined$2(newValue)) {
                         setValue(fieldName, newValue);
                     }
                 }
             }
             else {
-                if (isWeb && isUndefined$3(formValues)) {
+                if (isWeb && isUndefined$2(formValues)) {
                     for (const name of _names.mount) {
                         const field = get$1(_fields, name);
                         if (field && field._f) {
@@ -2756,7 +4084,12 @@ function createFormControl(props = {}) {
                             if (isHTMLElement(fieldReference)) {
                                 const form = fieldReference.closest('form');
                                 if (form) {
-                                    form.reset();
+                                    if (isFunction$1(form.reset)) {
+                                        form.reset();
+                                    }
+                                    else {
+                                        HTMLFormElement.prototype.reset.call(form);
+                                    }
                                     break;
                                 }
                             }
@@ -2772,23 +4105,40 @@ function createFormControl(props = {}) {
                     _fields = {};
                 }
             }
-            _formValues = _options.shouldUnregister
-                ? keepStateOptions.keepDefaultValues
-                    ? cloneObject(_defaultValues)
-                    : {}
-                : cloneObject(values);
+            if (_options.shouldUnregister) {
+                _formValues = keepStateOptions.keepDefaultValues
+                    ? cloneObject(values)
+                    : {};
+                if (keepStateOptions.keepFieldsRef) {
+                    for (const fieldName of _names.mount) {
+                        set$1(_formValues, fieldName, get$1(values, fieldName));
+                    }
+                }
+            }
+            else {
+                _formValues = cloneObject(values);
+            }
             _subjects.array.next({
                 values: { ...values },
             });
             _subjects.state.next({
+                name: undefined,
+                type: undefined,
                 values: { ...values },
             });
         }
         _names = {
-            mount: keepStateOptions.keepDirtyValues ? _names.mount : new Set(),
+            mount: keepStateOptions.keepDirtyValues || keepStateOptions.keepFieldsRef
+                ? _names.mount
+                : new Set(),
             unMount: new Set(),
             array: new Set(),
-            disabled: new Set(),
+            registerName: new Set(),
+            disabled: keepStateOptions.keepValues ||
+                keepStateOptions.keepDirtyValues ||
+                keepStateOptions.keepFieldsRef
+                ? new Set([..._names.disabled].filter((name) => get$1(_fields, name)))
+                : new Set(),
             watch: new Set(),
             watchAll: false,
             focus: '',
@@ -2796,15 +4146,16 @@ function createFormControl(props = {}) {
         _state.mount =
             !_proxyFormState.isValid ||
                 !!keepStateOptions.keepIsValid ||
+                !!keepStateOptions.keepValues ||
                 !!keepStateOptions.keepDirtyValues ||
                 (!_options.shouldUnregister && !isEmptyObject(values));
         _state.watch = !!_options.shouldUnregister;
         _state.keepIsValid = !!keepStateOptions.keepIsValid;
         _state.action = false;
-        // Clear errors synchronously to prevent validation errors on subsequent submissions
-        // This fixes the issue where form.reset() causes validation errors on subsequent
-        // submissions in Next.js 16 with Server Actions
+        _state.actionArrayLengths.clear();
+        _dirtyFieldsStale = false;
         if (!keepStateOptions.keepErrors) {
+            clearCustomValidity(fieldRefs);
             _formState.errors = {};
         }
         _subjects.state.next({
@@ -2815,25 +4166,34 @@ function createFormControl(props = {}) {
                 ? false
                 : keepStateOptions.keepDirty
                     ? _formState.isDirty
-                    : !!(keepStateOptions.keepDefaultValues &&
-                        !deepEqual(formValues, _defaultValues)),
+                    : keepStateOptions.keepValues
+                        ? _getDirty()
+                        : !!(keepStateOptions.keepDefaultValues &&
+                            formValues &&
+                            !deepEqual(formValues, _defaultValues)),
             isSubmitted: keepStateOptions.keepIsSubmitted
                 ? _formState.isSubmitted
                 : false,
-            dirtyFields: isEmptyResetValues
+            dirtyFields: (isEmptyResetValues
                 ? {}
                 : keepStateOptions.keepDirtyValues
                     ? keepStateOptions.keepDefaultValues && _formValues
-                        ? getDirtyFields(_defaultValues, _formValues)
+                        ? getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames)
                         : _formState.dirtyFields
                     : keepStateOptions.keepDefaultValues && formValues
-                        ? getDirtyFields(_defaultValues, formValues)
+                        ? getDirtyFields(_defaultValues, formValues, undefined, fieldRefs, fieldArrayNames)
                         : keepStateOptions.keepDirty
                             ? _formState.dirtyFields
-                            : {},
+                            : keepStateOptions.keepValues
+                                ? getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames)
+                                : {}),
             touchedFields: keepStateOptions.keepTouched
                 ? _formState.touchedFields
                 : {},
+            ...(!keepStateOptions.keepIsValidating &&
+                (_formState.isValidating || !isEmptyObject(_formState.validatingFields))
+                ? { validatingFields: {}, isValidating: false }
+                : null),
             errors: keepStateOptions.keepErrors ? _formState.errors : {},
             isSubmitSuccessful: keepStateOptions.keepIsSubmitSuccessful
                 ? _formState.isSubmitSuccessful
@@ -2842,19 +4202,19 @@ function createFormControl(props = {}) {
             defaultValues: _defaultValues,
         });
     };
-    const reset = (formValues, keepStateOptions) => _reset(isFunction$1(formValues)
-        ? formValues(_formValues)
-        : formValues, { ..._options.resetOptions, ...keepStateOptions });
+    const reset = (formValues, keepStateOptions) => _reset(isFunction$1(formValues) ? formValues(_formValues) : formValues, {
+        ..._options.resetOptions,
+        ...keepStateOptions,
+    });
     const setFocus = (name, options = {}) => {
         const field = get$1(_fields, name);
         const fieldReference = field && field._f;
         if (fieldReference) {
-            const fieldRef = fieldReference.refs
-                ? fieldReference.refs[0]
-                : fieldReference.ref;
+            const fieldRef = (fieldReference.refs
+                ? fieldReference.refs.find((ref) => !ref.disabled) ||
+                    fieldReference.refs[0]
+                : fieldReference.ref);
             if (fieldRef.focus) {
-                // Use setTimeout to ensure focus happens after any pending state updates
-                // This fixes the issue where setFocus doesn't work immediately after setError
                 setTimeout(() => {
                     fieldRef.focus();
                     options.shouldSelect &&
@@ -2865,11 +4225,20 @@ function createFormControl(props = {}) {
         }
     };
     const _setFormState = (updatedFormState) => {
-        _formState = {
-            ..._formState,
-            ...updatedFormState,
-        };
+        // `name`, `type`, and `values` describe the event that produced this
+        // update, not the form's persisted state (they aren't part of
+        // `FormState`). Merging them in would leak a stale `name`/`type` from
+        // one event into a later, unrelated notification that doesn't specify
+        // its own.
+        const { name, type, values, ...formState } = updatedFormState;
+        if (Object.keys(formState).length) {
+            _formState = {
+                ..._formState,
+                ...formState,
+            };
+        }
     };
+    _subjects.state.subscribe({ next: _setFormState });
     const _resetDefaultValues = () => isFunction$1(_options.defaultValues) &&
         _options.defaultValues().then((values) => {
             reset(values, _options.resetOptions);
@@ -2877,6 +4246,21 @@ function createFormControl(props = {}) {
                 isLoading: false,
             });
         });
+    const resetDefaultValues = (values, options = {}) => {
+        _defaultValues = cloneObject(values);
+        if (!options.keepDirty) {
+            const newDirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+            _formState.dirtyFields = newDirtyFields;
+            _formState.isDirty = !isEmptyObject(newDirtyFields);
+        }
+        if (!options.keepIsValid) {
+            _setValid();
+        }
+        _subjects.state.next({
+            ..._formState,
+            defaultValues: _defaultValues,
+        });
+    };
     const methods = {
         control: {
             register,
@@ -2933,6 +4317,10 @@ function createFormControl(props = {}) {
                     ..._options,
                     ...value,
                 };
+                _validationModeBeforeSubmit = getValidationModes(_options.mode);
+                _validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
+                shouldDisplayAllAssociatedErrors =
+                    _options.criteriaMode === VALIDATION_MODE.all;
             },
         },
         subscribe,
@@ -2941,9 +4329,12 @@ function createFormControl(props = {}) {
         handleSubmit,
         watch,
         setValue,
+        setValues,
         getValues,
+        getErrors,
         reset,
         resetField,
+        resetDefaultValues,
         clearErrors,
         unregister,
         setError,
@@ -2956,365 +4347,57 @@ function createFormControl(props = {}) {
     };
 }
 
-var generateId = () => {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-        return crypto.randomUUID();
-    }
-    const d = typeof performance === 'undefined' ? Date.now() : performance.now() * 1000;
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = ((Math.random() * 16 + d) % 16) | 0;
-        return (c == 'x' ? r : (r & 0x3) | 0x8).toString(16);
-    });
+const RESET_OPTIONS = {
+    mode: defaultOptions.mode,
+    reValidateMode: defaultOptions.reValidateMode,
+    shouldFocusError: defaultOptions.shouldFocusError,
+    resolver: undefined,
+    criteriaMode: undefined,
+    delayError: undefined,
+    shouldUnregister: undefined,
+    shouldUseNativeValidation: undefined,
+    context: undefined,
+    progressive: undefined,
+    resetOptions: undefined,
+    validate: undefined,
 };
-
-var getFocusFieldName = (name, index, options = {}) => options.shouldFocus || isUndefined$3(options.shouldFocus)
-    ? options.focusName ||
-        `${name}.${isUndefined$3(options.focusIndex) ? index : options.focusIndex}.`
-    : '';
-
-var appendAt = (data, value) => [
-    ...data,
-    ...convertToArrayPayload(value),
-];
-
-var fillEmptyArray = (value) => Array.isArray(value) ? value.map(() => undefined) : undefined;
-
-function insert(data, index, value) {
-    return [
-        ...data.slice(0, index),
-        ...convertToArrayPayload(value),
-        ...data.slice(index),
-    ];
-}
-
-var moveArrayAt = (data, from, to) => {
-    if (!Array.isArray(data)) {
-        return [];
-    }
-    if (isUndefined$3(data[to])) {
-        data[to] = undefined;
-    }
-    data.splice(to, 0, data.splice(from, 1)[0]);
-    return data;
-};
-
-var prependAt = (data, value) => [
-    ...convertToArrayPayload(value),
-    ...convertToArrayPayload(data),
-];
-
-function removeAtIndexes(data, indexes) {
-    let i = 0;
-    const temp = [...data];
-    for (const index of indexes) {
-        temp.splice(index - i, 1);
-        i++;
-    }
-    return compact(temp).length ? temp : [];
-}
-var removeArrayAt = (data, index) => isUndefined$3(index)
-    ? []
-    : removeAtIndexes(data, convertToArrayPayload(index).sort((a, b) => a - b));
-
-var swapArrayAt = (data, indexA, indexB) => {
-    [data[indexA], data[indexB]] = [data[indexB], data[indexA]];
-};
-
-var updateAt = (fieldValues, index, value) => {
-    fieldValues[index] = value;
-    return fieldValues;
-};
-
 /**
- * A custom hook that exposes convenient methods to perform operations with a list of dynamic inputs that need to be appended, updated, removed etc. • [Demo](https://codesandbox.io/s/react-hook-form-usefieldarray-ssugn) • [Video](https://youtu.be/4MrbfGSFY2A)
+ * Core hook for managing a form. Returns all methods and state for
+ * registration, validation, and submission.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/usefieldarray) • [Demo](https://codesandbox.io/s/react-hook-form-usefieldarray-ssugn)
- *
- * @param props - useFieldArray props
- *
- * @returns methods - functions to manipulate with the Field Arrays (dynamic inputs) {@link UseFieldArrayReturn}
+ * @see [API](https://react-hook-form.com/docs/useform)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { register, control, handleSubmit, reset, trigger, setError } = useForm({
- *     defaultValues: {
- *       test: []
- *     }
- *   });
- *   const { fields, append } = useFieldArray({
- *     control,
- *     name: "test"
- *   });
- *
- *   return (
- *     <form onSubmit={handleSubmit(data => console.log(data))}>
- *       {fields.map((item, index) => (
- *          <input key={item.id} {...register(`test.${index}.firstName`)}  />
- *       ))}
- *       <button type="button" onClick={() => append({ firstName: "bill" })}>
- *         append
- *       </button>
- *       <input type="submit" />
- *     </form>
- *   );
- * }
- * ```
- */
-function useFieldArray(props) {
-    const formControl = useFormControlContext();
-    const { control = formControl, name, keyName = 'id', shouldUnregister, rules, } = props;
-    const [fields, setFields] = React.useState(control._getFieldArray(name));
-    const ids = React.useRef(control._getFieldArray(name).map(generateId));
-    const _actioned = React.useRef(false);
-    control._names.array.add(name);
-    React.useMemo(() => rules &&
-        fields.length >= 0 &&
-        control.register(name, rules), [control, name, fields.length, rules]);
-    useIsomorphicLayoutEffect(() => control._subjects.array.subscribe({
-        next: ({ values, name: fieldArrayName, }) => {
-            if (fieldArrayName === name || !fieldArrayName) {
-                const fieldValues = get$1(values, name);
-                if (Array.isArray(fieldValues)) {
-                    setFields(fieldValues);
-                    ids.current = fieldValues.map(generateId);
-                }
-            }
-        },
-    }).unsubscribe, [control, name]);
-    const updateValues = React.useCallback((updatedFieldArrayValues) => {
-        _actioned.current = true;
-        control._setFieldArray(name, updatedFieldArrayValues);
-    }, [control, name]);
-    const append = (value, options) => {
-        const appendValue = convertToArrayPayload(cloneObject(value));
-        const updatedFieldArrayValues = appendAt(control._getFieldArray(name), appendValue);
-        control._names.focus = getFocusFieldName(name, updatedFieldArrayValues.length - 1, options);
-        ids.current = appendAt(ids.current, appendValue.map(generateId));
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        control._setFieldArray(name, updatedFieldArrayValues, appendAt, {
-            argA: fillEmptyArray(value),
-        });
-    };
-    const prepend = (value, options) => {
-        const prependValue = convertToArrayPayload(cloneObject(value));
-        const updatedFieldArrayValues = prependAt(control._getFieldArray(name), prependValue);
-        control._names.focus = getFocusFieldName(name, 0, options);
-        ids.current = prependAt(ids.current, prependValue.map(generateId));
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        control._setFieldArray(name, updatedFieldArrayValues, prependAt, {
-            argA: fillEmptyArray(value),
-        });
-    };
-    const remove = (index) => {
-        const updatedFieldArrayValues = removeArrayAt(control._getFieldArray(name), index);
-        ids.current = removeArrayAt(ids.current, index);
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        !Array.isArray(get$1(control._fields, name)) &&
-            set$1(control._fields, name, undefined);
-        control._setFieldArray(name, updatedFieldArrayValues, removeArrayAt, {
-            argA: index,
-        });
-    };
-    const insert$1 = (index, value, options) => {
-        const insertValue = convertToArrayPayload(cloneObject(value));
-        const updatedFieldArrayValues = insert(control._getFieldArray(name), index, insertValue);
-        control._names.focus = getFocusFieldName(name, index, options);
-        ids.current = insert(ids.current, index, insertValue.map(generateId));
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        control._setFieldArray(name, updatedFieldArrayValues, insert, {
-            argA: index,
-            argB: fillEmptyArray(value),
-        });
-    };
-    const swap = (indexA, indexB) => {
-        const updatedFieldArrayValues = control._getFieldArray(name);
-        swapArrayAt(updatedFieldArrayValues, indexA, indexB);
-        swapArrayAt(ids.current, indexA, indexB);
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        control._setFieldArray(name, updatedFieldArrayValues, swapArrayAt, {
-            argA: indexA,
-            argB: indexB,
-        }, false);
-    };
-    const move = (from, to) => {
-        const updatedFieldArrayValues = control._getFieldArray(name);
-        moveArrayAt(updatedFieldArrayValues, from, to);
-        moveArrayAt(ids.current, from, to);
-        updateValues(updatedFieldArrayValues);
-        setFields(updatedFieldArrayValues);
-        control._setFieldArray(name, updatedFieldArrayValues, moveArrayAt, {
-            argA: from,
-            argB: to,
-        }, false);
-    };
-    const update = (index, value) => {
-        const updateValue = cloneObject(value);
-        const updatedFieldArrayValues = updateAt(control._getFieldArray(name), index, updateValue);
-        ids.current = [...updatedFieldArrayValues].map((item, i) => !item || i === index ? generateId() : ids.current[i]);
-        updateValues(updatedFieldArrayValues);
-        setFields([...updatedFieldArrayValues]);
-        control._setFieldArray(name, updatedFieldArrayValues, updateAt, {
-            argA: index,
-            argB: updateValue,
-        }, true, false);
-    };
-    const replace = (value) => {
-        const updatedFieldArrayValues = convertToArrayPayload(cloneObject(value));
-        ids.current = updatedFieldArrayValues.map(generateId);
-        updateValues([...updatedFieldArrayValues]);
-        setFields([...updatedFieldArrayValues]);
-        control._setFieldArray(name, [...updatedFieldArrayValues], (data) => data, {}, true, false);
-    };
-    React.useEffect(() => {
-        control._state.action = false;
-        isWatched(name, control._names) &&
-            control._subjects.state.next({
-                ...control._formState,
-            });
-        if (_actioned.current &&
-            (!getValidationModes(control._options.mode).isOnSubmit ||
-                control._formState.isSubmitted) &&
-            !getValidationModes(control._options.reValidateMode).isOnSubmit) {
-            if (control._options.resolver) {
-                control._runSchema([name]).then((result) => {
-                    control._updateIsValidating([name]);
-                    const error = get$1(result.errors, name);
-                    const existingError = get$1(control._formState.errors, name);
-                    if (existingError
-                        ? (!error && existingError.type) ||
-                            (error &&
-                                (existingError.type !== error.type ||
-                                    existingError.message !== error.message))
-                        : error && error.type) {
-                        error
-                            ? set$1(control._formState.errors, name, error)
-                            : unset(control._formState.errors, name);
-                        control._subjects.state.next({
-                            errors: control._formState.errors,
-                        });
-                    }
-                });
-            }
-            else {
-                const field = get$1(control._fields, name);
-                if (field &&
-                    field._f &&
-                    !(getValidationModes(control._options.reValidateMode).isOnSubmit &&
-                        getValidationModes(control._options.mode).isOnSubmit)) {
-                    validateField(field, control._names.disabled, control._formValues, control._options.criteriaMode === VALIDATION_MODE.all, control._options.shouldUseNativeValidation, true).then((error) => !isEmptyObject(error) &&
-                        control._subjects.state.next({
-                            errors: updateFieldArrayRootError(control._formState.errors, error, name),
-                        }));
-                }
-            }
-        }
-        control._subjects.state.next({
-            name,
-            values: cloneObject(control._formValues),
-        });
-        control._names.focus &&
-            iterateFieldsByAction(control._fields, (ref, key) => {
-                if (control._names.focus &&
-                    key.startsWith(control._names.focus) &&
-                    ref.focus) {
-                    ref.focus();
-                    return 1;
-                }
-                return;
-            });
-        control._names.focus = '';
-        control._setValid();
-        _actioned.current = false;
-    }, [fields, name, control]);
-    React.useEffect(() => {
-        !get$1(control._formValues, name) && control._setFieldArray(name);
-        return () => {
-            const updateMounted = (name, value) => {
-                const field = get$1(control._fields, name);
-                if (field && field._f) {
-                    field._f.mount = value;
-                }
-            };
-            control._options.shouldUnregister || shouldUnregister
-                ? control.unregister(name)
-                : updateMounted(name, false);
-        };
-    }, [name, control, keyName, shouldUnregister]);
-    return {
-        swap: React.useCallback(swap, [updateValues, name, control]),
-        move: React.useCallback(move, [updateValues, name, control]),
-        prepend: React.useCallback(prepend, [updateValues, name, control]),
-        append: React.useCallback(append, [updateValues, name, control]),
-        remove: React.useCallback(remove, [updateValues, name, control]),
-        insert: React.useCallback(insert$1, [updateValues, name, control]),
-        update: React.useCallback(update, [updateValues, name, control]),
-        replace: React.useCallback(replace, [updateValues, name, control]),
-        fields: React.useMemo(() => fields.map((field, index) => ({
-            ...field,
-            [keyName]: ids.current[index] || generateId(),
-        })), [fields, keyName]),
-    };
-}
-
-/**
- * Custom hook to manage the entire form.
- *
- * @remarks
- * [API](https://react-hook-form.com/docs/useform) • [Demo](https://codesandbox.io/s/react-hook-form-get-started-ts-5ksmm) • [Video](https://www.youtube.com/watch?v=RkXv4AXXC_4)
- *
- * @param props - form configuration and validation parameters.
- *
- * @returns methods - individual functions to manage the form state. {@link UseFormReturn}
- *
- * @example
- * ```tsx
- * function App() {
- *   const { register, handleSubmit, watch, formState: { errors } } = useForm();
- *   const onSubmit = data => console.log(data);
- *
- *   console.log(watch("example"));
- *
- *   return (
- *     <form onSubmit={handleSubmit(onSubmit)}>
- *       <input defaultValue="test" {...register("example")} />
- *       <input {...register("exampleRequired", { required: true })} />
- *       {errors.exampleRequired && <span>This field is required</span>}
- *       <button>Submit</button>
- *     </form>
- *   );
- * }
+ * const { register, handleSubmit, formState: { errors } } = useForm<FormValues>();
+ * <form onSubmit={handleSubmit(onSubmit)}>
+ *   <input {...register("email", { required: true })} />
+ * </form>
  * ```
  */
 function useForm(props = {}) {
     const _formControl = React.useRef(undefined);
     const _values = React.useRef(undefined);
-    const [formState, updateFormState] = React.useState({
-        isDirty: false,
-        isValidating: false,
+    const _formControlProp = React.useRef(props.formControl);
+    const _previousProps = React.useRef(props);
+    const _hadDisabled = React.useRef(false);
+    const _hadValidate = React.useRef(!!props.validate);
+    const _hadErrors = React.useRef(!!props.errors);
+    const _isMounted = React.useRef(false);
+    const [formState, updateFormState] = React.useState(() => ({
+        ...cloneObject(DEFAULT_FORM_STATE),
         isLoading: isFunction$1(props.defaultValues),
-        isSubmitted: false,
-        isSubmitting: false,
-        isSubmitSuccessful: false,
-        isValid: false,
-        submitCount: 0,
-        dirtyFields: {},
-        touchedFields: {},
-        validatingFields: {},
         errors: props.errors || {},
         disabled: props.disabled || false,
-        isReady: false,
         defaultValues: isFunction$1(props.defaultValues)
             ? undefined
             : props.defaultValues,
-    });
-    if (!_formControl.current) {
+    }));
+    if (!_formControl.current ||
+        (props.formControl && _formControlProp.current !== props.formControl)) {
+        _formControlProp.current = props.formControl;
+        _previousProps.current = props;
+        _hadDisabled.current = false;
         if (props.formControl) {
             _formControl.current = {
                 ...props.formControl,
@@ -3333,11 +4416,33 @@ function useForm(props = {}) {
         }
     }
     const control = _formControl.current.control;
-    control._options = props;
+    const removedOptions = {};
+    for (const key in RESET_OPTIONS) {
+        if (key in _previousProps.current && !(key in props)) {
+            removedOptions[key] = RESET_OPTIONS[key];
+        }
+    }
+    if (_hadDisabled.current && !props.disabled) {
+        removedOptions.disabled = false;
+    }
+    control._options = {
+        ...removedOptions,
+        ...props,
+    };
+    _previousProps.current = props;
+    const getCurrentFormState = () => ({
+        ...control._formState,
+        defaultValues: control._defaultValues,
+    });
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getCurrentFormState, cloneFormState);
     useIsomorphicLayoutEffect(() => {
-        const sub = control._subscribe({
+        resyncIfNeeded(true, getCurrentFormState, updateFormState);
+        const unsubscribe = control._subscribe({
             formState: control._proxyFormState,
-            callback: () => updateFormState({ ...control._formState }),
+            callback: () => updateFormState({
+                ...control._formState,
+                defaultValues: control._defaultValues,
+            }),
             reRenderRoot: true,
         });
         updateFormState((data) => ({
@@ -3345,9 +4450,16 @@ function useForm(props = {}) {
             isReady: true,
         }));
         control._formState.isReady = true;
-        return sub;
-    }, [control]);
-    React.useEffect(() => control._disableForm(props.disabled), [control, props.disabled]);
+        control._subjects.state.next({ isReady: true });
+        return () => {
+            unsubscribe();
+            snapshot(true, getCurrentFormState);
+        };
+    }, [control, resyncIfNeeded, snapshot]);
+    React.useEffect(() => {
+        control._disableForm(_hadDisabled.current && !props.disabled ? false : props.disabled);
+        _hadDisabled.current = !!props.disabled;
+    }, [control, props.disabled]);
     React.useEffect(() => {
         if (props.mode) {
             control._options.mode = props.mode;
@@ -3361,7 +4473,17 @@ function useForm(props = {}) {
             control._setErrors(props.errors);
             control._focusError();
         }
+        else if (_hadErrors.current) {
+            control._setErrors({});
+        }
+        _hadErrors.current = !!props.errors;
     }, [control, props.errors]);
+    React.useEffect(() => {
+        if (_hadValidate.current && !props.validate) {
+            _formControl.current && _formControl.current.clearErrors(FORM_ERROR_TYPE);
+        }
+        _hadValidate.current = !!props.validate;
+    }, [props.validate]);
     React.useEffect(() => {
         props.shouldUnregister &&
             control._subjects.state.next({
@@ -3379,13 +4501,13 @@ function useForm(props = {}) {
         }
     }, [control, formState.isDirty]);
     React.useEffect(() => {
-        var _a;
         if (props.values && !deepEqual(props.values, _values.current)) {
             control._reset(props.values, {
                 keepFieldsRef: true,
                 ...control._options.resetOptions,
             });
-            if (!((_a = control._options.resetOptions) === null || _a === void 0 ? void 0 : _a.keepIsValid)) {
+            if (!(control._options.resetOptions &&
+                control._options.resetOptions.keepIsValid)) {
                 control._setValid();
             }
             _values.current = props.values;
@@ -3396,10 +4518,11 @@ function useForm(props = {}) {
         }
     }, [control, props.values]);
     React.useEffect(() => {
-        if (!control._state.mount) {
+        if (!control._state.mount || (!_isMounted.current && !props.values)) {
             control._setValid();
             control._state.mount = true;
         }
+        _isMounted.current = true;
         if (control._state.watch) {
             control._state.watch = false;
             control._subjects.state.next({ ...control._formState });
@@ -3409,6 +4532,79 @@ function useForm(props = {}) {
     _formControl.current.formState = React.useMemo(() => getProxyFormState(formState, control), [control, formState]);
     return _formControl.current;
 }
+
+const HookFormContext = React.createContext(null);
+HookFormContext.displayName = 'HookFormContext';
+/**
+ * Retrieves all `useForm` methods from the nearest `FormProvider`.
+ * Use in deeply nested components to avoid prop-drilling.
+ *
+ * @see [API](https://react-hook-form.com/docs/useformcontext)
+ *
+ * @example
+ * ```tsx
+ * const { register } = useFormContext<FormValues>();
+ * ```
+ */
+const useFormContext = () => React.useContext(HookFormContext);
+/**
+ * Provides all `useForm` methods to the component tree via React Context.
+ * Pair with `useFormContext` to consume them in any descendant.
+ *
+ * @see [API](https://react-hook-form.com/docs/useformcontext)
+ *
+ * @example
+ * ```tsx
+ * <FormProvider {...methods}>
+ *   <form onSubmit={methods.handleSubmit(onSubmit)}>{children}</form>
+ * </FormProvider>
+ * ```
+ */
+const FormProvider = ({ children, watch, getValues, getErrors, getFieldState, setError, clearErrors, setValue, setValues, trigger, formState, resetField, reset, resetDefaultValues, handleSubmit, unregister, control, register, setFocus, subscribe, }) => {
+    const memoizedValue = React.useMemo(() => ({
+        watch,
+        getValues,
+        getErrors,
+        getFieldState,
+        setError,
+        clearErrors,
+        setValue,
+        setValues,
+        trigger,
+        formState,
+        resetField,
+        reset,
+        resetDefaultValues,
+        handleSubmit,
+        unregister,
+        control,
+        register,
+        setFocus,
+        subscribe,
+    }), [
+        clearErrors,
+        control,
+        formState,
+        getErrors,
+        getFieldState,
+        getValues,
+        handleSubmit,
+        register,
+        reset,
+        resetDefaultValues,
+        resetField,
+        setError,
+        setFocus,
+        setValue,
+        setValues,
+        subscribe,
+        trigger,
+        unregister,
+        watch,
+    ]);
+    return (React.createElement(HookFormContext.Provider, { value: memoizedValue },
+        React.createElement(HookFormControlContext.Provider, { value: memoizedValue.control }, children)));
+};
 
 /** Style configurations for each button variant */
 var VARIANT_STYLES = {
@@ -4220,845 +5416,19 @@ function useGuardedSubmit(currentRequest) {
     };
 }
 
-const token = '%[a-f0-9]{2}';
-const singleMatcher = new RegExp('(' + token + ')|([^%]+?)', 'gi');
-const multiMatcher = new RegExp('(' + token + ')+', 'gi');
-
-function decodeComponents(components, split) {
-	try {
-		// Try to decode the entire string first
-		return [decodeURIComponent(components.join(''))];
-	} catch {
-		// Do nothing
-	}
-
-	if (components.length === 1) {
-		return components;
-	}
-
-	split = split || 1;
-
-	// Split the array in 2 parts
-	const left = components.slice(0, split);
-	const right = components.slice(split);
-
-	return Array.prototype.concat.call([], decodeComponents(left), decodeComponents(right));
-}
-
-function decode$1(input) {
-	try {
-		return decodeURIComponent(input);
-	} catch {
-		let tokens = input.match(singleMatcher) || [];
-
-		for (let i = 1; i < tokens.length; i++) {
-			input = decodeComponents(tokens, i).join('');
-
-			tokens = input.match(singleMatcher) || [];
-		}
-
-		return input;
-	}
-}
-
-function customDecodeURIComponent(input) {
-	// Keep track of all the replacements and prefill the map with the `BOM`
-	const replaceMap = {
-		'%FE%FF': '\uFFFD\uFFFD',
-		'%FF%FE': '\uFFFD\uFFFD',
-	};
-
-	let match = multiMatcher.exec(input);
-	while (match) {
-		try {
-			// Decode as big chunks as possible
-			replaceMap[match[0]] = decodeURIComponent(match[0]);
-		} catch {
-			const result = decode$1(match[0]);
-
-			if (result !== match[0]) {
-				replaceMap[match[0]] = result;
-			}
-		}
-
-		match = multiMatcher.exec(input);
-	}
-
-	// Add `%C2` at the end of the map to make sure it does not replace the combinator before everything else
-	replaceMap['%C2'] = '\uFFFD';
-
-	const entries = Object.keys(replaceMap);
-
-	for (const key of entries) {
-		// Replace all decoded components
-		input = input.replace(new RegExp(key, 'g'), replaceMap[key]);
-	}
-
-	return input;
-}
-
-function decodeUriComponent(encodedURI) {
-	if (typeof encodedURI !== 'string') {
-		throw new TypeError('Expected `encodedURI` to be of type `string`, got `' + typeof encodedURI + '`');
-	}
-
-	try {
-		// Try the built in decoder first
-		return decodeURIComponent(encodedURI);
-	} catch {
-		// Fallback to a more advanced decoder
-		return customDecodeURIComponent(encodedURI);
-	}
-}
-
-function includeKeys(object, predicate) {
-	const result = {};
-
-	if (Array.isArray(predicate)) {
-		for (const key of predicate) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor?.enumerable) {
-				Object.defineProperty(result, key, descriptor);
-			}
-		}
-	} else {
-		// `Reflect.ownKeys()` is required to retrieve symbol properties
-		for (const key of Reflect.ownKeys(object)) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor.enumerable) {
-				const value = object[key];
-				if (predicate(key, value, object)) {
-					Object.defineProperty(result, key, descriptor);
-				}
-			}
-		}
-	}
-
-	return result;
-}
-
-function splitOnFirst(string, separator) {
-	if (!(typeof string === 'string' && typeof separator === 'string')) {
-		throw new TypeError('Expected the arguments to be of type `string`');
-	}
-
-	if (string === '' || separator === '') {
-		return [];
-	}
-
-	const separatorIndex = string.indexOf(separator);
-
-	if (separatorIndex === -1) {
-		return [];
-	}
-
-	return [
-		string.slice(0, separatorIndex),
-		string.slice(separatorIndex + separator.length)
-	];
-}
-
-const isNullOrUndefined = value => value === null || value === undefined;
-
-// eslint-disable-next-line unicorn/prefer-code-point
-const strictUriEncode = string => encodeURIComponent(string).replaceAll(/[!'()*]/g, x => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
-
-const encodeFragmentIdentifier = Symbol('encodeFragmentIdentifier');
-
-function encoderForArrayFormat(options) {
-	switch (options.arrayFormat) {
-		case 'index': {
-			return key => (result, value) => {
-				const index = result.length;
-
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result, [encode(key, options), '[', index, ']'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[', encode(index, options), ']=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'bracket': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), '[]'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[]=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), ':list='].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), ':list=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'comma':
-		case 'separator':
-		case 'bracket-separator': {
-			const keyValueSeparator = options.arrayFormat === 'bracket-separator'
-				? '[]='
-				: '=';
-
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				// Translate null to an empty string so that it doesn't serialize as 'null'
-				value = value === null ? '' : value;
-
-				if (result.length === 0) {
-					return [[encode(key, options), keyValueSeparator, encode(value, options)].join('')];
-				}
-
-				return [[result, encode(value, options)].join(options.arrayFormatSeparator)];
-			};
-		}
-
-		default: {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						encode(key, options),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '=', encode(value, options)].join(''),
-				];
-			};
-		}
-	}
-}
-
-function parserForArrayFormat(options) {
-	let result;
-
-	switch (options.arrayFormat) {
-		case 'index': {
-			return (key, value, accumulator) => {
-				result = /\[(\d*)]$/.exec(key);
-
-				key = key.replace(/\[\d*]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = {};
-				}
-
-				accumulator[key][result[1]] = value;
-			};
-		}
-
-		case 'bracket': {
-			return (key, value, accumulator) => {
-				result = /(\[])$/.exec(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return (key, value, accumulator) => {
-				result = /(:list)$/.exec(key);
-				key = key.replace(/:list$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'comma':
-		case 'separator': {
-			return (key, value, accumulator) => {
-				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
-				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
-				accumulator[key] = newValue;
-			};
-		}
-
-		case 'bracket-separator': {
-			return (key, value, accumulator) => {
-				const isArray = /(\[])$/.test(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!isArray) {
-					accumulator[key] = value ? decode(value, options) : value;
-					return;
-				}
-
-				const arrayValue = value === null
-					? []
-					: decode(value, options).split(options.arrayFormatSeparator);
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = arrayValue;
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], ...arrayValue];
-			};
-		}
-
-		default: {
-			return (key, value, accumulator) => {
-				if (accumulator[key] === undefined) {
-					accumulator[key] = value;
-					return;
-				}
-
-				accumulator[key] = [...[accumulator[key]].flat(), value];
-			};
-		}
-	}
-}
-
-function validateArrayFormatSeparator(value) {
-	if (typeof value !== 'string' || value.length !== 1) {
-		throw new TypeError('arrayFormatSeparator must be single character string');
-	}
-}
-
-function encode(value, options) {
-	if (options.encode) {
-		return options.strict ? strictUriEncode(value) : encodeURIComponent(value);
-	}
-
-	return value;
-}
-
-function decode(value, options) {
-	if (options.decode) {
-		return decodeUriComponent(value);
-	}
-
-	return value;
-}
-
-function keysSorter(input) {
-	if (Array.isArray(input)) {
-		return input.sort();
-	}
-
-	if (typeof input === 'object') {
-		return keysSorter(Object.keys(input))
-			.sort((a, b) => Number(a) - Number(b))
-			.map(key => input[key]);
-	}
-
-	return input;
-}
-
-function removeHash(input) {
-	const hashStart = input.indexOf('#');
-	if (hashStart !== -1) {
-		input = input.slice(0, hashStart);
-	}
-
-	return input;
-}
-
-function getHash(url) {
-	let hash = '';
-	const hashStart = url.indexOf('#');
-	if (hashStart !== -1) {
-		hash = url.slice(hashStart);
-	}
-
-	return hash;
-}
-
-function parseValue(value, options, type) {
-	if (type === 'string' && typeof value === 'string') {
-		return value;
-	}
-
-	if (typeof type === 'function' && typeof value === 'string') {
-		return type(value);
-	}
-
-	if (type === 'boolean' && value === null) {
-		return true;
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
-		return value.toLowerCase() === '1';
-	}
-
-	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
-		return [value];
-	}
-
-	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return [Number(value)];
-	}
-
-	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	return value;
-}
-
-function extract(input) {
-	input = removeHash(input);
-	const queryStart = input.indexOf('?');
-	if (queryStart === -1) {
-		return '';
-	}
-
-	return input.slice(queryStart + 1);
-}
-
-function parse(query, options) {
-	options = {
-		decode: true,
-		sort: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		parseNumbers: false,
-		parseBooleans: false,
-		types: Object.create(null),
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const formatter = parserForArrayFormat(options);
-
-	// Create an object with no prototype
-	const returnValue = Object.create(null);
-
-	if (typeof query !== 'string') {
-		return returnValue;
-	}
-
-	query = query.trim().replace(/^[?#&]/, '');
-
-	if (!query) {
-		return returnValue;
-	}
-
-	for (const parameter of query.split('&')) {
-		if (parameter === '') {
-			continue;
-		}
-
-		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
-
-		let [key, value] = splitOnFirst(parameter_, '=');
-
-		if (key === undefined) {
-			key = parameter_;
-		}
-
-		// Missing `=` should be `null`:
-		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
-		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
-		formatter(decode(key, options), value, returnValue);
-	}
-
-	for (const [key, value] of Object.entries(returnValue)) {
-		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
-			for (const [key2, value2] of Object.entries(value)) {
-				const typeOption = options.types[key];
-				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
-				value[key2] = parseValue(value2, options, type);
-			}
-		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
-			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
-		} else {
-			returnValue[key] = parseValue(value, options, options.types[key]);
-		}
-	}
-
-	if (options.sort === false) {
-		return returnValue;
-	}
-
-	// TODO: Remove the use of `reduce`.
-	// eslint-disable-next-line unicorn/no-array-reduce
-	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
-		const value = returnValue[key];
-		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
-		return result;
-	}, Object.create(null));
-}
-
-function stringify(object, options) {
-	if (!object) {
-		return '';
-	}
-
-	options = {
-		encode: true,
-		strict: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const shouldFilter = key => (
-		(options.skipNull && isNullOrUndefined(object[key]))
-		|| (options.skipEmptyString && object[key] === '')
-	);
-
-	const formatter = encoderForArrayFormat(options);
-
-	const objectCopy = {};
-
-	for (const [key, value] of Object.entries(object)) {
-		if (!shouldFilter(key)) {
-			objectCopy[key] = value;
-		}
-	}
-
-	const keys = Object.keys(objectCopy);
-
-	if (options.sort !== false) {
-		keys.sort(options.sort);
-	}
-
-	return keys.map(key => {
-		let value = object[key];
-
-		// Apply replacer function if provided
-		if (options.replacer) {
-			value = options.replacer(key, value);
-
-			// If replacer returns undefined, skip this key
-			if (value === undefined) {
-				return '';
-			}
-		}
-
-		if (value === undefined) {
-			return '';
-		}
-
-		if (value === null) {
-			return encode(key, options);
-		}
-
-		if (Array.isArray(value)) {
-			if (value.length === 0 && options.arrayFormat === 'bracket-separator') {
-				return encode(key, options) + '[]';
-			}
-
-			// Apply replacer to array elements if provided
-			// Note: We don't re-apply replacer to the array itself, only to elements
-			let processedArray = value;
-			if (options.replacer) {
-				processedArray = value.map((item, index) =>
-					options.replacer(`${key}[${index}]`, item),
-				).filter(item => item !== undefined);
-			}
-
-			return processedArray
-				.reduce(formatter(key), [])
-				.join('&');
-		}
-
-		return encode(key, options) + '=' + encode(value, options);
-	}).filter(x => x.length > 0).join('&');
-}
-
-function parseUrl(url, options) {
-	options = {
-		decode: true,
-		...options,
-	};
-
-	let [url_, hash] = splitOnFirst(url, '#');
-
-	if (url_ === undefined) {
-		url_ = url;
-	}
-
-	return {
-		url: url_?.split('?')?.[0] ?? '',
-		query: parse(extract(url), options),
-		...(options && options.parseFragmentIdentifier && hash ? {fragmentIdentifier: decode(hash, options)} : {}),
-	};
-}
-
-function stringifyUrl(object, options) {
-	options = {
-		encode: true,
-		strict: true,
-		[encodeFragmentIdentifier]: true,
-		...options,
-	};
-
-	const url = removeHash(object.url).split('?')[0] || '';
-	const queryFromUrl = extract(object.url);
-
-	const query = {
-		...parse(queryFromUrl, {sort: false, ...options}),
-		...object.query,
-	};
-
-	let queryString = stringify(query, options);
-	queryString &&= `?${queryString}`;
-
-	let hash = getHash(object.url);
-	if (typeof object.fragmentIdentifier === 'string') {
-		const urlObjectForFragmentEncode = new URL(url);
-		urlObjectForFragmentEncode.hash = object.fragmentIdentifier;
-		hash = options[encodeFragmentIdentifier] ? urlObjectForFragmentEncode.hash : `#${object.fragmentIdentifier}`;
-	}
-
-	return `${url}${queryString}${hash}`;
-}
-
-function pick$1(input, filter, options) {
-	options = {
-		parseFragmentIdentifier: true,
-		[encodeFragmentIdentifier]: false,
-		...options,
-	};
-
-	const {url, query, fragmentIdentifier} = parseUrl(input, options);
-
-	return stringifyUrl({
-		url,
-		query: includeKeys(query, filter),
-		fragmentIdentifier,
-	}, options);
-}
-
-function exclude(input, filter, options) {
-	const exclusionFilter = Array.isArray(filter) ? key => !filter.includes(key) : (key, value) => !filter(key, value);
-
-	return pick$1(input, exclusionFilter, options);
-}
-
-var queryString = /*#__PURE__*/Object.freeze({
-    __proto__: null,
-    exclude: exclude,
-    extract: extract,
-    parse: parse,
-    parseUrl: parseUrl,
-    pick: pick$1,
-    stringify: stringify,
-    stringifyUrl: stringifyUrl
-});
-
 /**
- * Storage abstraction for testable localStorage access
- *
- * @module utils/storage
+ * UI and timing constants used across the application.
+ * Centralizes magic numbers for easier maintenance and configuration.
  */
-/**
- * Default localStorage implementation
- */
-var LocalStorageAdapter = /** @class */ (function () {
-    function LocalStorageAdapter() {
-    }
-    /** Get a value from localStorage */
-    LocalStorageAdapter.prototype.get = function (key) {
-        try {
-            return localStorage.getItem(key);
-        }
-        catch (_a) {
-            return null;
-        }
-    };
-    /** Set a value in localStorage */
-    LocalStorageAdapter.prototype.set = function (key, value) {
-        try {
-            localStorage.setItem(key, value);
-        }
-        catch (_a) {
-            // Storage may be unavailable or full
-            console.warn("Failed to save to localStorage: ".concat(key));
-        }
-    };
-    /** Remove a value from localStorage */
-    LocalStorageAdapter.prototype.remove = function (key) {
-        try {
-            localStorage.removeItem(key);
-        }
-        catch (_a) {
-            // Storage may be unavailable
-        }
-    };
-    return LocalStorageAdapter;
-}());
-/** Default storage instance using localStorage */
-var currentStorage = new LocalStorageAdapter();
-/**
- * Get the current storage instance
- * @returns The active storage implementation
- */
-function getStorage() {
-    return currentStorage;
-}
+// =============================================================================
+// UI Constants
+// =============================================================================
+/** Modal overlay z-index to ensure modals appear above other content */
+/** Delay before reloading page after successful operation (milliseconds) */
+var RELOAD_DELAY_MS = 2000;
+/** Delay before showing submit feedback in milliseconds */
+var SUBMIT_FEEDBACK_DELAY_MS = 2000;
 
-var SETTINGS_KEY = 'minimal-history-plugin';
-/** Default maximum results for API queries */
-var DEFAULT_MAX_RESULTS = 1000;
-/** Default settings when none are stored */
-var DEFAULT_SETTINGS = {
-    leftPaneSize: null,
-    topPaneSize: null,
-    maxResults: DEFAULT_MAX_RESULTS,
-};
-/**
- * Parse stored settings JSON safely
- * @param jsonString - JSON string from localStorage
- * @returns Parsed settings or empty object
- */
-function parseStoredSettings(jsonString) {
-    if (jsonString === null) {
-        return {};
-    }
-    try {
-        return JSON.parse(jsonString);
-    }
-    catch (_a) {
-        return {};
-    }
-}
-/**
- * Load plugin settings from localStorage and URL hash
- * @returns Merged plugin settings
- */
-var loadSettings = function () {
-    var _a, _b, _c;
-    var storage = getStorage();
-    var hashSplit = location.hash.split('?', 1)[0];
-    var parsed = queryString.parse(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
-    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
-    var autoRefreshParam = parsed['autoRefresh'];
-    var showHistoricBadgesParam = parsed['showHistoricBadges'];
-    var showSequenceFlowParam = parsed['showSequenceFlow'];
-    var showHeatmapParam = parsed['showHeatmap'];
-    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
-    var maxResultsParam = parsed['maxResults'];
-    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
-    return {
-        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
-        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
-        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
-        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
-        // Kept separate from showHeatmap: that one drives the definition diagram's
-        // statistics button, where it also implies the badges are on. Sharing it would
-        // mean switching heat on here silently switched badges on over there.
-        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
-        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
-        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
-        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
-    };
-};
-
-/**
- * Gets the configured max results setting as a string for API params.
- * @returns The max results value from settings as a string
- */
-function getMaxResultsParam() {
-    return String(loadSettings().maxResults);
-}
 /**
  * Custom error class for API errors with status code and response body.
  */
@@ -5141,10 +5511,6 @@ var get = function (api, path, params, options) { return __awaiter(void 0, void 
                     api.engineApi = "".concat(api.baseApi, "/engine/").concat(api.engine);
                 }
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
                 return [4 /*yield*/, fetchFn(url, __assign({ method: 'get', headers: headers(api) }, ({})))];
@@ -5180,10 +5546,6 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
         switch (_a.label) {
             case 0:
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 body = payload !== null && payload !== void 0 ? payload : null;
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
@@ -5264,38 +5626,10 @@ function reloadAngularRoute() {
  * @return {T[]}
  */
 
-const nativeToString$2 = Object.prototype.toString;
+const nativeToString = Object.prototype.toString;
+const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
 
-function isString$2(obj) {
-  return nativeToString$2.call(obj) === '[object String]';
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$2(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$1 = Object.prototype.toString;
-const nativeHasOwnProperty$1 = Object.prototype.hasOwnProperty;
-
-function isUndefined$2(obj) {
+function isUndefined$1(obj) {
   return obj === undefined;
 }
 
@@ -5303,20 +5637,37 @@ function isDefined(obj) {
   return obj !== undefined;
 }
 
-function isNil$1(obj) {
+function isNil(obj) {
   return obj == null;
 }
 
-function isArray$1(obj) {
-  return nativeToString$1.call(obj) === '[object Array]';
+function isArray(obj) {
+  return nativeToString.call(obj) === '[object Array]';
 }
 
 function isObject(obj) {
-  return nativeToString$1.call(obj) === '[object Object]';
+  return nativeToString.call(obj) === '[object Object]';
 }
 
-function isString$1(obj) {
-  return nativeToString$1.call(obj) === '[object String]';
+/**
+ * @param {any} obj
+ *
+ * @return {boolean}
+ */
+function isFunction(obj) {
+  const tag = nativeToString.call(obj);
+
+  return (
+    tag === '[object Function]' ||
+    tag === '[object AsyncFunction]' ||
+    tag === '[object GeneratorFunction]' ||
+    tag === '[object AsyncGeneratorFunction]' ||
+    tag === '[object Proxy]'
+  );
+}
+
+function isString(obj) {
+  return nativeToString.call(obj) === '[object String]';
 }
 
 /**
@@ -5327,8 +5678,138 @@ function isString$1(obj) {
  *
  * @return {Boolean}
  */
-function has$1(target, key) {
-  return !isNil$1(target) && nativeHasOwnProperty$1.call(target, key);
+function has(target, key) {
+  return !isNil(target) && nativeHasOwnProperty.call(target, key);
+}
+
+/**
+ * @template T
+ * @typedef { (
+ *   ((e: T) => boolean) |
+ *   ((e: T, idx: number) => boolean) |
+ *   ((e: T, key: string) => boolean) |
+ *   string |
+ *   number
+ * ) } Matcher
+ */
+
+/**
+ * @template T
+ * @template U
+ *
+ * @typedef { (
+ *   ((e: T) => U) | string | number
+ * ) } Extractor
+ */
+
+
+/**
+ * @template T
+ * @typedef { (val: T, key: any) => boolean } MatchFn
+ */
+
+/**
+ * @template T
+ * @typedef { T[] } ArrayCollection
+ */
+
+/**
+ * @template T
+ * @typedef { { [key: string]: T } } StringKeyValueCollection
+ */
+
+/**
+ * @template T
+ * @typedef { { [key: number]: T } } NumberKeyValueCollection
+ */
+
+/**
+ * @template T
+ * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
+ */
+
+/**
+ * @template T
+ * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
+ */
+
+/**
+ * Find element in collection.
+ *
+ * @template T
+ * @param {Collection<T>} collection
+ * @param {Matcher<T>} matcher
+ *
+ * @return {Object}
+ */
+function find(collection, matcher) {
+
+  const matchFn = toMatcher(matcher);
+
+  let match;
+
+  forEach(collection, function(val, key) {
+    if (matchFn(val, key)) {
+      match = val;
+
+      return false;
+    }
+  });
+
+  return match;
+
+}
+
+
+/**
+ * Find element index in collection.
+ *
+ * @template T
+ * @param {Collection<T>} collection
+ * @param {Matcher<T>} matcher
+ *
+ * @return {number | string | undefined}
+ */
+function findIndex(collection, matcher) {
+
+  const matchFn = toMatcher(matcher);
+
+  let idx = isArray(collection) ? -1 : undefined;
+
+  forEach(collection, function(val, key) {
+    if (matchFn(val, key)) {
+      idx = key;
+
+      return false;
+    }
+  });
+
+  return idx;
+}
+
+
+/**
+ * Filter elements in collection.
+ *
+ * @template T
+ * @param {Collection<T>} collection
+ * @param {Matcher<T>} matcher
+ *
+ * @return {T[]} result
+ */
+function filter(collection, matcher) {
+
+  const matchFn = toMatcher(matcher);
+
+  let result = [];
+
+  forEach(collection, function(val, key) {
+    if (matchFn(val, key)) {
+      result.push(val);
+    }
+  });
+
+  return result;
 }
 
 
@@ -5342,20 +5823,20 @@ function has$1(target, key) {
  *
  * @return {T} return result that stopped the iteration
  */
-function forEach$1(collection, iterator) {
+function forEach(collection, iterator) {
 
   let val,
       result;
 
-  if (isUndefined$2(collection)) {
+  if (isUndefined$1(collection)) {
     return;
   }
 
-  const convertKey = isArray$1(collection) ? toNum$1 : identity$1;
+  const convertKey = isArray(collection) ? toNum : identity;
 
   for (let key in collection) {
 
-    if (has$1(collection, key)) {
+    if (has(collection, key)) {
       val = collection[key];
 
       result = iterator(val, convertKey(key));
@@ -5368,11 +5849,24 @@ function forEach$1(collection, iterator) {
 }
 
 
-function identity$1(arg) {
+/**
+ * @template T
+ * @param {Matcher<T>} matcher
+ *
+ * @return {MatchFn<T>}
+ */
+function toMatcher(matcher) {
+  return isFunction(matcher) ? matcher : (e) => {
+    return e === matcher;
+  };
+}
+
+
+function identity(arg) {
   return arg;
 }
 
-function toNum$1(arg) {
+function toNum(arg) {
   return Number(arg);
 }
 
@@ -5396,7 +5890,7 @@ function bind(fn, target) {
  *
  * @return {Object} the target
  */
-function assign$1(target, ...others) {
+function assign(target, ...others) {
   return Object.assign(target, ...others);
 }
 
@@ -5417,7 +5911,7 @@ function set(target, path, value) {
 
   let currentTarget = target;
 
-  forEach$1(path, function(key, idx) {
+  forEach(path, function(key, idx) {
 
     if (typeof key !== 'number' && typeof key !== 'string') {
       throw new Error('illegal key type: ' + typeof key + '. Key should be of type number or string.');
@@ -5434,12 +5928,12 @@ function set(target, path, value) {
     let nextKey = path[idx + 1];
     let nextTarget = currentTarget[key];
 
-    if (isDefined(nextKey) && isNil$1(nextTarget)) {
+    if (isDefined(nextKey) && isNil(nextTarget)) {
       nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
     }
 
-    if (isUndefined$2(nextKey)) {
-      if (isUndefined$2(value)) {
+    if (isUndefined$1(nextKey)) {
+      if (isUndefined$1(value)) {
         delete currentTarget[key];
       } else {
         currentTarget[key] = value;
@@ -5469,7 +5963,7 @@ function pick(target, properties) {
 
   let obj = Object(target);
 
-  forEach$1(properties, function(prop) {
+  forEach(properties, function(prop) {
 
     if (prop in obj) {
       result[prop] = target[prop];
@@ -5619,7 +6113,7 @@ Factory.prototype.createType = function(descriptor) {
       prototype = Object.create(Base.prototype);
 
   // initialize default values
-  forEach$1(descriptor.properties, function(p) {
+  forEach(descriptor.properties, function(p) {
     if (!p.isMany && p.default !== undefined) {
       prototype[p.name] = p.default;
     }
@@ -5640,7 +6134,7 @@ Factory.prototype.createType = function(descriptor) {
     props.define(this, '$attrs', { value: {} });
     props.define(this, '$parent', { writable: true });
 
-    forEach$1(attrs, bind(function(val, key) {
+    forEach(attrs, bind(function(val, key) {
       this.set(key, val);
     }, this));
   }
@@ -5659,23 +6153,23 @@ Factory.prototype.createType = function(descriptor) {
 /**
  * Built-in moddle types
  */
-var BUILTINS = {
+var BUILTINS = assign(Object.create(null), {
   String: true,
   Boolean: true,
   Integer: true,
   Real: true,
   Element: true
-};
+});
 
 /**
  * Converters for built-in types from string representations
  */
-var TYPE_CONVERTERS = {
+var TYPE_CONVERTERS = assign(Object.create(null), {
   String: function(s) { return s; },
   Boolean: function(s) { return s === 'true'; },
   Integer: function(s) { return parseInt(s, 10); },
   Real: function(s) { return parseFloat(s); }
-};
+});
 
 /**
  * @typedef {'String'} StringType
@@ -5879,7 +6373,7 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, RegisteredTypeDef>}
    */
-  this.allTypesByName = {};
+  this.allTypesByName = Object.create(null);
 
   /**
    * @private
@@ -5891,7 +6385,7 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, PropertyDescriptor>}
    */
-  this.propertiesByName = {};
+  this.propertiesByName = Object.create(null);
 }
 
 /**
@@ -6125,10 +6619,10 @@ DescriptorBuilder.prototype.addTrait = function(t, inherited) {
     return;
   }
 
-  forEach$1(t.properties, bind(function(p) {
+  forEach(t.properties, bind(function(p) {
 
     // clone property to allow extensions
-    p = assign$1({}, p, {
+    p = assign({}, p, {
       name: p.ns.localName,
       inherited: inherited
     });
@@ -6205,12 +6699,12 @@ function Registry(packages, properties) {
    * @private
    * @type {Record<string, RegisteredPackage>} registered packages map
    */
-  this.packageMap = {};
+  this.packageMap = Object.create(null);
 
   /**
    * @type {Record<string,RegisteredTypeDef>}
    */
-  this.typeMap = {};
+  this.typeMap = Object.create(null);
 
   /**
    * @private
@@ -6224,7 +6718,7 @@ function Registry(packages, properties) {
    */
   this.properties = properties;
 
-  forEach$1(packages, bind(this.registerPackage, this));
+  forEach(packages, bind(this.registerPackage, this));
 }
 
 /**
@@ -6249,7 +6743,7 @@ Registry.prototype.getPackages = function() {
 Registry.prototype.registerPackage = function(pkg) {
 
   // copy package
-  pkg = assign$1({}, pkg);
+  pkg = assign({}, pkg);
 
   var pkgMap = this.packageMap;
 
@@ -6257,7 +6751,7 @@ Registry.prototype.registerPackage = function(pkg) {
   ensureAvailable(pkgMap, pkg, 'uri');
 
   // register types
-  forEach$1(pkg.types, bind(function(descriptor) {
+  forEach(pkg.types, bind(function(descriptor) {
     this.registerType(descriptor, pkg);
   }, this));
 
@@ -6272,19 +6766,19 @@ Registry.prototype.registerPackage = function(pkg) {
  * @param {RegisteredPackage} pkg
  */
 Registry.prototype.registerType = function(type, pkg) {
-  type = assign$1({}, type, {
+  type = assign({}, type, {
     superClass: (type.superClass || []).slice(),
     extends: (type.extends || []).slice(),
     properties: (type.properties || []).slice(),
-    meta: assign$1((type.meta || {}))
+    meta: assign({}, type.meta || {})
   });
 
   var ns = parseName(type.name, pkg.prefix),
       name = ns.name,
-      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = {};
+      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = Object.create(null);
 
   // parse properties
-  forEach$1(type.properties, bind(function(p) {
+  forEach(type.properties, bind(function(p) {
 
     // namespace property names
     var propertyNs = parseName(p.name, ns.prefix),
@@ -6295,7 +6789,7 @@ Registry.prototype.registerType = function(type, pkg) {
       p.type = parseName(p.type, propertyNs.prefix).name;
     }
 
-    assign$1(p, {
+    assign(p, {
       ns: propertyNs,
       name: propertyName
     });
@@ -6304,13 +6798,13 @@ Registry.prototype.registerType = function(type, pkg) {
   }, this));
 
   // update ns + name
-  assign$1(type, {
+  assign(type, {
     ns: ns,
     name: name,
     propertiesByName: propertiesByName
   });
 
-  forEach$1(type.extends, bind(function(extendsName) {
+  forEach(type.extends, bind(function(extendsName) {
     var extendsNameNs = parseName(extendsName, ns.prefix);
 
     var extended = this.typeMap[extendsNameNs.name];
@@ -6381,12 +6875,12 @@ Registry.prototype.mapTypes = function(nsName, iterator, trait) {
     throw new Error('unknown type <' + nsName.name + '>');
   }
 
-  forEach$1(type.superClass, trait ? traverseTrait : traverseSuper);
+  forEach(type.superClass, trait ? traverseTrait : traverseSuper);
 
   // call iterator with (type, inherited=!trait)
   iterator(type, !trait);
 
-  forEach$1(type.traits, traverseTrait);
+  forEach(type.traits, traverseTrait);
 };
 
 /**
@@ -6467,7 +6961,7 @@ function Properties(model) {
  */
 Properties.prototype.set = function(target, name, value) {
 
-  if (!isString$1(name) || !name.length) {
+  if (!isString(name) || !name.length) {
     throw new TypeError('property name must be a non-empty string');
   }
 
@@ -6475,7 +6969,7 @@ Properties.prototype.set = function(target, name, value) {
 
   var propertyName = property && property.name;
 
-  if (isUndefined$1(value)) {
+  if (isUndefined(value)) {
 
     // unset the property, if the specified value is undefined;
     // delete from $attrs (for extensions) or the target itself
@@ -6541,7 +7035,7 @@ Properties.prototype.define = function(target, name, options) {
 
     // use getters for read-only variables to support ES6 proxies
     // cf. https://github.com/bpmn-io/internal-docs/issues/386
-    options = assign$1({}, options, {
+    options = assign({}, options, {
       get: function() { return value; }
     });
 
@@ -6609,7 +7103,7 @@ Properties.prototype.getProperty = function(target, name) {
   return null;
 };
 
-function isUndefined$1(val) {
+function isUndefined(val) {
   return typeof val === 'undefined';
 }
 
@@ -6741,7 +7235,7 @@ function Moddle(packages, config = {}) {
   /**
    * @type {Record<string,ModdleElementType>}
    */
-  this.typeCache = {};
+  this.typeCache = Object.create(null);
 
   /**
    * @type {Readonly<{readonly strict?: boolean}>}
@@ -6792,7 +7286,7 @@ Moddle.prototype.getType = function(descriptor) {
 
   var cache = this.typeCache;
 
-  var name = isString$1(descriptor) ? descriptor : descriptor.ns.name;
+  var name = isString(descriptor) ? descriptor : descriptor.ns.name;
 
   var type = cache[name];
 
@@ -6867,7 +7361,7 @@ Moddle.prototype.createAny = function(name, nsUri, properties) {
   this.properties.define(element, '$parent', { enumerable: false, writable: true });
   this.properties.define(element, '$instanceOf', { enumerable: false, writable: true });
 
-  forEach$1(properties, function(a, key) {
+  forEach(properties, function(a, key) {
     if (isObject(a) && a.value !== undefined) {
       element[a.name] = a.value;
     } else {
@@ -6948,264 +7442,6 @@ Moddle.prototype.getTypeDescriptor = function(type) {
   return this.registry.typeMap[type];
 };
 
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString = Object.prototype.toString;
-const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
-
-function isUndefined(obj) {
-  return obj === undefined;
-}
-
-function isNil(obj) {
-  return obj == null;
-}
-
-function isArray(obj) {
-  return nativeToString.call(obj) === '[object Array]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction(obj) {
-  const tag = nativeToString.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-function isString(obj) {
-  return nativeToString.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has(target, key) {
-  return !isNil(target) && nativeHasOwnProperty.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find(collection, matcher) {
-
-  const matchFn = toMatcher(matcher);
-
-  let match;
-
-  forEach(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Find element index in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {number | string | undefined}
- */
-function findIndex(collection, matcher) {
-
-  const matchFn = toMatcher(matcher);
-
-  let idx = isArray(collection) ? -1 : undefined;
-
-  forEach(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      idx = key;
-
-      return false;
-    }
-  });
-
-  return idx;
-}
-
-
-/**
- * Filter elements in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {T[]} result
- */
-function filter(collection, matcher) {
-
-  const matchFn = toMatcher(matcher);
-
-  let result = [];
-
-  forEach(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      result.push(val);
-    }
-  });
-
-  return result;
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined(collection)) {
-    return;
-  }
-
-  const convertKey = isArray(collection) ? toNum : identity;
-
-  for (let key in collection) {
-
-    if (has(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher(matcher) {
-  return isFunction(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity(arg) {
-  return arg;
-}
-
-function toNum(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
 var fromCharCode = String.fromCharCode;
 
 var hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -7283,12 +7519,41 @@ function getter(getFn) {
   };
 }
 
-function cloneNsMatrix(nsMatrix) {
-  var clone = {}, key;
-  for (key in nsMatrix) {
-    clone[key] = nsMatrix[key];
+/**
+ * Set a namespace matrix entry, recording the previous
+ * value on the given change log for later restoration.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ * @param {string} key
+ * @param {string} value
+ */
+function setNsEntry(nsMatrix, changes, key, value) {
+  if (!(key in changes)) {
+    changes[key] = key in nsMatrix ? nsMatrix[key] : null;
   }
-  return clone;
+
+  nsMatrix[key] = value;
+}
+
+/**
+ * Restore a namespace matrix, applying the given change log.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ */
+function restoreNsMatrix(nsMatrix, changes) {
+  var key, value;
+
+  for (key in changes) {
+    value = changes[key];
+
+    if (value === null) {
+      delete nsMatrix[key];
+    } else {
+      nsMatrix[key] = value;
+    }
+  }
 }
 
 function uriPrefix(prefix) {
@@ -7296,7 +7561,7 @@ function uriPrefix(prefix) {
 }
 
 function buildNsMatrix(nsUriToPrefix) {
-  var nsMatrix = {},
+  var nsMatrix = Object.create(null),
       uri,
       prefix;
 
@@ -7345,6 +7610,33 @@ function Parser(options) {
   var getContext = noopGetContext;
 
   /**
+   * Are we currently consuming a chunked stream of XML,
+   * i.e. is a `write` call in progress that may be followed
+   * by more chunks?
+   *
+   * @type {boolean}
+   */
+  var streaming = false;
+
+  /**
+   * Did we already encounter the root tag?
+   *
+   * Persisted across `write` calls so we can detect a missing
+   * start tag once the stream ends.
+   *
+   * @type {boolean}
+   */
+  var rootTagFound = false;
+
+  /**
+   * Not yet parsed remainder of the previously written chunk,
+   * i.e. an incomplete token that awaits more input.
+   *
+   * @type {string}
+   */
+  var leftoverXml = '';
+
+  /**
    * Do we need to parse the current elements attributes for namespaces?
    *
    * @type {boolean}
@@ -7371,6 +7663,13 @@ function Parser(options) {
    * @type {boolean}
    */
   var parseStop = false;
+
+  /**
+   * Namespace + node state shared across (streamed) parse runs.
+   */
+  var nsChangesStack,
+      nsMatrix,
+      nodeStack;
 
   /**
    * A map of { uri: prefix } used by the parser.
@@ -7470,7 +7769,7 @@ function Parser(options) {
       throw error$1('required args <nsMap={}>');
     }
 
-    var _nsUriToPrefix = {}, k;
+    var _nsUriToPrefix = Object.create(null), k;
 
     for (k in nsMap) {
       _nsUriToPrefix[k] = nsMap[k];
@@ -7483,7 +7782,22 @@ function Parser(options) {
   };
 
   /**
-   * Parse xml string.
+   * Reset the parser state before a (streamed) parse run.
+   */
+  function resetState() {
+    nsChangesStack = isNamespace ? [] : null;
+    nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null;
+    nodeStack = [];
+
+    getContext = noopGetContext;
+    parseStop = false;
+    returnError = null;
+    rootTagFound = false;
+    leftoverXml = '';
+  }
+
+  /**
+   * Parse a complete xml string.
    *
    * @param  {string} xml
    *
@@ -7494,10 +7808,68 @@ function Parser(options) {
       throw error$1('required args <xml=string>');
     }
 
-    returnError = null;
+    if (streaming) {
+      throw error$1('parse during stream; call end() first');
+    }
+
+    resetState();
 
     parse(xml);
 
+    getContext = noopGetContext;
+    parseStop = false;
+
+    return returnError;
+  };
+
+  /**
+   * Write the next chunk of a streamed xml string.
+   *
+   * Parse events are emitted for all complete tokens; an
+   * incomplete trailing token is buffered until the next
+   * `write` or, ultimately, reported as an error on `end`.
+   *
+   * @param  {string} xml
+   *
+   * @return {Parser} self
+   */
+  this['write'] = function(xml) {
+    if (typeof xml !== 'string') {
+      throw error$1('required args <xml=string>');
+    }
+
+    if (!streaming) {
+      resetState();
+      streaming = true;
+    }
+
+    if (!returnError) {
+      leftoverXml = parse(leftoverXml + xml, true) || '';
+    }
+
+    return this;
+  };
+
+  /**
+   * Finish parsing a streamed xml string, i.e. signal that
+   * no more chunks will be written.
+   *
+   * @return {Error} returnError, if not thrown
+   */
+  this['end'] = function() {
+    if (!streaming) {
+      resetState();
+    }
+
+    // flush the buffered remainder, now treating an incomplete
+    // trailing token as a hard error
+    streaming = false;
+
+    if (!returnError) {
+      parse(leftoverXml);
+    }
+
+    leftoverXml = '';
     getContext = noopGetContext;
     parseStop = false;
 
@@ -7514,13 +7886,26 @@ function Parser(options) {
   /**
    * Parse string, invoking configured listeners on element.
    *
-   * @param  {string} xml
+   * Namespace and node stack state is shared across (streamed)
+   * invocations via the enclosing parser scope.
+   *
+   * Internal note: while `streaming`, an incomplete trailing token
+   * is not treated as an error but returned so `write` can buffer it
+   * and prepend it to the next chunk. This buffered remainder is an
+   * implementation detail of the streaming buffer, not a public API;
+   * outside of that case the return value is `undefined`.
+   *
+   * @param {string} xml
+   * @param {boolean} streaming
+   *
+   * @return {string|undefined} buffered remainder, streaming internal use only
    */
-  function parse(xml) {
-    var nsMatrixStack = isNamespace ? [] : null,
-        nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null,
-        _nsMatrix,
-        nodeStack = [],
+  function parse(xml, streaming = false) {
+
+    var elNameCache = null;
+
+    var nsChanges,
+        nsSnapshot,
         anonymousNsCount = 0,
         tagStart = false,
         tagEnd = false,
@@ -7538,6 +7923,36 @@ function Parser(options) {
         ;
 
     /**
+     * Normalize a namespaced attribute name against the current
+     * namespace matrix.
+     *
+     * @param {string} name
+     * @param {string|boolean} defaultAlias
+     *
+     * @return {string|null} normalized name, or `null` when the prefix
+     *                       has no namespace (a warning is emitted)
+     */
+    function normalizeAttrName(name, defaultAlias) {
+      var w = name.indexOf(':');
+
+      if (w === -1) {
+        return name;
+      }
+
+      // normalize ns attribute name
+      var nsName = nsMatrix[name.substring(0, w)];
+
+      if (!nsName) {
+        handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
+        return null;
+      }
+
+      return defaultAlias === nsName
+        ? name.substr(w + 1)
+        : nsName + name.substr(w);
+    }
+
+    /**
      * Parse attributes on demand and returns the parsed attributes.
      *
      * Return semantics: (1) `false` on attribute parse error,
@@ -7552,19 +7967,17 @@ function Parser(options) {
 
       var nsUri,
           nsUriPrefix,
-          nsName,
           defaultAlias = isNamespace && nsMatrix['xmlns'],
           attrList = isNamespace && maybeNS ? [] : null,
           i = attrsStart,
           s = attrsString,
           l = s.length,
-          hasNewMatrix,
           newalias,
           value,
           alias,
           name,
           attrs = {},
-          seenAttrs = {},
+          seenAttrs = new Set(),
           skipAttr,
           w,
           j;
@@ -7620,6 +8033,7 @@ function Parser(options) {
 
         name = s.substring(i, j);
 
+        // by definition bound to `xmlns`, must not be declared - https://www.w3.org/TR/xml-names/#ns-decl
         if (name === 'xmlns:xmlns') {
           handleWarning('illegal declaration of xmlns');
           skipAttr = true;
@@ -7677,6 +8091,11 @@ function Parser(options) {
           value = s.substring(i, j);
         }
 
+        // namespace fixed, must not be re-declared - https://www.w3.org/TR/xml-names/#ns-decl
+        if (name === 'xmlns:xml' && value !== 'http://www.w3.org/XML/1998/namespace') {
+          handleError('illegal value of xmlns:xml');
+        }
+
         i = j;
 
         // ensure SPACE follows attribute
@@ -7704,12 +8123,12 @@ function Parser(options) {
         }
 
         // check attribute re-declaration
-        if (name in seenAttrs) {
+        if (seenAttrs.has(name)) {
           handleWarning('attribute <' + name + '> already defined');
           continue;
         }
 
-        seenAttrs[name] = true;
+        seenAttrs.add(name);
 
         if (!isNamespace) {
           attrs[name] = value;
@@ -7753,18 +8172,25 @@ function Parser(options) {
             }
 
             if (nsMatrix[newalias] !== alias) {
-              if (!hasNewMatrix) {
-                nsMatrix = cloneNsMatrix(nsMatrix);
-                hasNewMatrix = true;
+
+              // mutate matrix in place, tracking changes
+              // for restoration once the element closes;
+              // null prototype guards against special keys
+              if (!nsChanges) {
+                nsChanges = Object.create(null);
               }
 
-              nsMatrix[newalias] = alias;
+              // invalidate cached element names + ns snapshot
+              elNameCache = null;
+              nsSnapshot = null;
+
+              setNsEntry(nsMatrix, nsChanges, newalias, alias);
               if (newalias === 'xmlns') {
-                nsMatrix[uriPrefix(alias)] = nsUri;
+                setNsEntry(nsMatrix, nsChanges, uriPrefix(alias), nsUri);
                 defaultAlias = alias;
               }
 
-              nsMatrix[nsUriPrefix] = nsUri;
+              setNsEntry(nsMatrix, nsChanges, nsUriPrefix, nsUri);
             }
 
             // expose xmlns(:asd)="..." in attributes
@@ -7781,23 +8207,11 @@ function Parser(options) {
 
         // handle attributes on element without
         // namespace declarations
-        w = name.indexOf(':');
-        if (w === -1) {
-          attrs[name] = value;
+        name = normalizeAttrName(name, defaultAlias);
+
+        if (name === null) {
           continue;
         }
-
-        // normalize ns attribute name
-        if (!(nsName = nsMatrix[name.substring(0, w)])) {
-          handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-          continue;
-        }
-
-        name = defaultAlias === nsName
-          ? name.substr(w + 1)
-          : nsName + name.substr(w);
-
-        // end: normalize ns attribute name
 
         attrs[name] = value;
       }
@@ -7809,24 +8223,11 @@ function Parser(options) {
         // normalize captured attributes
         for (i = 0, l = attrList.length; i < l; i++) {
 
-          name = attrList[i++];
+          name = normalizeAttrName(attrList[i++], defaultAlias);
           value = attrList[i];
 
-          w = name.indexOf(':');
-
-          if (w !== -1) {
-
-            // normalize ns attribute name
-            if (!(nsName = nsMatrix[name.substring(0, w)])) {
-              handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-              continue;
-            }
-
-            name = defaultAlias === nsName
-              ? name.substr(w + 1)
-              : nsName + name.substr(w);
-
-            // end: normalize ns attribute name
+          if (name === null) {
+            continue;
           }
 
           attrs[name] = value;
@@ -7912,7 +8313,14 @@ function Parser(options) {
         }),
         'attrs': getter(getAttrs),
         'ns': getter(function() {
-          return nsMatrix;
+
+          // expose a stable snapshot of the current namespace
+          // matrix, cached until the matrix changes
+          if (!nsSnapshot) {
+            nsSnapshot = Object.assign(Object.create(null), nsMatrix);
+          }
+
+          return nsSnapshot;
         })
       });
     }
@@ -7926,13 +8334,19 @@ function Parser(options) {
         i = xml.indexOf('<', j);
       }
 
-      // parse end
+      // no (more) tags found
       if (i === -1) {
+
+        // buffer the remainder for the next chunk
+        if (streaming) {
+          return xml.substring(j);
+        }
+
         if (nodeStack.length) {
           return handleError('unexpected end of file');
         }
 
-        if (j === 0) {
+        if (!rootTagFound) {
           return handleError('missing start tag');
         }
 
@@ -7943,6 +8357,11 @@ function Parser(options) {
         }
 
         return;
+      }
+
+      // remember that we saw the root tag
+      if (!rootTagFound) {
+        rootTagFound = true;
       }
 
       // parse text
@@ -7977,6 +8396,9 @@ function Parser(options) {
         if (q === 91 && xml.substr(i + 3, 6) === 'CDATA[') { // 91 == "["
           j = xml.indexOf(']]>', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed cdata');
           }
 
@@ -7995,6 +8417,9 @@ function Parser(options) {
         if (q === 45 && xml.charCodeAt(i + 3) === 45) { // 45 == "-"
           j = xml.indexOf('-->', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed comment');
           }
 
@@ -8015,6 +8440,9 @@ function Parser(options) {
       if (w === 63) { // "?"
         j = xml.indexOf('?>', i);
         if (j === -1) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           return handleError('unclosed question');
         }
 
@@ -8035,6 +8463,9 @@ function Parser(options) {
       for (x = i + 1; ; x++) {
         v = xml.charCodeAt(x);
         if (isNaN(v)) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           j = -1;
           return handleError('unclosed tag');
         }
@@ -8146,15 +8577,11 @@ function Parser(options) {
 
       if (isNamespace) {
 
-        _nsMatrix = nsMatrix;
-
         if (tagStart) {
 
-          // remember old namespace
-          // unless we're self-closing
-          if (!tagEnd) {
-            nsMatrixStack.push(_nsMatrix);
-          }
+          // track namespace changes on this element
+          // for later restoration
+          nsChanges = null;
 
           if (cachedAttrs === null) {
 
@@ -8170,34 +8597,56 @@ function Parser(options) {
               maybeNS = false;
             }
           }
+
+          // remember changes made by this element
+          // unless we're self-closing
+          if (!tagEnd) {
+            nsChangesStack.push(nsChanges);
+          }
         }
 
         _elementName = elementName;
 
-        w = elementName.indexOf(':');
-        if (w !== -1) {
-          xmlns = nsMatrix[elementName.substring(0, w)];
-
-          // prefix given; namespace must exist
-          if (!xmlns) {
-            return handleError('missing namespace on <' + _elementName + '>');
-          }
-
-          elementName = elementName.substr(w + 1);
-        } else {
-          xmlns = nsMatrix['xmlns'];
-
-          // if no default namespace is defined,
-          // we'll import the element as anonymous.
-          //
-          // it is up to users to correct that to the document defined
-          // targetNamespace, or whatever their undersanding of the
-          // XML spec mandates.
+        // memoize normalized names per namespace state; tag names
+        // typically repeat heavily and the matrix rarely changes.
+        // the cache is rebuilt whenever the matrix changed.
+        if (elNameCache === null) {
+          elNameCache = Object.create(null);
         }
 
-        // adjust namespace prefixs as configured
-        if (xmlns) {
-          elementName = xmlns + ':' + elementName;
+        var _cachedName = elNameCache[elementName];
+
+        if (_cachedName !== undefined) {
+          elementName = _cachedName;
+        } else {
+
+          w = elementName.indexOf(':');
+          if (w !== -1) {
+            xmlns = nsMatrix[elementName.substring(0, w)];
+
+            // prefix given; namespace must exist
+            if (!xmlns) {
+              return handleError('missing namespace on <' + _elementName + '>');
+            }
+
+            elementName = elementName.substr(w + 1);
+          } else {
+            xmlns = nsMatrix['xmlns'];
+
+            // if no default namespace is defined,
+            // we'll import the element as anonymous.
+            //
+            // it is up to users to correct that to the document defined
+            // targetNamespace, or whatever their undersanding of the
+            // XML spec mandates.
+          }
+
+          // adjust namespace prefixs as configured
+          if (xmlns) {
+            elementName = xmlns + ':' + elementName;
+          }
+
+          elNameCache[_elementName] = elementName;
         }
 
       }
@@ -8233,9 +8682,16 @@ function Parser(options) {
         // restore old namespace
         if (isNamespace) {
           if (!tagStart) {
-            nsMatrix = nsMatrixStack.pop();
-          } else {
-            nsMatrix = _nsMatrix;
+            nsChanges = nsChangesStack.pop();
+          }
+
+          if (nsChanges) {
+            restoreNsMatrix(nsMatrix, nsChanges);
+            nsChanges = null;
+
+            // invalidate cached element names + ns snapshot
+            elNameCache = null;
+            nsSnapshot = null;
           }
         }
       }
@@ -8354,7 +8810,7 @@ function Context(options) {
 
   assign(this, options);
 
-  this.elementsById = {};
+  this.elementsById = Object.create(null);
   this.references = [];
   this.warnings = [];
 
@@ -9221,10 +9677,48 @@ Namespaces.prototype.defaultUriByPrefix = function(prefix) {
   return this.defaultPrefixMap[prefix];
 };
 
+/**
+ * Return the first truthy `fn(scope)` walking this scope and its ancestors.
+ *
+ * @param {(scope: Namespaces) => any} fn
+ *
+ * @return {any}
+ */
+Namespaces.prototype.resolve = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    var resolved = fn(scope);
+
+    if (resolved) {
+      return resolved;
+    }
+
+    scope = scope.parent;
+  }
+};
+
+/**
+ * Call `fn(scope)` for this scope and each of its ancestors.
+ *
+ * @param {(scope: Namespaces) => void} fn
+ */
+Namespaces.prototype.eachScope = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    fn(scope);
+
+    scope = scope.parent;
+  }
+};
+
 Namespaces.prototype.byUri = function(uri) {
-  return this.uriMap[uri] || (
-    this.parent && this.parent.byUri(uri)
-  );
+  return this.resolve(function(scope) {
+    return scope.uriMap[uri];
+  });
 };
 
 Namespaces.prototype.add = function(ns, isWellknown) {
@@ -9241,9 +9735,11 @@ Namespaces.prototype.add = function(ns, isWellknown) {
 };
 
 Namespaces.prototype.uriByPrefix = function(prefix) {
-  return this.prefixMap[prefix || 'xmlns'] || (
-    this.parent && this.parent.uriByPrefix(prefix)
-  );
+  var key = prefix || 'xmlns';
+
+  return this.resolve(function(scope) {
+    return scope.prefixMap[key];
+  });
 };
 
 Namespaces.prototype.mapPrefix = function(prefix, uri) {
@@ -9259,12 +9755,12 @@ Namespaces.prototype.logUsed = function(ns) {
   var uri = ns.uri;
   var nsKey = this.getNSKey(ns);
 
-  this.used[nsKey] = this.byUri(uri);
+  // all scopes resolve to the same entry, so resolve once
+  var resolved = this.byUri(uri);
 
-  // Inform parent recursively about the usage of this NS
-  if (this.parent) {
-    this.parent.logUsed(ns);
-  }
+  this.eachScope(function(scope) {
+    scope.used[nsKey] = resolved;
+  });
 };
 
 Namespaces.prototype.getUsed = function(ns) {
@@ -9319,7 +9815,7 @@ function getNsAttrs(namespaces) {
     return ns.prefix !== 'xml';
   }).map(function(ns) {
     var name = 'xmlns' + (ns.prefix ? ':' + ns.prefix : '');
-    return { name: name, value: ns.uri };
+    return { name: name, value: escapeAttr(ns.uri) };
   });
 
 }
@@ -9428,7 +9924,7 @@ ReferenceSerializer.prototype.build = function(element) {
 ReferenceSerializer.prototype.serializeTo = function(writer) {
   writer
     .appendIndent()
-    .append('<' + this.tagName + '>' + this.element.id + '</' + this.tagName + '>')
+    .append('<' + this.tagName + '>' + escapeBody(this.element.id) + '</' + this.tagName + '>')
     .appendNewLine();
 };
 
@@ -9478,23 +9974,37 @@ function ElementSerializer(parent, propertyDescriptor) {
 
   this.parent = parent;
   this.propertyDescriptor = propertyDescriptor;
+
+  this.context = parent && parent.context;
 }
 
 ElementSerializer.prototype.build = function(element) {
+  buildTree(this, element);
+
+  return this;
+};
+
+/**
+ * Enter the element during the build walk: register its namespaces, tag
+ * name and attributes, then return the deferred, ordered work to build its
+ * child nodes (empty when it has none).
+ *
+ * @param {Object} element
+ *
+ * @return {Array<Object>} ordered, deferred work items to build the children
+ */
+ElementSerializer.prototype.enter = function(element) {
   this.element = element;
 
   var elementDescriptor = element.$descriptor,
       propertyDescriptor = this.propertyDescriptor;
 
-  var otherAttrs,
-      properties;
-
   var isGeneric = elementDescriptor.isGeneric;
 
   if (isGeneric) {
-    otherAttrs = this.parseGenericNsAttributes(element);
+    this.otherAttrs = this.parseGenericNsAttributes(element);
   } else {
-    otherAttrs = this.parseNsAttributes(element);
+    this.otherAttrs = this.parseNsAttributes(element);
   }
 
   if (propertyDescriptor) {
@@ -9503,21 +10013,26 @@ ElementSerializer.prototype.build = function(element) {
     this.ns = this.nsTagName(elementDescriptor);
   }
 
-  // compute tag name
   this.tagName = this.addTagName(this.ns);
 
   if (isGeneric) {
-    this.parseGenericContainments(element);
-  } else {
-    properties = getSerializableProperties(element);
-
-    this.parseAttributes(filterAttributes(properties));
-    this.parseContainments(filterContained(properties));
+    return this.collectGenericContainments(element);
   }
 
-  this.parseGenericAttributes(element, otherAttrs);
+  var properties = getSerializableProperties(element);
 
-  return this;
+  this.parseAttributes(filterAttributes(properties));
+
+  return this.collectContainments(filterContained(properties));
+};
+
+/**
+ * Exit the element during the build walk: register its generic attributes,
+ * which must happen after the children so namespace usage is logged in
+ * document order.
+ */
+ElementSerializer.prototype.exit = function() {
+  this.parseGenericAttributes(this.element, this.otherAttrs);
 };
 
 ElementSerializer.prototype.nsTagName = function(descriptor) {
@@ -9580,20 +10095,34 @@ ElementSerializer.prototype.parseGenericNsAttributes = function(element) {
   );
 };
 
-ElementSerializer.prototype.parseGenericContainments = function(element) {
-  var body = element.$body;
+ElementSerializer.prototype.collectGenericContainments = function(element) {
+  var self = this,
+      children = [];
 
-  if (body) {
-    this.body.push(new BodySerializer().build({ type: 'String' }, body));
-  }
+  var bodyText = element.$body;
 
-  var children = element.$children;
-
-  if (children) {
-    forEach(children, child => {
-      this.body.push(new ElementSerializer(this).build(child));
+  if (bodyText) {
+    children.push({
+      create: function() {
+        return new BodySerializer().build({ type: 'String' }, bodyText);
+      }
     });
   }
+
+  var genericChildren = element.$children;
+
+  if (genericChildren) {
+    forEach(genericChildren, function(child) {
+      children.push({
+        create: function() {
+          return new ElementSerializer(self);
+        },
+        element: child
+      });
+    });
+  }
+
+  return children;
 };
 
 ElementSerializer.prototype.parseNsAttribute = function(element, name, value) {
@@ -9670,23 +10199,23 @@ ElementSerializer.prototype.parseGenericAttributes = function(element, attribute
 
     try {
       self.addAttribute(self.nsAttributeName(attr.name), attr.value);
-    } catch (e) {
-
-      // eslint-disable-next-line no-undef
-      typeof console !== 'undefined' && console.warn(
-        `missing namespace information for <${
-          attr.name
-        }=${ attr.value }> on`, element, e
-      );
+    } catch (error) {
+      self.context.addWarning({
+        message: 'missing namespace information for <' + attr.name + '=' + attr.value + '>',
+        element: element,
+        property: attr.name,
+        value: attr.value,
+        error: error
+      });
     }
   });
 };
 
-ElementSerializer.prototype.parseContainments = function(properties) {
+ElementSerializer.prototype.collectContainments = function(properties) {
 
   var self = this,
-      body = this.body,
-      element = this.element;
+      element = this.element,
+      children = [];
 
   forEach(properties, function(p) {
     var value = element.get(p.name),
@@ -9698,14 +10227,26 @@ ElementSerializer.prototype.parseContainments = function(properties) {
     }
 
     if (p.isBody) {
-      body.push(new BodySerializer().build(p, value[0]));
+      children.push({
+        create: function() {
+          return new BodySerializer().build(p, value[0]);
+        }
+      });
     } else if (isSimple(p.type)) {
       forEach(value, function(v) {
-        body.push(new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v));
+        children.push({
+          create: function() {
+            return new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v);
+          }
+        });
       });
     } else if (isReference) {
       forEach(value, function(v) {
-        body.push(new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v));
+        children.push({
+          create: function() {
+            return new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v);
+          }
+        });
       });
     } else {
 
@@ -9714,32 +10255,33 @@ ElementSerializer.prototype.parseContainments = function(properties) {
       var serialization = getSerialization(p);
 
       forEach(value, function(v) {
-        var serializer;
+        children.push({
+          create: function() {
+            if (serialization) {
+              if (serialization === SERIALIZE_PROPERTY) {
+                return new ElementSerializer(self, p);
+              }
 
-        if (serialization) {
-          if (serialization === SERIALIZE_PROPERTY) {
-            serializer = new ElementSerializer(self, p);
-          } else {
-            serializer = new TypeSerializer(self, p, serialization);
-          }
-        } else {
-          serializer = new ElementSerializer(self);
-        }
+              return new TypeSerializer(self, p, serialization);
+            }
 
-        body.push(serializer.build(v));
+            return new ElementSerializer(self);
+          },
+          element: v
+        });
       });
     }
   });
+
+  return children;
 };
 
 ElementSerializer.prototype.getNamespaces = function(local) {
 
-  var namespaces = this.namespaces,
-      parent = this.parent,
-      parentNamespaces;
+  var namespaces = this.namespaces;
 
   if (!namespaces) {
-    parentNamespaces = parent && parent.getNamespaces();
+    var parentNamespaces = this.getParentNamespaces();
 
     if (local || !parentNamespaces) {
       this.namespaces = namespaces = new Namespaces(parentNamespaces);
@@ -9749,6 +10291,38 @@ ElementSerializer.prototype.getNamespaces = function(local) {
   }
 
   return namespaces;
+};
+
+/**
+ * Resolve, and memoize, the namespaces scope owned by the closest
+ * ancestor serializer.
+ *
+ * @return {Namespaces|null}
+ */
+ElementSerializer.prototype.getParentNamespaces = function() {
+
+  if (this.parentNamespaces !== undefined) {
+    return this.parentNamespaces;
+  }
+
+  var scope = null,
+      ancestor = this.parent;
+
+  while (ancestor) {
+    if (ancestor.namespaces) {
+      scope = ancestor.namespaces;
+      break;
+    }
+
+    if (ancestor.parentNamespaces !== undefined) {
+      scope = ancestor.parentNamespaces;
+      break;
+    }
+
+    ancestor = ancestor.parent;
+  }
+
+  return (this.parentNamespaces = scope);
 };
 
 ElementSerializer.prototype.logNamespace = function(ns, wellknown, local) {
@@ -9899,40 +10473,77 @@ ElementSerializer.prototype.serializeAttributes = function(writer) {
 };
 
 ElementSerializer.prototype.serializeTo = function(writer) {
-  var firstBody = this.body[0],
-      indent = firstBody && firstBody.constructor !== BodySerializer;
+  serializeTree(this, writer);
+};
 
-  writer
-    .appendIndent()
-    .append('<' + this.tagName);
+/**
+ * Serialize the serializer tree rooted at the given element serializer to
+ * the writer, using an explicit stack to stay flat for nested documents.
+ *
+ * @param {ElementSerializer} root
+ * @param {Object} writer
+ */
+function serializeTree(root, writer) {
 
-  this.serializeAttributes(writer);
+  var stack = [ { serializer: root, index: 0, opened: false, indent: false } ];
 
-  writer.append(firstBody ? '>' : ' />');
+  while (stack.length) {
+    var frame = stack[stack.length - 1],
+        serializer = frame.serializer;
 
-  if (firstBody) {
+    if (!frame.opened) {
+      var firstBody = serializer.body[0];
 
-    if (indent) {
+      frame.indent = firstBody && firstBody.constructor !== BodySerializer;
+
       writer
-        .appendNewLine()
-        .indent();
+        .appendIndent()
+        .append('<' + serializer.tagName);
+
+      serializer.serializeAttributes(writer);
+
+      writer.append(firstBody ? '>' : ' />');
+
+      frame.opened = true;
+
+      if (!firstBody) {
+        writer.appendNewLine();
+        stack.pop();
+        continue;
+      }
+
+      if (frame.indent) {
+        writer
+          .appendNewLine()
+          .indent();
+      }
     }
 
-    forEach(this.body, function(b) {
-      b.serializeTo(writer);
-    });
+    if (frame.index < serializer.body.length) {
+      var child = serializer.body[frame.index++];
 
-    if (indent) {
+      if (child instanceof ElementSerializer) {
+        stack.push({ serializer: child, index: 0, opened: false, indent: false });
+      } else {
+        child.serializeTo(writer);
+      }
+
+      continue;
+    }
+
+    if (frame.indent) {
       writer
         .unindent()
         .appendIndent();
     }
 
-    writer.append('</' + this.tagName + '>');
-  }
+    writer
+      .append('</' + serializer.tagName + '>')
+      .appendNewLine();
 
-  writer.appendNewLine();
-};
+    stack.pop();
+  }
+}
 
 /**
  * A serializer for types that handles serialization of data types
@@ -10027,6 +10638,46 @@ function FormatingWriter(out, format) {
 }
 
 /**
+ * A serialization context, shared by all serializers of a document.
+ *
+ * @class
+ */
+function SerializationContext() {
+  this.warnings = [];
+
+  /**
+   * Add a serialization warning.
+   *
+   * @param {Object} warning
+   * @param {String} warning.message
+   * @param {Object} [warning.element]
+   * @param {String} [warning.property]
+   * @param {any} [warning.value]
+   * @param {Error} [warning.error]
+   */
+  this.addWarning = function(warning) {
+    this.warnings.push(warning);
+  };
+}
+
+/**
+ * The toXML result.
+ *
+ * @typedef {Object} SerializationResult
+ *
+ * @property {String} [xml] - the serialized document, unless a custom writer is passed
+ * @property {Array<Object>} warnings
+ */
+
+/**
+ * The toXML error.
+ *
+ * @typedef {Error} SerializationError
+ *
+ * @property {Array<Object>} warnings
+ */
+
+/**
  * A writer for meta-model backed document trees
  *
  * @param {Object} options output options to pass into the writer
@@ -10035,25 +10686,53 @@ function Writer(options) {
 
   options = assign({ format: false, preamble: true }, options || {});
 
+  /**
+   * Serialize the given document tree to XML.
+   *
+   * @param {ModdleElement} tree
+   * @param {Object} [writer] custom writer to append the output to
+   *
+   * @throws {SerializationError}
+   *
+   * @return {SerializationResult}
+   */
   function toXML(tree, writer) {
     var internalWriter = writer || new SavingWriter();
     var formatingWriter = new FormatingWriter(internalWriter, options.format);
 
-    if (options.preamble) {
-      formatingWriter.append(XML_PREAMBLE);
-    }
-
+    var context = new SerializationContext();
     var serializer = new ElementSerializer();
 
-    var model = tree.$model;
+    serializer.context = context;
 
-    serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+    try {
+      if (options.preamble) {
+        formatingWriter.append(XML_PREAMBLE);
+      }
 
-    serializer.build(tree).serializeTo(formatingWriter);
+      var model = tree.$model;
 
-    if (!writer) {
-      return internalWriter.value;
+      serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+
+      serializer.build(tree).serializeTo(formatingWriter);
+    } catch (error) {
+      if (error instanceof Error) {
+        error.warnings = context.warnings;
+      }
+
+      throw error;
     }
+
+    if (writer) {
+      return {
+        warnings: context.warnings
+      };
+    }
+
+    return {
+      xml: internalWriter.value,
+      warnings: context.warnings
+    };
   }
 
   return {
@@ -10063,6 +10742,51 @@ function Writer(options) {
 
 
 // helpers ///////////
+
+/**
+ * Build the serializer tree for the given root element, iterating an
+ * explicit stack rather than recursing so deeply nested documents stay
+ * flat.
+ *
+ * Elements are visited pre-order so namespaces register in document order:
+ * `enter` opens an element and returns its children, `exit` runs once its
+ * subtree is built.
+ *
+ * @param {ElementSerializer} rootSerializer
+ * @param {Object} rootElement
+ */
+function buildTree(rootSerializer, rootElement) {
+
+  var stack = [ {
+    serializer: rootSerializer,
+    children: rootSerializer.enter(rootElement),
+    index: 0
+  } ];
+
+  while (stack.length) {
+    var frame = stack[stack.length - 1];
+
+    if (frame.index >= frame.children.length) {
+      frame.serializer.exit();
+      stack.pop();
+      continue;
+    }
+
+    var child = frame.children[frame.index++];
+
+    var childSerializer = child.create();
+
+    frame.serializer.body.push(childSerializer);
+
+    if (child.element) {
+      stack.push({
+        serializer: childSerializer,
+        children: childSerializer.enter(child.element),
+        index: 0
+      });
+    }
+  }
+}
 
 /**
  * @param {Moddle} model
@@ -10139,12 +10863,12 @@ BpmnModdle.prototype = Object.create(Moddle.prototype);
  */
 BpmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
 
-  if (!isString$2(typeName)) {
+  if (!isString(typeName)) {
     options = typeName;
     typeName = 'bpmn:Definitions';
   }
 
-  var reader = new Reader(assign$2({ model: this, lax: true }, options));
+  var reader = new Reader(assign({ model: this, lax: true }, options));
   var rootHandler = reader.handler(typeName);
 
   return reader.fromXML(xmlStr, rootHandler);
@@ -10157,6 +10881,7 @@ BpmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
  * @typedef {Object} SerializationResult
  *
  * @property {String} xml
+ * @property {Array<Object>} warnings
  */
 
 /**
@@ -10176,7 +10901,8 @@ BpmnModdle.prototype.toXML = function(element, options) {
       var result = writer.toXML(element);
 
       return resolve({
-        xml: result
+        xml: result.xml,
+        warnings: result.warnings
       });
     } catch (err) {
       return reject(err);
@@ -13829,7 +14555,7 @@ const packages = {
 };
 
 function SimpleBpmnModdle(additionalPackages, options) {
-  const pks = assign$2({}, packages, additionalPackages);
+  const pks = assign({}, packages, additionalPackages);
 
   return new BpmnModdle(pks, options);
 }
@@ -15195,19 +15921,6 @@ var getBpmnElements = function (processDefinitionId, api) { return __awaiter(voi
         }
     });
 }); };
-
-/**
- * UI and timing constants used across the application.
- * Centralizes magic numbers for easier maintenance and configuration.
- */
-// =============================================================================
-// UI Constants
-// =============================================================================
-/** Modal overlay z-index to ensure modals appear above other content */
-/** Delay before reloading page after successful operation (milliseconds) */
-var RELOAD_DELAY_MS = 2000;
-/** Delay before showing submit feedback in milliseconds */
-var SUBMIT_FEEDBACK_DELAY_MS = 2000;
 
 /**
  * Variable transformation utilities for Camunda/Operaton API

@@ -3030,938 +3030,83 @@ function wn(n, e = {}) {
 }
 reactExports.createContext(void 0);
 
-const token = '%[a-f0-9]{2}';
-const singleMatcher = new RegExp('(' + token + ')|([^%]+?)', 'gi');
-const multiMatcher = new RegExp('(' + token + ')+', 'gi');
-
-function decodeComponents(components, split) {
-	try {
-		// Try to decode the entire string first
-		return [decodeURIComponent(components.join(''))];
-	} catch {
-		// Do nothing
-	}
-
-	if (components.length === 1) {
-		return components;
-	}
-
-	split = split || 1;
-
-	// Split the array in 2 parts
-	const left = components.slice(0, split);
-	const right = components.slice(split);
-
-	return Array.prototype.concat.call([], decodeComponents(left), decodeComponents(right));
-}
-
-function decode$1(input) {
-	try {
-		return decodeURIComponent(input);
-	} catch {
-		let tokens = input.match(singleMatcher) || [];
-
-		for (let i = 1; i < tokens.length; i++) {
-			input = decodeComponents(tokens, i).join('');
-
-			tokens = input.match(singleMatcher) || [];
-		}
-
-		return input;
-	}
-}
-
-function customDecodeURIComponent(input) {
-	// Keep track of all the replacements and prefill the map with the `BOM`
-	const replaceMap = {
-		'%FE%FF': '\uFFFD\uFFFD',
-		'%FF%FE': '\uFFFD\uFFFD',
-	};
-
-	let match = multiMatcher.exec(input);
-	while (match) {
-		try {
-			// Decode as big chunks as possible
-			replaceMap[match[0]] = decodeURIComponent(match[0]);
-		} catch {
-			const result = decode$1(match[0]);
-
-			if (result !== match[0]) {
-				replaceMap[match[0]] = result;
-			}
-		}
-
-		match = multiMatcher.exec(input);
-	}
-
-	// Add `%C2` at the end of the map to make sure it does not replace the combinator before everything else
-	replaceMap['%C2'] = '\uFFFD';
-
-	const entries = Object.keys(replaceMap);
-
-	for (const key of entries) {
-		// Replace all decoded components
-		input = input.replace(new RegExp(key, 'g'), replaceMap[key]);
-	}
-
-	return input;
-}
-
-function decodeUriComponent(encodedURI) {
-	if (typeof encodedURI !== 'string') {
-		throw new TypeError('Expected `encodedURI` to be of type `string`, got `' + typeof encodedURI + '`');
-	}
-
-	try {
-		// Try the built in decoder first
-		return decodeURIComponent(encodedURI);
-	} catch {
-		// Fallback to a more advanced decoder
-		return customDecodeURIComponent(encodedURI);
-	}
-}
-
-function includeKeys(object, predicate) {
-	const result = {};
-
-	if (Array.isArray(predicate)) {
-		for (const key of predicate) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor?.enumerable) {
-				Object.defineProperty(result, key, descriptor);
-			}
-		}
-	} else {
-		// `Reflect.ownKeys()` is required to retrieve symbol properties
-		for (const key of Reflect.ownKeys(object)) {
-			const descriptor = Object.getOwnPropertyDescriptor(object, key);
-			if (descriptor.enumerable) {
-				const value = object[key];
-				if (predicate(key, value, object)) {
-					Object.defineProperty(result, key, descriptor);
-				}
-			}
-		}
-	}
-
-	return result;
-}
-
-function splitOnFirst(string, separator) {
-	if (!(typeof string === 'string' && typeof separator === 'string')) {
-		throw new TypeError('Expected the arguments to be of type `string`');
-	}
-
-	if (string === '' || separator === '') {
-		return [];
-	}
-
-	const separatorIndex = string.indexOf(separator);
-
-	if (separatorIndex === -1) {
-		return [];
-	}
-
-	return [
-		string.slice(0, separatorIndex),
-		string.slice(separatorIndex + separator.length)
-	];
-}
-
-const isNullOrUndefined$1 = value => value === null || value === undefined;
-
-// eslint-disable-next-line unicorn/prefer-code-point
-const strictUriEncode = string => encodeURIComponent(string).replaceAll(/[!'()*]/g, x => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
-
-const encodeFragmentIdentifier = Symbol('encodeFragmentIdentifier');
-
-function encoderForArrayFormat(options) {
-	switch (options.arrayFormat) {
-		case 'index': {
-			return key => (result, value) => {
-				const index = result.length;
-
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result, [encode(key, options), '[', index, ']'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[', encode(index, options), ']=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'bracket': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), '[]'].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '[]=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						[encode(key, options), ':list='].join(''),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), ':list=', encode(value, options)].join(''),
-				];
-			};
-		}
-
-		case 'comma':
-		case 'separator':
-		case 'bracket-separator': {
-			const keyValueSeparator = options.arrayFormat === 'bracket-separator'
-				? '[]='
-				: '=';
-
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				// Translate null to an empty string so that it doesn't serialize as 'null'
-				value = value === null ? '' : value;
-
-				if (result.length === 0) {
-					return [[encode(key, options), keyValueSeparator, encode(value, options)].join('')];
-				}
-
-				return [[result, encode(value, options)].join(options.arrayFormatSeparator)];
-			};
-		}
-
-		default: {
-			return key => (result, value) => {
-				if (
-					value === undefined
-					|| (options.skipNull && value === null)
-					|| (options.skipEmptyString && value === '')
-				) {
-					return result;
-				}
-
-				if (value === null) {
-					return [
-						...result,
-						encode(key, options),
-					];
-				}
-
-				return [
-					...result,
-					[encode(key, options), '=', encode(value, options)].join(''),
-				];
-			};
-		}
-	}
-}
-
-function parserForArrayFormat(options) {
-	let result;
-
-	switch (options.arrayFormat) {
-		case 'index': {
-			return (key, value, accumulator) => {
-				result = /\[(\d*)]$/.exec(key);
-
-				key = key.replace(/\[\d*]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = {};
-				}
-
-				accumulator[key][result[1]] = value;
-			};
-		}
-
-		case 'bracket': {
-			return (key, value, accumulator) => {
-				result = /(\[])$/.exec(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'colon-list-separator': {
-			return (key, value, accumulator) => {
-				result = /(:list)$/.exec(key);
-				key = key.replace(/:list$/, '');
-
-				if (!result) {
-					accumulator[key] = value;
-					return;
-				}
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = [value];
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], value];
-			};
-		}
-
-		case 'comma':
-		case 'separator': {
-			return (key, value, accumulator) => {
-				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
-				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
-				accumulator[key] = newValue;
-			};
-		}
-
-		case 'bracket-separator': {
-			return (key, value, accumulator) => {
-				const isArray = /(\[])$/.test(key);
-				key = key.replace(/\[]$/, '');
-
-				if (!isArray) {
-					accumulator[key] = value ? decode(value, options) : value;
-					return;
-				}
-
-				const arrayValue = value === null
-					? []
-					: decode(value, options).split(options.arrayFormatSeparator);
-
-				if (accumulator[key] === undefined) {
-					accumulator[key] = arrayValue;
-					return;
-				}
-
-				accumulator[key] = [...accumulator[key], ...arrayValue];
-			};
-		}
-
-		default: {
-			return (key, value, accumulator) => {
-				if (accumulator[key] === undefined) {
-					accumulator[key] = value;
-					return;
-				}
-
-				accumulator[key] = [...[accumulator[key]].flat(), value];
-			};
-		}
-	}
-}
-
-function validateArrayFormatSeparator(value) {
-	if (typeof value !== 'string' || value.length !== 1) {
-		throw new TypeError('arrayFormatSeparator must be single character string');
-	}
-}
-
-function encode(value, options) {
-	if (options.encode) {
-		return options.strict ? strictUriEncode(value) : encodeURIComponent(value);
-	}
-
-	return value;
-}
-
-function decode(value, options) {
-	if (options.decode) {
-		return decodeUriComponent(value);
-	}
-
-	return value;
-}
-
-function keysSorter(input) {
-	if (Array.isArray(input)) {
-		return input.sort();
-	}
-
-	if (typeof input === 'object') {
-		return keysSorter(Object.keys(input))
-			.sort((a, b) => Number(a) - Number(b))
-			.map(key => input[key]);
-	}
-
-	return input;
-}
-
-function removeHash(input) {
-	const hashStart = input.indexOf('#');
-	if (hashStart !== -1) {
-		input = input.slice(0, hashStart);
-	}
-
-	return input;
-}
-
-function getHash(url) {
-	let hash = '';
-	const hashStart = url.indexOf('#');
-	if (hashStart !== -1) {
-		hash = url.slice(hashStart);
-	}
-
-	return hash;
-}
-
-function parseValue(value, options, type) {
-	if (type === 'string' && typeof value === 'string') {
-		return value;
-	}
-
-	if (typeof type === 'function' && typeof value === 'string') {
-		return type(value);
-	}
-
-	if (type === 'boolean' && value === null) {
-		return true;
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
-		return value.toLowerCase() === '1';
-	}
-
-	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
-		return [value];
-	}
-
-	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return [Number(value)];
-	}
-
-	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
-		return value.toLowerCase() === 'true';
-	}
-
-	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
-		return Number(value);
-	}
-
-	return value;
-}
-
-function extract(input) {
-	input = removeHash(input);
-	const queryStart = input.indexOf('?');
-	if (queryStart === -1) {
-		return '';
-	}
-
-	return input.slice(queryStart + 1);
-}
-
-function parse$3(query, options) {
-	options = {
-		decode: true,
-		sort: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		parseNumbers: false,
-		parseBooleans: false,
-		types: Object.create(null),
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const formatter = parserForArrayFormat(options);
-
-	// Create an object with no prototype
-	const returnValue = Object.create(null);
-
-	if (typeof query !== 'string') {
-		return returnValue;
-	}
-
-	query = query.trim().replace(/^[?#&]/, '');
-
-	if (!query) {
-		return returnValue;
-	}
-
-	for (const parameter of query.split('&')) {
-		if (parameter === '') {
-			continue;
-		}
-
-		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
-
-		let [key, value] = splitOnFirst(parameter_, '=');
-
-		if (key === undefined) {
-			key = parameter_;
-		}
-
-		// Missing `=` should be `null`:
-		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
-		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
-		formatter(decode(key, options), value, returnValue);
-	}
-
-	for (const [key, value] of Object.entries(returnValue)) {
-		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
-			for (const [key2, value2] of Object.entries(value)) {
-				const typeOption = options.types[key];
-				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
-				value[key2] = parseValue(value2, options, type);
-			}
-		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
-			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
-		} else {
-			returnValue[key] = parseValue(value, options, options.types[key]);
-		}
-	}
-
-	if (options.sort === false) {
-		return returnValue;
-	}
-
-	// TODO: Remove the use of `reduce`.
-	// eslint-disable-next-line unicorn/no-array-reduce
-	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
-		const value = returnValue[key];
-		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
-		return result;
-	}, Object.create(null));
-}
-
-function stringify(object, options) {
-	if (!object) {
-		return '';
-	}
-
-	options = {
-		encode: true,
-		strict: true,
-		arrayFormat: 'none',
-		arrayFormatSeparator: ',',
-		...options,
-	};
-
-	validateArrayFormatSeparator(options.arrayFormatSeparator);
-
-	const shouldFilter = key => (
-		(options.skipNull && isNullOrUndefined$1(object[key]))
-		|| (options.skipEmptyString && object[key] === '')
-	);
-
-	const formatter = encoderForArrayFormat(options);
-
-	const objectCopy = {};
-
-	for (const [key, value] of Object.entries(object)) {
-		if (!shouldFilter(key)) {
-			objectCopy[key] = value;
-		}
-	}
-
-	const keys = Object.keys(objectCopy);
-
-	if (options.sort !== false) {
-		keys.sort(options.sort);
-	}
-
-	return keys.map(key => {
-		let value = object[key];
-
-		// Apply replacer function if provided
-		if (options.replacer) {
-			value = options.replacer(key, value);
-
-			// If replacer returns undefined, skip this key
-			if (value === undefined) {
-				return '';
-			}
-		}
-
-		if (value === undefined) {
-			return '';
-		}
-
-		if (value === null) {
-			return encode(key, options);
-		}
-
-		if (Array.isArray(value)) {
-			if (value.length === 0 && options.arrayFormat === 'bracket-separator') {
-				return encode(key, options) + '[]';
-			}
-
-			// Apply replacer to array elements if provided
-			// Note: We don't re-apply replacer to the array itself, only to elements
-			let processedArray = value;
-			if (options.replacer) {
-				processedArray = value.map((item, index) =>
-					options.replacer(`${key}[${index}]`, item),
-				).filter(item => item !== undefined);
-			}
-
-			return processedArray
-				.reduce(formatter(key), [])
-				.join('&');
-		}
-
-		return encode(key, options) + '=' + encode(value, options);
-	}).filter(x => x.length > 0).join('&');
-}
-
-function parseUrl(url, options) {
-	options = {
-		decode: true,
-		...options,
-	};
-
-	let [url_, hash] = splitOnFirst(url, '#');
-
-	if (url_ === undefined) {
-		url_ = url;
-	}
-
-	return {
-		url: url_?.split('?')?.[0] ?? '',
-		query: parse$3(extract(url), options),
-		...(options && options.parseFragmentIdentifier && hash ? {fragmentIdentifier: decode(hash, options)} : {}),
-	};
-}
-
-function stringifyUrl(object, options) {
-	options = {
-		encode: true,
-		strict: true,
-		[encodeFragmentIdentifier]: true,
-		...options,
-	};
-
-	const url = removeHash(object.url).split('?')[0] || '';
-	const queryFromUrl = extract(object.url);
-
-	const query = {
-		...parse$3(queryFromUrl, {sort: false, ...options}),
-		...object.query,
-	};
-
-	let queryString = stringify(query, options);
-	queryString &&= `?${queryString}`;
-
-	let hash = getHash(object.url);
-	if (typeof object.fragmentIdentifier === 'string') {
-		const urlObjectForFragmentEncode = new URL(url);
-		urlObjectForFragmentEncode.hash = object.fragmentIdentifier;
-		hash = options[encodeFragmentIdentifier] ? urlObjectForFragmentEncode.hash : `#${object.fragmentIdentifier}`;
-	}
-
-	return `${url}${queryString}${hash}`;
-}
-
-function pick$3(input, filter, options) {
-	options = {
-		parseFragmentIdentifier: true,
-		[encodeFragmentIdentifier]: false,
-		...options,
-	};
-
-	const {url, query, fragmentIdentifier} = parseUrl(input, options);
-
-	return stringifyUrl({
-		url,
-		query: includeKeys(query, filter),
-		fragmentIdentifier,
-	}, options);
-}
-
-function exclude(input, filter, options) {
-	const exclusionFilter = Array.isArray(filter) ? key => !filter.includes(key) : (key, value) => !filter(key, value);
-
-	return pick$3(input, exclusionFilter, options);
-}
-
-var queryString = /*#__PURE__*/Object.freeze({
-    __proto__: null,
-    exclude: exclude,
-    extract: extract,
-    parse: parse$3,
-    parseUrl: parseUrl,
-    pick: pick$3,
-    stringify: stringify,
-    stringifyUrl: stringifyUrl
-});
-
 /**
- * Storage abstraction for testable localStorage access
- *
- * @module utils/storage
+ * UI and timing constants used across the application.
+ * Centralizes magic numbers for easier maintenance and configuration.
  */
+// =============================================================================
+// UI Constants
+// =============================================================================
+/** Modal overlay z-index to ensure modals appear above other content */
+var MODAL_Z_INDEX = 2000;
+/** Delay before showing submit feedback in milliseconds */
+var SUBMIT_FEEDBACK_DELAY_MS = 2000;
+/** Delay for BPMN renderer initialization in milliseconds */
+var RENDER_DELAY_MS = 1500;
+/** Initial delay for BPMN zoom reset in milliseconds */
+var ZOOM_RESET_DELAY_INITIAL_MS = 100;
+/** Final delay for BPMN zoom reset in milliseconds */
+var ZOOM_RESET_DELAY_FINAL_MS = 300;
+// =============================================================================
+// Pagination Constants
+// =============================================================================
+/** Default page size for paginated lists */
+var DEFAULT_PAGE_SIZE = 50;
+/** Number of history records requested in each REST API page */
+var HISTORY_API_PAGE_SIZE = 100;
+// =============================================================================
+// BPMN Viewer Constants
+// =============================================================================
+/** Zoom increment step for BPMN viewer controls */
+var ZOOM_INCREMENT = 0.1;
+// =============================================================================
+// Executed Path Constants
+// =============================================================================
+/** Stroke width of an executed sequence flow that was traversed once */
+var EXECUTED_PATH_STROKE_WIDTH = 4;
+/** Stroke width added per doubling of the traversal count */
+var EXECUTED_PATH_STROKE_WIDTH_STEP = 2;
+/** Upper bound on the stroke width of an executed sequence flow */
+var EXECUTED_PATH_STROKE_WIDTH_MAX = 12;
+// =============================================================================
+// Heatmap Constants
+// =============================================================================
 /**
- * Default localStorage implementation
+ * Layer index of the heatmap. Negative puts it *below* diagram-js's base layer, so
+ * element borders, labels and flows stay crisp on top of the heat rather than being
+ * tinted by it. Shapes paint a near-opaque white fill, so the heat reads as a halo
+ * around them rather than a wash over them.
  */
-var LocalStorageAdapter = /** @class */ (function () {
-    function LocalStorageAdapter() {
-    }
-    /** Get a value from localStorage */
-    LocalStorageAdapter.prototype.get = function (key) {
-        try {
-            return localStorage.getItem(key);
-        }
-        catch (_a) {
-            return null;
-        }
-    };
-    /** Set a value in localStorage */
-    LocalStorageAdapter.prototype.set = function (key, value) {
-        try {
-            localStorage.setItem(key, value);
-        }
-        catch (_a) {
-            // Storage may be unavailable or full
-            console.warn("Failed to save to localStorage: ".concat(key));
-        }
-    };
-    /** Remove a value from localStorage */
-    LocalStorageAdapter.prototype.remove = function (key) {
-        try {
-            localStorage.removeItem(key);
-        }
-        catch (_a) {
-            // Storage may be unavailable
-        }
-    };
-    return LocalStorageAdapter;
-}());
-/** Default storage instance using localStorage */
-var currentStorage = new LocalStorageAdapter();
+var HEATMAP_LAYER_INDEX = -1;
+/** Opacity of the heatmap layer. It sits behind the diagram, so it can be strong */
+var HEATMAP_OPACITY = 0.85;
+/** Gaussian blur applied to the whole heatmap group, in diagram units */
+var HEATMAP_BLUR = 12;
+/** Blob radius as a multiple of half the element's longest side */
+var HEATMAP_RADIUS_SCALE = 2.1;
+/** Smallest blob radius, so events and gateways still register */
+var HEATMAP_MIN_RADIUS = 46;
+/** Exponent lifting mid-range heat; 1 is a straight ratio, lower spreads the middle */
+var HEATMAP_GAMMA = 0.7;
+/** How much of a blob's radius follows intensity rather than the element's size */
+var HEATMAP_BLOOM = 0.35;
+/** Samples taken from the colour ramp to build the filter's transfer tables */
+var HEATMAP_RAMP_SAMPLES = 12;
+/** Width of the density smear drawn along a sequence flow, in diagram units */
+var HEATMAP_PATH_WIDTH = 30;
+/** Density floor, so a cold-but-executed element still joins the field */
+var HEATMAP_MIN_DENSITY = 0.1;
 /**
- * Get the current storage instance
- * @returns The active storage implementation
+ * Amplifies the density field before it is coloured. Blurring spreads each
+ * contribution and so lowers its peak; without a gain the hottest element never
+ * reaches the top of the ramp and the map tops out orange.
  */
-function getStorage() {
-    return currentStorage;
-}
+var HEATMAP_DENSITY_GAIN = 1.25;
+/** Exponent on the opacity curve; above 1 it holds cold regions back */
+var HEATMAP_ALPHA_EXPONENT = 1.6;
+/** Slope of the opacity curve once it starts rising */
+var HEATMAP_ALPHA_SLOPE = 2.1;
 
-/** Time constants for duration calculations */
-var TIME_CONSTANTS = {
-    MS_PER_SECOND: 1000,
-    SECONDS_PER_MINUTE: 60,
-    MINUTES_PER_HOUR: 60,
-    HOURS_PER_DAY: 24,
-    PADDING_THRESHOLD: 10,
-    MS_DIVISOR: 100,
-};
-/**
- * Sort activities by end time in descending order (most recent first)
- * Activities without an endTime are treated as current (using Date.now())
- * @param activities - Array of activities with optional endTime
- * @returns New sorted array (does not mutate original)
- */
-var sortActivitiesByEndTime = function (activities) {
-    return __spreadArray$1([], activities, true).sort(function (a, b) {
-        var aTime = a.endTime ? new Date(a.endTime).getTime() : Date.now();
-        var bTime = b.endTime ? new Date(b.endTime).getTime() : Date.now();
-        return bTime - aTime; // Descending order (most recent first)
-    });
-};
-/**
- * Sort items by name in ascending order (alphabetical)
- * @param items - Array of items with optional name field
- * @returns New sorted array (does not mutate original)
- */
-var sortByName = function (items) {
-    return __spreadArray$1([], items, true).sort(function (a, b) {
-        var _a, _b;
-        var aName = (_a = a.name) !== null && _a !== void 0 ? _a : '';
-        var bName = (_b = b.name) !== null && _b !== void 0 ? _b : '';
-        return aName.localeCompare(bName);
-    });
-};
-/**
- * Create a map of activity instance IDs to decision IDs
- * @param decisions - Array of decision instances
- * @returns Map from activityInstanceId to decision id
- */
-var mapDecisionsByActivity = function (decisions) {
-    return new Map(decisions
-        .filter(function (d) {
-        return d.id !== null && d.id !== undefined && d.activityInstanceId !== null && d.activityInstanceId !== undefined;
-    })
-        .map(function (decision) { return [decision.activityInstanceId, decision.id]; }));
-};
-/**
- * Convert a duration in milliseconds to a human-readable time string
- * @param duration - Duration in milliseconds
- * @returns Formatted time string (HH:MM:SS.m)
- */
-var asctime = function (duration) {
-    var milliseconds = parseInt(String((duration % TIME_CONSTANTS.MS_PER_SECOND) / TIME_CONSTANTS.MS_DIVISOR), TIME_CONSTANTS.PADDING_THRESHOLD);
-    var seconds = Math.floor((duration / TIME_CONSTANTS.MS_PER_SECOND) % TIME_CONSTANTS.SECONDS_PER_MINUTE);
-    var minutes = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE)) % TIME_CONSTANTS.MINUTES_PER_HOUR);
-    var hours = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE * TIME_CONSTANTS.MINUTES_PER_HOUR)) %
-        TIME_CONSTANTS.HOURS_PER_DAY);
-    var hoursStr = hours < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(hours)) : String(hours);
-    var minutesStr = minutes < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(minutes)) : String(minutes);
-    var secondsStr = seconds < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(seconds)) : String(seconds);
-    return "".concat(hoursStr, ":").concat(minutesStr, ":").concat(secondsStr, ".").concat(String(milliseconds));
-};
-var SETTINGS_KEY = 'minimal-history-plugin';
-/** Default maximum results for API queries */
-var DEFAULT_MAX_RESULTS = 1000;
-/** Default settings when none are stored */
-var DEFAULT_SETTINGS = {
-    leftPaneSize: null,
-    topPaneSize: null,
-    maxResults: DEFAULT_MAX_RESULTS,
-};
-/**
- * Parse stored settings JSON safely
- * @param jsonString - JSON string from localStorage
- * @returns Parsed settings or empty object
- */
-function parseStoredSettings(jsonString) {
-    if (jsonString === null) {
-        return {};
-    }
-    try {
-        return JSON.parse(jsonString);
-    }
-    catch (_a) {
-        return {};
-    }
-}
-/**
- * Load plugin settings from localStorage and URL hash
- * @returns Merged plugin settings
- */
-var loadSettings = function () {
-    var _a, _b, _c;
-    var storage = getStorage();
-    var hashSplit = location.hash.split('?', 1)[0];
-    var parsed = queryString.parse(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
-    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
-    var autoRefreshParam = parsed['autoRefresh'];
-    var showHistoricBadgesParam = parsed['showHistoricBadges'];
-    var showSequenceFlowParam = parsed['showSequenceFlow'];
-    var showHeatmapParam = parsed['showHeatmap'];
-    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
-    var maxResultsParam = parsed['maxResults'];
-    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
-    return {
-        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
-        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
-        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
-        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
-        // Kept separate from showHeatmap: that one drives the definition diagram's
-        // statistics button, where it also implies the badges are on. Sharing it would
-        // mean switching heat on here silently switched badges on over there.
-        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
-        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
-        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
-        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
-    };
-};
-/**
- * Save plugin settings to storage
- * @param settings - The settings to save
- */
-var saveSettings = function (settings) {
-    var storage = getStorage();
-    storage.set(SETTINGS_KEY, JSON.stringify(settings));
-};
-/**
- * Checks whether a process instance is still running (active or suspended, not ended).
- * An instance is considered running if:
- * 1. State is explicitly ACTIVE or SUSPENDED
- * 2. Or endTime is not set, and state is not a terminated/completed state
- *
- * @param instance - Process instance with optional state and endTime
- * @param instance.state - The state of the process instance
- * @param instance.endTime - The end time of the process instance
- * @returns True if the process instance is still running
- */
-var isProcessInstanceRunning = function (instance) {
-    var _a;
-    var stateUpper = (_a = instance.state) === null || _a === void 0 ? void 0 : _a.toUpperCase();
-    if (stateUpper === 'ACTIVE' || stateUpper === 'SUSPENDED') {
-        return true;
-    }
-    if (stateUpper === 'COMPLETED' || stateUpper === 'EXTERNALLY_TERMINATED' || stateUpper === 'INTERNALLY_TERMINATED') {
-        return false;
-    }
-    return !instance.endTime;
-};
-
-/**
- * Gets the configured max results setting as a string for API params.
- * @returns The max results value from settings as a string
- */
-function getMaxResultsParam() {
-    return String(loadSettings().maxResults);
-}
 /** Cache TTL duration in minutes */
 var CACHE_TTL_MINUTES = 5;
 /** Seconds per minute */
@@ -4065,10 +3210,6 @@ var get$2 = function (api, path, params, options) { return __awaiter(void 0, voi
                     api.engineApi = "".concat(api.baseApi, "/engine/").concat(api.engine);
                 }
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
                 return [4 /*yield*/, fetchFn(url, __assign({ method: 'get', headers: headers(api) }, ((options === null || options === void 0 ? void 0 : options.signal) ? { signal: options.signal } : {})))];
@@ -4104,10 +3245,6 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
         switch (_a.label) {
             case 0:
                 params = params !== null && params !== void 0 ? params : {};
-                if (['/history/activity-instance', '/history/variable-instance', '/history/decision-instance'].includes(path) &&
-                    !params['maxResults']) {
-                    params['maxResults'] = getMaxResultsParam();
-                }
                 query = new URLSearchParams(params).toString();
                 body = payload !== null && payload !== void 0 ? payload : null;
                 url = query ? "".concat(api.engineApi).concat(path, "?").concat(query) : "".concat(api.engineApi).concat(path);
@@ -4133,9 +3270,155 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
         }
     });
 }); };
-// =============================================================================
-// Typed API Client Functions
-// =============================================================================
+/**
+ * Parses a pagination parameter and rejects values that cannot safely be sent as offsets or limits.
+ * @param value - Raw query parameter value
+ * @param fallback - Value to use when the parameter is omitted
+ * @param minimum - Smallest accepted integer
+ * @param path - Endpoint used for the error message
+ * @returns Parsed pagination parameter
+ */
+function parseHistoryPaginationParam(value, fallback, minimum, path) {
+    if (value === undefined) {
+        return fallback;
+    }
+    var parsed = Number(value);
+    if (value.trim() === '' || !Number.isSafeInteger(parsed) || parsed < minimum) {
+        throw new RangeError("Invalid history pagination parameters for ".concat(path));
+    }
+    return parsed;
+}
+/**
+ * Prepares query parameters and endpoint-specific ordering for paged history loading.
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @returns Pagination, query filters, and activity output ordering
+ */
+function prepareHistoryQuery(path, params) {
+    var query = __assign({}, params);
+    var maxResults = parseHistoryPaginationParam(query['maxResults'], Infinity, 1, path);
+    var firstResult = parseHistoryPaginationParam(query['firstResult'], 0, 0, path);
+    delete query['maxResults'];
+    delete query['firstResult'];
+    var hasRequestedSort = query['sortBy'] !== undefined || query['sortOrder'] !== undefined;
+    var isDefaultActivitySort = path === '/history/activity-instance' && !hasRequestedSort;
+    var shouldSortActivityStartTime = isDefaultActivitySort ||
+        (path === '/history/activity-instance' && query['sortBy'] === 'startTime' && query['sortOrder'] === 'desc');
+    if (isDefaultActivitySort) {
+        query['sortBy'] = Number.isFinite(maxResults) ? 'startTime' : 'activityInstanceId';
+        query['sortOrder'] = Number.isFinite(maxResults) ? 'desc' : 'asc';
+    }
+    else if (!hasRequestedSort && path === '/history/decision-instance') {
+        query['sortBy'] = 'evaluationTime';
+        query['sortOrder'] = 'desc';
+    }
+    else if (!hasRequestedSort && path === '/history/variable-instance') {
+        query['sortBy'] = 'instanceId';
+        query['sortOrder'] = 'asc';
+    }
+    return { query: query, maxResults: maxResults, firstResult: firstResult, shouldSortActivityStartTime: shouldSortActivityStartTime };
+}
+/**
+ * Reads a returned record's unique identifier when the API supplied one.
+ * @param record - A history API result
+ * @returns The record id, or undefined when it is absent or not a string
+ */
+function historyRecordId(record) {
+    if (typeof record !== 'object' || record === null || !('id' in record)) {
+        return undefined;
+    }
+    var id = record.id;
+    return typeof id === 'string' && id !== '' ? id : undefined;
+}
+/**
+ * Appends new records without exceeding the caller's total cap.
+ * @param records - Accumulated unique records
+ * @param page - Newly returned page
+ * @param seenIds - IDs already added
+ * @param maxResults - Maximum unique records to keep
+ */
+function appendUniqueHistoryRecords(records, page, seenIds, maxResults) {
+    for (var _i = 0, page_1 = page; _i < page_1.length; _i++) {
+        var record = page_1[_i];
+        var id = historyRecordId(record);
+        if (id !== undefined && seenIds.has(id)) {
+            continue;
+        }
+        if (records.length >= maxResults) {
+            return;
+        }
+        records.push(record);
+        if (id !== undefined) {
+            seenIds.add(id);
+        }
+    }
+}
+/**
+ * Fetches a history collection in bounded pages while preserving any caller limit.
+ * @param api - The API configuration object
+ * @param path - The history collection endpoint
+ * @param params - Filters, ordering, and optional result limit
+ * @param options - Optional request options, such as an abort signal
+ * @returns All matching records, or the explicitly requested bounded result window
+ */
+function getHistoryCollection(api_1, path_1) {
+    return __awaiter(this, arguments, void 0, function (api, path, params, options) {
+        var prepared, records, seenIds, firstResult, pageSize, page;
+        if (params === void 0) { params = {}; }
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    prepared = prepareHistoryQuery(path, params);
+                    records = [];
+                    seenIds = new Set();
+                    firstResult = prepared.firstResult;
+                    _a.label = 1;
+                case 1:
+                    if (!(records.length < prepared.maxResults)) return [3 /*break*/, 3];
+                    pageSize = Math.min(HISTORY_API_PAGE_SIZE, prepared.maxResults - records.length);
+                    return [4 /*yield*/, get$2(api, path, __assign(__assign({}, prepared.query), { firstResult: String(firstResult), maxResults: String(pageSize) }), options)];
+                case 2:
+                    page = (_a.sent());
+                    if (!Array.isArray(page)) {
+                        throw new Error("History collection ".concat(path, " returned a non-array response"));
+                    }
+                    appendUniqueHistoryRecords(records, page, seenIds, prepared.maxResults);
+                    if (page.length < pageSize) {
+                        return [3 /*break*/, 3];
+                    }
+                    firstResult += page.length;
+                    return [3 /*break*/, 1];
+                case 3:
+                    if (prepared.shouldSortActivityStartTime) {
+                        records.sort(function (left, right) {
+                            return compareActivityStartTime(left, right);
+                        });
+                    }
+                    return [2 /*return*/, records];
+            }
+        });
+    });
+}
+/**
+ * Sorts activity instances newest-started first, using their IDs to break timestamp ties.
+ * @param left - First activity instance
+ * @param right - Second activity instance
+ * @returns Sort order for Array.sort
+ */
+function compareActivityStartTime(left, right) {
+    var _a, _b;
+    var leftTime = left.startTime ? Date.parse(left.startTime) : Number.NaN;
+    var rightTime = right.startTime ? Date.parse(right.startTime) : Number.NaN;
+    var hasLeftTime = Number.isFinite(leftTime);
+    var hasRightTime = Number.isFinite(rightTime);
+    if (hasLeftTime && hasRightTime && leftTime !== rightTime) {
+        return rightTime - leftTime;
+    }
+    if (hasLeftTime !== hasRightTime) {
+        return hasLeftTime ? -1 : 1;
+    }
+    return ((_a = left.id) !== null && _a !== void 0 ? _a : '').localeCompare((_b = right.id) !== null && _b !== void 0 ? _b : '');
+}
 /**
  * Fetches historic activity instances for a process instance.
  * @param api - The API configuration object
@@ -4146,10 +3429,7 @@ var post = function (api, path, params, payload) { return __awaiter(void 0, void
 function getActivities(api, processInstanceId, params) {
     return __awaiter(this, void 0, void 0, function () {
         return __generator(this, function (_a) {
-            switch (_a.label) {
-                case 0: return [4 /*yield*/, get$2(api, '/history/activity-instance', __assign({ processInstanceId: processInstanceId }, params))];
-                case 1: return [2 /*return*/, (_a.sent())];
-            }
+            return [2 /*return*/, getHistoryCollection(api, '/history/activity-instance', __assign({ processInstanceId: processInstanceId }, params))];
         });
     });
 }
@@ -4213,10 +3493,26 @@ function getActivityHistoryPage(api, processInstanceId, maxResults) {
  */
 function getVariables(api, processInstanceId, params) {
     return __awaiter(this, void 0, void 0, function () {
+        var variables;
         return __generator(this, function (_a) {
             switch (_a.label) {
-                case 0: return [4 /*yield*/, get$2(api, '/history/variable-instance', __assign({ processInstanceId: processInstanceId }, params))];
-                case 1: return [2 /*return*/, (_a.sent())];
+                case 0: return [4 /*yield*/, getHistoryCollection(api, '/history/variable-instance', __assign({ processInstanceId: processInstanceId }, params))];
+                case 1:
+                    variables = _a.sent();
+                    if ((params === null || params === void 0 ? void 0 : params['sortBy']) !== undefined || (params === null || params === void 0 ? void 0 : params['sortOrder']) !== undefined) {
+                        return [2 /*return*/, variables];
+                    }
+                    return [2 /*return*/, __spreadArray$1([], variables, true).sort(function (a, b) {
+                            var _a, _b;
+                            var parsedATime = a.createTime ? Date.parse(a.createTime) : Number.NaN;
+                            var parsedBTime = b.createTime ? Date.parse(b.createTime) : Number.NaN;
+                            var aTime = Number.isFinite(parsedATime) ? parsedATime : Number.NEGATIVE_INFINITY;
+                            var bTime = Number.isFinite(parsedBTime) ? parsedBTime : Number.NEGATIVE_INFINITY;
+                            if (aTime !== bTime) {
+                                return bTime - aTime;
+                            }
+                            return ((_a = a.id) !== null && _a !== void 0 ? _a : '').localeCompare((_b = b.id) !== null && _b !== void 0 ? _b : '');
+                        })];
             }
         });
     });
@@ -4231,10 +3527,7 @@ function getVariables(api, processInstanceId, params) {
 function getDecisions(api, processInstanceId, params) {
     return __awaiter(this, void 0, void 0, function () {
         return __generator(this, function (_a) {
-            switch (_a.label) {
-                case 0: return [4 /*yield*/, get$2(api, '/history/decision-instance', __assign({ processInstanceId: processInstanceId }, params))];
-                case 1: return [2 /*return*/, (_a.sent())];
-            }
+            return [2 /*return*/, getHistoryCollection(api, '/history/decision-instance', __assign({ processInstanceId: processInstanceId }, params))];
         });
     });
 }
@@ -6231,7 +5524,7 @@ function buildMatchFn(args) {
       args.parsePatterns[args.defaultParseWidth];
 
     const key = Array.isArray(parsePatterns)
-      ? findIndex$2(parsePatterns, (pattern) => pattern.test(matchedString))
+      ? findIndex$1(parsePatterns, (pattern) => pattern.test(matchedString))
       : // [TODO] -- I challenge you to fix the type
         findKey(parsePatterns, (pattern) => pattern.test(matchedString));
 
@@ -6261,7 +5554,7 @@ function findKey(object, predicate) {
   return undefined;
 }
 
-function findIndex$2(array, predicate) {
+function findIndex$1(array, predicate) {
   for (let key = 0; key < array.length; key++) {
     if (predicate(array[key])) {
       return key;
@@ -10805,7 +10098,7 @@ const unescapedLatinCharacterRegExp = /[a-zA-Z]/;
  * })
  * //=> Sun Feb 28 2010 00:00:00
  */
-function parse$2(dateStr, formatStr, referenceDate, options) {
+function parse$3(dateStr, formatStr, referenceDate, options) {
   const invalidDate = () => constructFrom(options?.in || referenceDate, NaN);
   const defaultOptions = getDefaultOptions();
   const locale = options?.locale ?? defaultOptions.locale ?? enUS;
@@ -14165,7 +13458,7 @@ function parseDate(value, dateFormat, locale, strictParsing, refDate) {
     var formats = Array.isArray(dateFormat) ? dateFormat : [dateFormat];
     for (var _i = 0, formats_1 = formats; _i < formats_1.length; _i++) {
         var format_1 = formats_1[_i];
-        var parsedDate = parse$2(value, format_1, refDate, {
+        var parsedDate = parse$3(value, format_1, refDate, {
             locale: localeObject});
         if (isValid(parsedDate) &&
             (!strictParsing || value === formatDate$1(parsedDate, format_1, locale))) {
@@ -19741,7 +19034,7 @@ var DatePicker = /** @class */ (function (_super) {
 var PRESELECT_CHANGE_VIA_INPUT = "input";
 var PRESELECT_CHANGE_VIA_NAVIGATE = "navigate";
 
-___$insertStylesToHeader("@charset \"UTF-8\";\n.react-datepicker__navigation-icon::before, .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  border-color: #ccc;\n  border-style: solid;\n  border-width: 3px 3px 0 0;\n  content: \"\";\n  display: block;\n  height: 9px;\n  position: absolute;\n  top: 6px;\n  width: 9px;\n}\n\n.react-datepicker__sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n.react-datepicker-wrapper {\n  display: inline-block;\n  padding: 0;\n  border: 0;\n}\n\n.react-datepicker {\n  font-family: \"Helvetica Neue\", helvetica, arial, sans-serif;\n  font-size: 0.8rem;\n  background-color: #fff;\n  color: #000;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  display: inline-block;\n  position: relative;\n  line-height: initial;\n}\n\n.react-datepicker--time-only .react-datepicker__time-container {\n  border-left: 0;\n}\n\n.react-datepicker--time-only .react-datepicker__time,\n.react-datepicker--time-only .react-datepicker__time-box {\n  border-bottom-left-radius: 0.375em;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker-popper {\n  z-index: 1;\n  line-height: 0;\n}\n\n.react-datepicker-popper .react-datepicker__triangle {\n  stroke: #aeaeae;\n}\n\n.react-datepicker-popper[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker-popper[data-placement^=top] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-middle[data-placement^=bottom] .react-datepicker__triangle, .react-datepicker-popper--header-bottom[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-bottom[data-placement^=top] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker__header {\n  text-align: center;\n  background-color: #f0f0f0;\n  border-bottom: 1px solid #aeaeae;\n  border-top-left-radius: 0.3rem;\n  padding: 8px 0;\n  position: relative;\n}\n\n.react-datepicker__header--time {\n  padding-bottom: 8px;\n  padding-left: 5px;\n  padding-right: 5px;\n}\n\n.react-datepicker__header--time:not(.react-datepicker__header--time--only) {\n  border-top-left-radius: 0;\n}\n\n.react-datepicker__header:not(.react-datepicker__header--has-time-select, .react-datepicker__header--middle, .react-datepicker__header--bottom) {\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__header--middle {\n  border-top: 1px solid #aeaeae;\n  border-radius: 0;\n  margin-top: 4px;\n}\n\n.react-datepicker__header--bottom {\n  border-bottom: none;\n  border-top: 1px solid #aeaeae;\n  border-radius: 0 0 0.3rem 0.3rem;\n}\n\n.react-datepicker__header-wrapper {\n  position: relative;\n}\n\n.react-datepicker__header-wrapper .react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 2px;\n}\n\n.react-datepicker__year-dropdown-container--select,\n.react-datepicker__month-dropdown-container--select,\n.react-datepicker__month-year-dropdown-container--select,\n.react-datepicker__year-dropdown-container--scroll,\n.react-datepicker__month-dropdown-container--scroll,\n.react-datepicker__month-year-dropdown-container--scroll {\n  display: inline-block;\n  margin: 0 15px;\n}\n\n.react-datepicker__month-select,\n.react-datepicker__year-select,\n.react-datepicker__month-year-select {\n  background-color: transparent;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  color: inherit;\n  cursor: pointer;\n  font-family: inherit;\n  font-size: inherit;\n  margin-top: 5px;\n  padding: 2px 5px;\n}\n\n.react-datepicker__month-select:focus-visible,\n.react-datepicker__year-select:focus-visible,\n.react-datepicker__month-year-select:focus-visible {\n  outline: auto 1px;\n}\n\n.react-datepicker__current-month,\n.react-datepicker-time__header,\n.react-datepicker-year-header {\n  margin-top: 0;\n  color: #000;\n  font-weight: bold;\n  font-size: 0.944rem;\n}\n\nh2.react-datepicker__current-month {\n  padding: 0;\n  margin: 0;\n}\n\n.react-datepicker-time__header {\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation {\n  align-items: center;\n  background: none;\n  display: flex;\n  justify-content: center;\n  text-align: center;\n  cursor: pointer;\n  position: absolute;\n  top: 2px;\n  padding: 0;\n  border: none;\n  z-index: 1;\n  height: 32px;\n  width: 32px;\n  text-indent: -999em;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation--previous {\n  left: 2px;\n}\n\n.react-datepicker__navigation--next {\n  right: 2px;\n}\n\n.react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 85px;\n}\n\n.react-datepicker__navigation--years {\n  position: relative;\n  top: 0;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__navigation--years-previous {\n  top: 4px;\n}\n\n.react-datepicker__navigation--years-upcoming {\n  top: -4px;\n}\n\n.react-datepicker__navigation:hover *::before {\n  border-color: rgb(165.75, 165.75, 165.75);\n}\n\n.react-datepicker__navigation-icon {\n  position: relative;\n  top: -1px;\n  font-size: 20px;\n  width: 0;\n}\n\n.react-datepicker__navigation-icon--next {\n  left: -2px;\n}\n\n.react-datepicker__navigation-icon--next::before {\n  transform: rotate(45deg);\n  left: -7px;\n}\n\n.react-datepicker__navigation-icon--previous {\n  right: -2px;\n}\n\n.react-datepicker__navigation-icon--previous::before {\n  transform: rotate(225deg);\n  right: -7px;\n}\n\n.react-datepicker__month-container {\n  float: left;\n}\n\n.react-datepicker__year {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__year-wrapper {\n  display: flex;\n  flex-wrap: wrap;\n  max-width: 180px;\n}\n\n.react-datepicker__year .react-datepicker__year-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__month {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__month .react-datepicker__month-text,\n.react-datepicker__month .react-datepicker__quarter-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__input-time-container {\n  clear: both;\n  width: 100%;\n  float: left;\n  margin: 5px 0 10px 15px;\n  text-align: left;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__caption {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input {\n  display: inline-block;\n  margin-left: 10px;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input {\n  width: auto;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-inner-spin-button,\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-outer-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time] {\n  -moz-appearance: textfield;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__delimiter {\n  margin-left: 5px;\n  display: inline-block;\n}\n\n.react-datepicker__time-container {\n  float: right;\n  border-left: 1px solid #aeaeae;\n  width: 85px;\n}\n\n.react-datepicker__time-container--with-today-button {\n  display: inline;\n  border: 1px solid #aeaeae;\n  border-radius: 0.375em;\n  position: absolute;\n  right: -87px;\n  top: 0;\n}\n\n.react-datepicker__time-container .react-datepicker__time {\n  position: relative;\n  background: white;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {\n  width: 85px;\n  overflow-x: hidden;\n  margin: 0 auto;\n  text-align: center;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list {\n  list-style: none;\n  margin: 0;\n  height: calc(195px + 1.0625em);\n  overflow-y: scroll;\n  padding-right: 0;\n  padding-left: 0;\n  width: 100%;\n  box-sizing: content-box;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {\n  height: 30px;\n  padding: 5px 10px;\n  white-space: nowrap;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {\n  cursor: pointer;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {\n  background-color: #216ba5;\n  color: white;\n  font-weight: bold;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {\n  background-color: #216ba5;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {\n  color: #ccc;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled:hover {\n  cursor: default;\n  background-color: transparent;\n}\n\n.react-datepicker__week-number {\n  color: #ccc;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable {\n  cursor: pointer;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable:not(.react-datepicker__week-number--selected):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__week-number--selected {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__week-number--selected:hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n}\n\n.react-datepicker__day-names {\n  text-align: center;\n  white-space: nowrap;\n  margin-bottom: -8px;\n}\n\n.react-datepicker__week {\n  white-space: nowrap;\n}\n\n.react-datepicker__day-name,\n.react-datepicker__day,\n.react-datepicker__time-name {\n  color: #000;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__day-name--disabled,\n.react-datepicker__day--disabled,\n.react-datepicker__time-name--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day,\n.react-datepicker__month-text,\n.react-datepicker__quarter-text,\n.react-datepicker__year-text {\n  cursor: pointer;\n}\n\n.react-datepicker__day:not([aria-disabled=true]):hover,\n.react-datepicker__month-text:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text:not([aria-disabled=true]):hover,\n.react-datepicker__year-text:not([aria-disabled=true]):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__day--today,\n.react-datepicker__month-text--today,\n.react-datepicker__quarter-text--today,\n.react-datepicker__year-text--today {\n  font-weight: bold;\n}\n\n.react-datepicker__day--highlighted,\n.react-datepicker__month-text--highlighted,\n.react-datepicker__quarter-text--highlighted,\n.react-datepicker__year-text--highlighted {\n  border-radius: 0.3rem;\n  background-color: #3dcc4a;\n  color: #fff;\n}\n\n.react-datepicker__day--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--highlighted:not([aria-disabled=true]):hover {\n  background-color: rgb(49.8551020408, 189.6448979592, 62.5632653061);\n}\n\n.react-datepicker__day--highlighted-custom-1,\n.react-datepicker__month-text--highlighted-custom-1,\n.react-datepicker__quarter-text--highlighted-custom-1,\n.react-datepicker__year-text--highlighted-custom-1 {\n  color: magenta;\n}\n\n.react-datepicker__day--highlighted-custom-2,\n.react-datepicker__month-text--highlighted-custom-2,\n.react-datepicker__quarter-text--highlighted-custom-2,\n.react-datepicker__year-text--highlighted-custom-2 {\n  color: green;\n}\n\n.react-datepicker__day--holidays,\n.react-datepicker__month-text--holidays,\n.react-datepicker__quarter-text--holidays,\n.react-datepicker__year-text--holidays {\n  position: relative;\n  border-radius: 0.3rem;\n  background-color: #ff6803;\n  color: #fff;\n}\n\n.react-datepicker__day--holidays .overlay,\n.react-datepicker__month-text--holidays .overlay,\n.react-datepicker__quarter-text--holidays .overlay,\n.react-datepicker__year-text--holidays .overlay {\n  position: absolute;\n  bottom: 100%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__day--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--holidays:not([aria-disabled=true]):hover {\n  background-color: rgb(207, 82.9642857143, 0);\n}\n\n.react-datepicker__day--holidays:hover .overlay,\n.react-datepicker__month-text--holidays:hover .overlay,\n.react-datepicker__quarter-text--holidays:hover .overlay,\n.react-datepicker__year-text--holidays:hover .overlay {\n  visibility: visible;\n  opacity: 1;\n}\n\n.react-datepicker__day--selected, .react-datepicker__day--in-selecting-range, .react-datepicker__day--in-range,\n.react-datepicker__month-text--selected,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--selected,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--selected,\n.react-datepicker__year-text--in-selecting-range,\n.react-datepicker__year-text--in-range {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__day--selected:not([aria-disabled=true]):hover, .react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover, .react-datepicker__day--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n}\n\n.react-datepicker__day--keyboard-selected,\n.react-datepicker__month-text--keyboard-selected,\n.react-datepicker__quarter-text--keyboard-selected,\n.react-datepicker__year-text--keyboard-selected {\n  border-radius: 0.3rem;\n  background-color: rgb(186.25, 217.0833333333, 241.25);\n  color: rgb(0, 0, 0);\n}\n\n.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {\n  background-color: rgb(28.75, 93.2196969697, 143.75);\n  color: #fff;\n}\n\n.react-datepicker__day--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__month-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__quarter-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__year-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range) {\n  background-color: rgba(33, 107, 165, 0.5);\n}\n\n.react-datepicker__month--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range) {\n  background-color: #f0f0f0;\n  color: #000;\n}\n\n.react-datepicker__day--disabled,\n.react-datepicker__month-text--disabled,\n.react-datepicker__quarter-text--disabled,\n.react-datepicker__year-text--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day--disabled .overlay,\n.react-datepicker__month-text--disabled .overlay,\n.react-datepicker__quarter-text--disabled .overlay,\n.react-datepicker__year-text--disabled .overlay {\n  position: absolute;\n  bottom: 70%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__input-container {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n}\n\n.react-datepicker__input-container .react-datepicker__calendar-icon {\n  position: absolute;\n  padding: 0.625em;\n  box-sizing: content-box;\n}\n\n.react-datepicker__view-calendar-icon input {\n  padding: 6px 10px 5px 25px;\n}\n\n.react-datepicker__year-read-view,\n.react-datepicker__month-read-view,\n.react-datepicker__month-year-read-view {\n  border: 1px solid transparent;\n  border-radius: 0.3rem;\n  position: relative;\n}\n\n.react-datepicker__year-read-view:hover,\n.react-datepicker__month-read-view:hover,\n.react-datepicker__month-year-read-view:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__year-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__month-read-view--down-arrow {\n  border-top-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  transform: rotate(135deg);\n  right: -16px;\n  top: 0;\n}\n\n.react-datepicker__year-dropdown,\n.react-datepicker__month-dropdown,\n.react-datepicker__month-year-dropdown {\n  background-color: #f0f0f0;\n  position: absolute;\n  width: 50%;\n  left: 25%;\n  top: 30px;\n  z-index: 1;\n  text-align: center;\n  border-radius: 0.3rem;\n  border: 1px solid #aeaeae;\n}\n\n.react-datepicker__year-dropdown:hover,\n.react-datepicker__month-dropdown:hover,\n.react-datepicker__month-year-dropdown:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-dropdown--scrollable,\n.react-datepicker__month-dropdown--scrollable,\n.react-datepicker__month-year-dropdown--scrollable {\n  height: 150px;\n  overflow-y: scroll;\n}\n\n.react-datepicker__year-option,\n.react-datepicker__month-option,\n.react-datepicker__month-year-option {\n  line-height: 20px;\n  width: 100%;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__year-option:first-of-type,\n.react-datepicker__month-option:first-of-type,\n.react-datepicker__month-year-option:first-of-type {\n  border-top-left-radius: 0.3rem;\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:last-of-type,\n.react-datepicker__month-option:last-of-type,\n.react-datepicker__month-year-option:last-of-type {\n  -webkit-user-select: none;\n  -moz-user-select: none;\n  -ms-user-select: none;\n  user-select: none;\n  border-bottom-left-radius: 0.3rem;\n  border-bottom-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:hover,\n.react-datepicker__month-option:hover,\n.react-datepicker__month-year-option:hover {\n  background-color: #ccc;\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-upcoming {\n  border-bottom-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-previous {\n  border-top-color: rgb(178.5, 178.5, 178.5);\n}\n\n.react-datepicker__year-option--selected,\n.react-datepicker__month-option--selected,\n.react-datepicker__month-year-option--selected {\n  position: absolute;\n  left: 15px;\n}\n\n.react-datepicker__close-icon {\n  cursor: pointer;\n  background-color: transparent;\n  border: 0;\n  outline: 0;\n  padding: 0 6px 0 0;\n  position: absolute;\n  top: 0;\n  right: 0;\n  height: 100%;\n  display: table-cell;\n  vertical-align: middle;\n}\n\n.react-datepicker__close-icon::after {\n  cursor: pointer;\n  background-color: #216ba5;\n  color: #fff;\n  border-radius: 50%;\n  height: 16px;\n  width: 16px;\n  padding: 2px;\n  font-size: 12px;\n  line-height: 1;\n  text-align: center;\n  display: table-cell;\n  vertical-align: middle;\n  content: \"×\";\n}\n\n.react-datepicker__close-icon--disabled {\n  cursor: default;\n}\n\n.react-datepicker__close-icon--disabled::after {\n  cursor: default;\n  background-color: #ccc;\n}\n\n.react-datepicker__today-button {\n  background: #f0f0f0;\n  border-top: 1px solid #aeaeae;\n  cursor: pointer;\n  text-align: center;\n  font-weight: bold;\n  padding: 5px 0;\n  clear: left;\n}\n\n.react-datepicker__portal {\n  position: fixed;\n  width: 100vw;\n  height: 100vh;\n  background-color: rgba(0, 0, 0, 0.8);\n  left: 0;\n  top: 0;\n  justify-content: center;\n  align-items: center;\n  display: flex;\n  z-index: 2147483647;\n}\n\n.react-datepicker__children-container {\n  width: 17.25em;\n  margin: 0.5em;\n  padding-right: 0.25em;\n  padding-left: 0.25em;\n  height: auto;\n}\n\n.react-datepicker__aria-live {\n  position: absolute;\n  clip-path: circle(0);\n  border: 0;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  padding: 0;\n  width: 1px;\n  white-space: nowrap;\n}\n\n.react-datepicker__calendar-icon {\n  width: 1em;\n  height: 1em;\n  vertical-align: -0.125em;\n}\n\n.react-datepicker-popper-offset {\n  margin-top: -0.7em;\n}");
+___$insertStylesToHeader("@charset \"UTF-8\";\n.react-datepicker__navigation-icon::before, .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  border-color: #ccc;\n  border-style: solid;\n  border-width: 3px 3px 0 0;\n  content: \"\";\n  display: block;\n  height: 9px;\n  position: absolute;\n  top: 6px;\n  width: 9px;\n}\n\n.react-datepicker__sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n.react-datepicker-wrapper {\n  display: inline-block;\n  padding: 0;\n  border: 0;\n}\n\n.react-datepicker {\n  font-family: \"Helvetica Neue\", helvetica, arial, sans-serif;\n  font-size: 0.8rem;\n  background-color: #fff;\n  color: #000;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  display: inline-block;\n  position: relative;\n  line-height: initial;\n}\n\n.react-datepicker--time-only .react-datepicker__time-container {\n  border-left: 0;\n}\n\n.react-datepicker--time-only .react-datepicker__time,\n.react-datepicker--time-only .react-datepicker__time-box {\n  border-bottom-left-radius: 0.375em;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker-popper {\n  z-index: 1;\n  line-height: 0;\n}\n\n.react-datepicker-popper .react-datepicker__triangle {\n  stroke: #aeaeae;\n}\n\n.react-datepicker-popper[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker-popper[data-placement^=top] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-middle[data-placement^=bottom] .react-datepicker__triangle, .react-datepicker-popper--header-bottom[data-placement^=bottom] .react-datepicker__triangle {\n  fill: #fff;\n  color: #fff;\n}\n\n.react-datepicker-popper--header-bottom[data-placement^=top] .react-datepicker__triangle {\n  fill: #f0f0f0;\n  color: #f0f0f0;\n}\n\n.react-datepicker__header {\n  text-align: center;\n  background-color: #f0f0f0;\n  border-bottom: 1px solid #aeaeae;\n  border-top-left-radius: 0.3rem;\n  padding: 8px 0;\n  position: relative;\n}\n\n.react-datepicker__header--time {\n  padding-bottom: 8px;\n  padding-left: 5px;\n  padding-right: 5px;\n}\n\n.react-datepicker__header--time:not(.react-datepicker__header--time--only) {\n  border-top-left-radius: 0;\n}\n\n.react-datepicker__header:not(.react-datepicker__header--has-time-select, .react-datepicker__header--middle, .react-datepicker__header--bottom) {\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__header--middle {\n  border-top: 1px solid #aeaeae;\n  border-radius: 0;\n  margin-top: 4px;\n}\n\n.react-datepicker__header--bottom {\n  border-bottom: none;\n  border-top: 1px solid #aeaeae;\n  border-radius: 0 0 0.3rem 0.3rem;\n}\n\n.react-datepicker__header-wrapper {\n  position: relative;\n}\n\n.react-datepicker__header-wrapper .react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 2px;\n}\n\n.react-datepicker__year-dropdown-container--select,\n.react-datepicker__month-dropdown-container--select,\n.react-datepicker__month-year-dropdown-container--select,\n.react-datepicker__year-dropdown-container--scroll,\n.react-datepicker__month-dropdown-container--scroll,\n.react-datepicker__month-year-dropdown-container--scroll {\n  display: inline-block;\n  margin: 0 15px;\n}\n\n.react-datepicker__month-select,\n.react-datepicker__year-select,\n.react-datepicker__month-year-select {\n  background-color: transparent;\n  border: 1px solid #aeaeae;\n  border-radius: 0.3rem;\n  color: inherit;\n  cursor: pointer;\n  font-family: inherit;\n  font-size: inherit;\n  margin-top: 5px;\n  padding: 2px 5px;\n}\n\n.react-datepicker__month-select:focus-visible,\n.react-datepicker__year-select:focus-visible,\n.react-datepicker__month-year-select:focus-visible {\n  outline: auto 1px;\n}\n\n.react-datepicker__current-month,\n.react-datepicker-time__header,\n.react-datepicker-year-header {\n  margin-top: 0;\n  color: #000;\n  font-weight: bold;\n  font-size: 0.944rem;\n}\n\nh2.react-datepicker__current-month {\n  padding: 0;\n  margin: 0;\n}\n\n.react-datepicker-time__header {\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation {\n  align-items: center;\n  background: none;\n  display: flex;\n  justify-content: center;\n  text-align: center;\n  cursor: pointer;\n  position: absolute;\n  top: 2px;\n  padding: 0;\n  border: none;\n  z-index: 1;\n  height: 32px;\n  width: 32px;\n  text-indent: -999em;\n  overflow: hidden;\n}\n\n.react-datepicker__navigation--previous {\n  left: 2px;\n}\n\n.react-datepicker__navigation--next {\n  right: 2px;\n}\n\n.react-datepicker__navigation--next--with-time:not(.react-datepicker__navigation--next--with-today-button) {\n  right: 85px;\n}\n\n.react-datepicker__navigation--years {\n  position: relative;\n  top: 0;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__navigation--years-previous {\n  top: 4px;\n}\n\n.react-datepicker__navigation--years-upcoming {\n  top: -4px;\n}\n\n.react-datepicker__navigation:hover *::before {\n  border-color: rgb(65%, 65%, 65%);\n}\n\n.react-datepicker__navigation-icon {\n  position: relative;\n  top: -1px;\n  font-size: 20px;\n  width: 0;\n}\n\n.react-datepicker__navigation-icon--next {\n  left: -2px;\n}\n\n.react-datepicker__navigation-icon--next::before {\n  transform: rotate(45deg);\n  left: -7px;\n}\n\n.react-datepicker__navigation-icon--previous {\n  right: -2px;\n}\n\n.react-datepicker__navigation-icon--previous::before {\n  transform: rotate(225deg);\n  right: -7px;\n}\n\n.react-datepicker__month-container {\n  float: left;\n}\n\n.react-datepicker__year {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__year-wrapper {\n  display: flex;\n  flex-wrap: wrap;\n  max-width: 180px;\n}\n\n.react-datepicker__year .react-datepicker__year-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__month {\n  margin: 0.5em;\n  text-align: center;\n}\n\n.react-datepicker__month .react-datepicker__month-text,\n.react-datepicker__month .react-datepicker__quarter-text {\n  display: inline-block;\n  width: 5em;\n  margin: 2px;\n}\n\n.react-datepicker__input-time-container {\n  clear: both;\n  width: 100%;\n  float: left;\n  margin: 5px 0 10px 15px;\n  text-align: left;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__caption {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container {\n  display: inline-block;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input {\n  display: inline-block;\n  margin-left: 10px;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input {\n  width: auto;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-inner-spin-button,\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time]::-webkit-outer-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__input input[type=time] {\n  -moz-appearance: textfield;\n}\n\n.react-datepicker__input-time-container .react-datepicker-time__input-container .react-datepicker-time__delimiter {\n  margin-left: 5px;\n  display: inline-block;\n}\n\n.react-datepicker__time-container {\n  float: right;\n  border-left: 1px solid #aeaeae;\n  width: 85px;\n}\n\n.react-datepicker__time-container--with-today-button {\n  display: inline;\n  border: 1px solid #aeaeae;\n  border-radius: 0.375em;\n  position: absolute;\n  right: -87px;\n  top: 0;\n}\n\n.react-datepicker__time-container .react-datepicker__time {\n  position: relative;\n  background: white;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box {\n  width: 85px;\n  overflow-x: hidden;\n  margin: 0 auto;\n  text-align: center;\n  border-bottom-right-radius: 0.375em;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list {\n  list-style: none;\n  margin: 0;\n  height: calc(195px + 1.0625em);\n  overflow-y: scroll;\n  padding-right: 0;\n  padding-left: 0;\n  width: 100%;\n  box-sizing: content-box;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {\n  height: 30px;\n  padding: 5px 10px;\n  white-space: nowrap;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {\n  cursor: pointer;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected {\n  background-color: #216ba5;\n  color: white;\n  font-weight: bold;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {\n  background-color: #216ba5;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled {\n  color: #ccc;\n}\n\n.react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled:hover {\n  cursor: default;\n  background-color: transparent;\n}\n\n.react-datepicker__week-number {\n  color: #ccc;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable {\n  cursor: pointer;\n}\n\n.react-datepicker__week-number.react-datepicker__week-number--clickable:not(.react-datepicker__week-number--selected):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__week-number--selected {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__week-number--selected:hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n}\n\n.react-datepicker__day-names {\n  text-align: center;\n  white-space: nowrap;\n  margin-bottom: -8px;\n}\n\n.react-datepicker__week {\n  white-space: nowrap;\n}\n\n.react-datepicker__day-name,\n.react-datepicker__day,\n.react-datepicker__time-name {\n  color: #000;\n  display: inline-block;\n  width: 2.125em;\n  line-height: 2.125em;\n  text-align: center;\n  margin: 0.208em;\n}\n\n.react-datepicker__day-name--disabled,\n.react-datepicker__day--disabled,\n.react-datepicker__time-name--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day,\n.react-datepicker__month-text,\n.react-datepicker__quarter-text,\n.react-datepicker__year-text {\n  cursor: pointer;\n}\n\n.react-datepicker__day:not([aria-disabled=true]):hover,\n.react-datepicker__month-text:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text:not([aria-disabled=true]):hover,\n.react-datepicker__year-text:not([aria-disabled=true]):hover {\n  border-radius: 0.3rem;\n  background-color: #f0f0f0;\n}\n\n.react-datepicker__day--today,\n.react-datepicker__month-text--today,\n.react-datepicker__quarter-text--today,\n.react-datepicker__year-text--today {\n  font-weight: bold;\n}\n\n.react-datepicker__day--highlighted,\n.react-datepicker__month-text--highlighted,\n.react-datepicker__quarter-text--highlighted,\n.react-datepicker__year-text--highlighted {\n  border-radius: 0.3rem;\n  background-color: #3dcc4a;\n  color: #fff;\n}\n\n.react-datepicker__day--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--highlighted:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--highlighted:not([aria-disabled=true]):hover {\n  background-color: rgb(19.5510204082%, 74.3705482193%, 24.5346138455%);\n}\n\n.react-datepicker__day--highlighted-custom-1,\n.react-datepicker__month-text--highlighted-custom-1,\n.react-datepicker__quarter-text--highlighted-custom-1,\n.react-datepicker__year-text--highlighted-custom-1 {\n  color: magenta;\n}\n\n.react-datepicker__day--highlighted-custom-2,\n.react-datepicker__month-text--highlighted-custom-2,\n.react-datepicker__quarter-text--highlighted-custom-2,\n.react-datepicker__year-text--highlighted-custom-2 {\n  color: green;\n}\n\n.react-datepicker__day--holidays,\n.react-datepicker__month-text--holidays,\n.react-datepicker__quarter-text--holidays,\n.react-datepicker__year-text--holidays {\n  position: relative;\n  border-radius: 0.3rem;\n  background-color: #ff6803;\n  color: #fff;\n}\n\n.react-datepicker__day--holidays .overlay,\n.react-datepicker__month-text--holidays .overlay,\n.react-datepicker__quarter-text--holidays .overlay,\n.react-datepicker__year-text--holidays .overlay {\n  position: absolute;\n  bottom: 100%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__day--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--holidays:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--holidays:not([aria-disabled=true]):hover {\n  background-color: rgb(81.1764705882%, 32.5350140056%, 0%);\n}\n\n.react-datepicker__day--holidays:hover .overlay,\n.react-datepicker__month-text--holidays:hover .overlay,\n.react-datepicker__quarter-text--holidays:hover .overlay,\n.react-datepicker__year-text--holidays:hover .overlay {\n  visibility: visible;\n  opacity: 1;\n}\n\n.react-datepicker__day--selected, .react-datepicker__day--in-selecting-range, .react-datepicker__day--in-range,\n.react-datepicker__month-text--selected,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--selected,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--selected,\n.react-datepicker__year-text--in-selecting-range,\n.react-datepicker__year-text--in-range {\n  border-radius: 0.3rem;\n  background-color: #216ba5;\n  color: #fff;\n}\n\n.react-datepicker__day--selected:not([aria-disabled=true]):hover, .react-datepicker__day--in-selecting-range:not([aria-disabled=true]):hover, .react-datepicker__day--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--in-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-selecting-range:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--in-range:not([aria-disabled=true]):hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n}\n\n.react-datepicker__day--keyboard-selected,\n.react-datepicker__month-text--keyboard-selected,\n.react-datepicker__quarter-text--keyboard-selected,\n.react-datepicker__year-text--keyboard-selected {\n  border-radius: 0.3rem;\n  background-color: rgb(73.0392156863%, 85.1307189542%, 94.6078431373%);\n  color: rgb(0, 0, 0);\n}\n\n.react-datepicker__day--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__month-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__quarter-text--keyboard-selected:not([aria-disabled=true]):hover,\n.react-datepicker__year-text--keyboard-selected:not([aria-disabled=true]):hover {\n  background-color: rgb(11.2745098039%, 36.5567439097%, 56.3725490196%);\n  color: #fff;\n}\n\n.react-datepicker__day--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__month-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__quarter-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range),\n.react-datepicker__year-text--in-selecting-range:not(.react-datepicker__day--in-range,\n.react-datepicker__month-text--in-range,\n.react-datepicker__quarter-text--in-range,\n.react-datepicker__year-text--in-range) {\n  background-color: rgba(33, 107, 165, 0.5);\n}\n\n.react-datepicker__month--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__day--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__month-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__quarter-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__month--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range),\n.react-datepicker__year--selecting-range .react-datepicker__year-text--in-range:not(.react-datepicker__day--in-selecting-range,\n.react-datepicker__month-text--in-selecting-range,\n.react-datepicker__quarter-text--in-selecting-range,\n.react-datepicker__year-text--in-selecting-range) {\n  background-color: #f0f0f0;\n  color: #000;\n}\n\n.react-datepicker__day--disabled,\n.react-datepicker__month-text--disabled,\n.react-datepicker__quarter-text--disabled,\n.react-datepicker__year-text--disabled {\n  cursor: default;\n  color: #ccc;\n}\n\n.react-datepicker__day--disabled .overlay,\n.react-datepicker__month-text--disabled .overlay,\n.react-datepicker__quarter-text--disabled .overlay,\n.react-datepicker__year-text--disabled .overlay {\n  position: absolute;\n  bottom: 70%;\n  left: 50%;\n  transform: translateX(-50%);\n  background-color: #333;\n  color: #fff;\n  padding: 4px;\n  border-radius: 4px;\n  white-space: nowrap;\n  visibility: hidden;\n  opacity: 0;\n  transition: visibility 0s, opacity 0.3s ease-in-out;\n}\n\n.react-datepicker__input-container {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n}\n\n.react-datepicker__input-container .react-datepicker__calendar-icon {\n  position: absolute;\n  padding: 0.625em;\n  box-sizing: content-box;\n}\n\n.react-datepicker__view-calendar-icon input {\n  padding: 6px 10px 5px 25px;\n}\n\n.react-datepicker__year-read-view,\n.react-datepicker__month-read-view,\n.react-datepicker__month-year-read-view {\n  border: 1px solid transparent;\n  border-radius: 0.3rem;\n  position: relative;\n}\n\n.react-datepicker__year-read-view:hover,\n.react-datepicker__month-read-view:hover,\n.react-datepicker__month-year-read-view:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__year-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view:hover .react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-year-read-view:hover .react-datepicker__month-read-view--down-arrow {\n  border-top-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-read-view--down-arrow,\n.react-datepicker__month-read-view--down-arrow,\n.react-datepicker__month-year-read-view--down-arrow {\n  transform: rotate(135deg);\n  right: -16px;\n  top: 0;\n}\n\n.react-datepicker__year-dropdown,\n.react-datepicker__month-dropdown,\n.react-datepicker__month-year-dropdown {\n  background-color: #f0f0f0;\n  position: absolute;\n  width: 50%;\n  left: 25%;\n  top: 30px;\n  z-index: 1;\n  text-align: center;\n  border-radius: 0.3rem;\n  border: 1px solid #aeaeae;\n}\n\n.react-datepicker__year-dropdown:hover,\n.react-datepicker__month-dropdown:hover,\n.react-datepicker__month-year-dropdown:hover {\n  cursor: pointer;\n}\n\n.react-datepicker__year-dropdown--scrollable,\n.react-datepicker__month-dropdown--scrollable,\n.react-datepicker__month-year-dropdown--scrollable {\n  height: 150px;\n  overflow-y: scroll;\n}\n\n.react-datepicker__year-option,\n.react-datepicker__month-option,\n.react-datepicker__month-year-option {\n  line-height: 20px;\n  width: 100%;\n  display: block;\n  margin-left: auto;\n  margin-right: auto;\n}\n\n.react-datepicker__year-option:first-of-type,\n.react-datepicker__month-option:first-of-type,\n.react-datepicker__month-year-option:first-of-type {\n  border-top-left-radius: 0.3rem;\n  border-top-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:last-of-type,\n.react-datepicker__month-option:last-of-type,\n.react-datepicker__month-year-option:last-of-type {\n  -webkit-user-select: none;\n  -moz-user-select: none;\n  -ms-user-select: none;\n  user-select: none;\n  border-bottom-left-radius: 0.3rem;\n  border-bottom-right-radius: 0.3rem;\n}\n\n.react-datepicker__year-option:hover,\n.react-datepicker__month-option:hover,\n.react-datepicker__month-year-option:hover {\n  background-color: #ccc;\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-upcoming,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-upcoming {\n  border-bottom-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-option:hover .react-datepicker__navigation--years-previous,\n.react-datepicker__month-year-option:hover .react-datepicker__navigation--years-previous {\n  border-top-color: rgb(70%, 70%, 70%);\n}\n\n.react-datepicker__year-option--selected,\n.react-datepicker__month-option--selected,\n.react-datepicker__month-year-option--selected {\n  position: absolute;\n  left: 15px;\n}\n\n.react-datepicker__close-icon {\n  cursor: pointer;\n  background-color: transparent;\n  border: 0;\n  outline: 0;\n  padding: 0 6px 0 0;\n  position: absolute;\n  top: 0;\n  right: 0;\n  height: 100%;\n  display: table-cell;\n  vertical-align: middle;\n}\n\n.react-datepicker__close-icon::after {\n  cursor: pointer;\n  background-color: #216ba5;\n  color: #fff;\n  border-radius: 50%;\n  height: 16px;\n  width: 16px;\n  padding: 2px;\n  font-size: 12px;\n  line-height: 1;\n  text-align: center;\n  display: table-cell;\n  vertical-align: middle;\n  content: \"×\";\n}\n\n.react-datepicker__close-icon--disabled {\n  cursor: default;\n}\n\n.react-datepicker__close-icon--disabled::after {\n  cursor: default;\n  background-color: #ccc;\n}\n\n.react-datepicker__today-button {\n  background: #f0f0f0;\n  border-top: 1px solid #aeaeae;\n  cursor: pointer;\n  text-align: center;\n  font-weight: bold;\n  padding: 5px 0;\n  clear: left;\n}\n\n.react-datepicker__portal {\n  position: fixed;\n  width: 100vw;\n  height: 100vh;\n  background-color: rgba(0, 0, 0, 0.8);\n  left: 0;\n  top: 0;\n  justify-content: center;\n  align-items: center;\n  display: flex;\n  z-index: 2147483647;\n}\n\n.react-datepicker__children-container {\n  width: 17.25em;\n  margin: 0.5em;\n  padding-right: 0.25em;\n  padding-left: 0.25em;\n  height: auto;\n}\n\n.react-datepicker__aria-live {\n  position: absolute;\n  clip-path: circle(0);\n  border: 0;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  padding: 0;\n  width: 1px;\n  white-space: nowrap;\n}\n\n.react-datepicker__calendar-icon {\n  width: 1em;\n  height: 1em;\n  vertical-align: -0.125em;\n}\n\n.react-datepicker-popper-offset {\n  margin-top: -0.7em;\n}");
 
 /**
  * Format a date for display
@@ -21225,114 +20518,76 @@ function requireComponent () {
 	if (hasRequiredComponent) return Component;
 	hasRequiredComponent = 1;
 
-	function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
-
 	Object.defineProperty(Component, "__esModule", {
 	  value: true
 	});
 	Component.CopyToClipboard = void 0;
-
-	var _react = _interopRequireDefault(requireReact());
-
 	var _copyToClipboard = _interopRequireDefault(requireCopyToClipboard());
-
+	var _react = _interopRequireDefault(requireReact());
 	var _excluded = ["text", "onCopy", "options", "children"];
-
-	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { "default": obj }; }
-
-	function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
-
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), true).forEach(function (key) { _defineProperty(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
-
-	function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
-
-	function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; var sourceKeys = Object.keys(source); var key, i; for (i = 0; i < sourceKeys.length; i++) { key = sourceKeys[i]; if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } return target; }
-
-	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
-
-	function _defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } }
-
-	function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _defineProperties(Constructor.prototype, protoProps); Object.defineProperty(Constructor, "prototype", { writable: false }); return Constructor; }
-
-	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function"); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, writable: true, configurable: true } }); Object.defineProperty(subClass, "prototype", { writable: false }); if (superClass) _setPrototypeOf(subClass, superClass); }
-
-	function _setPrototypeOf(o, p) { _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) { o.__proto__ = p; return o; }; return _setPrototypeOf(o, p); }
-
-	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = Reflect.construct(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
-
-	function _possibleConstructorReturn(self, call) { if (call && (_typeof(call) === "object" || typeof call === "function")) { return call; } else if (call !== void 0) { throw new TypeError("Derived constructors may only return object or undefined"); } return _assertThisInitialized(self); }
-
-	function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
-
-	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); return true; } catch (e) { return false; } }
-
-	function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
-
-	function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
-
-	var CopyToClipboard = /*#__PURE__*/function (_React$PureComponent) {
-	  _inherits(CopyToClipboard, _React$PureComponent);
-
-	  var _super = _createSuper(CopyToClipboard);
-
+	function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
+	function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+	function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+	function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), true).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+	function _objectWithoutProperties(e, t) { if (null == e) return {}; var o, r, i = _objectWithoutPropertiesLoose(e, t); if (Object.getOwnPropertySymbols) { var n = Object.getOwnPropertySymbols(e); for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]); } return i; }
+	function _objectWithoutPropertiesLoose(r, e) { if (null == r) return {}; var t = {}; for (var n in r) if ({}.hasOwnProperty.call(r, n)) { if (-1 !== e.indexOf(n)) continue; t[n] = r[n]; } return t; }
+	function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
+	function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
+	function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), Object.defineProperty(e, "prototype", { writable: false }), e; }
+	function _callSuper(t, o, e) { return o = _getPrototypeOf(o), _possibleConstructorReturn(t, _isNativeReflectConstruct() ? Reflect.construct(o, e || [], _getPrototypeOf(t).constructor) : o.apply(t, e)); }
+	function _possibleConstructorReturn(t, e) { if (e && ("object" == _typeof(e) || "function" == typeof e)) return e; if (void 0 !== e) throw new TypeError("Derived constructors may only return object or undefined"); return _assertThisInitialized(t); }
+	function _assertThisInitialized(e) { if (void 0 === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); return e; }
+	function _isNativeReflectConstruct() { try { var t = !Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); } catch (t) {} return (_isNativeReflectConstruct = function _isNativeReflectConstruct() { return !!t; })(); }
+	function _getPrototypeOf(t) { return _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function (t) { return t.__proto__ || Object.getPrototypeOf(t); }, _getPrototypeOf(t); }
+	function _inherits(t, e) { if ("function" != typeof e && null !== e) throw new TypeError("Super expression must either be null or a function"); t.prototype = Object.create(e && e.prototype, { constructor: { value: t, writable: true, configurable: true } }), Object.defineProperty(t, "prototype", { writable: false }), e && _setPrototypeOf(t, e); }
+	function _setPrototypeOf(t, e) { return _setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function (t, e) { return t.__proto__ = e, t; }, _setPrototypeOf(t, e); }
+	function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
+	function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+	function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+	var CopyToClipboard = Component.CopyToClipboard = /*#__PURE__*/function (_React$PureComponent) {
 	  function CopyToClipboard() {
 	    var _this;
-
 	    _classCallCheck(this, CopyToClipboard);
-
 	    for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
 	      args[_key] = arguments[_key];
 	    }
-
-	    _this = _super.call.apply(_super, [this].concat(args));
-
-	    _defineProperty(_assertThisInitialized(_this), "onClick", function (event) {
+	    _this = _callSuper(this, CopyToClipboard, [].concat(args));
+	    _defineProperty(_this, "onClick", function (event) {
 	      var _this$props = _this.props,
-	          text = _this$props.text,
-	          onCopy = _this$props.onCopy,
-	          children = _this$props.children,
-	          options = _this$props.options;
-
+	        text = _this$props.text,
+	        onCopy = _this$props.onCopy,
+	        children = _this$props.children,
+	        options = _this$props.options;
 	      var elem = _react["default"].Children.only(children);
-
 	      var result = (0, _copyToClipboard["default"])(text, options);
-
 	      if (onCopy) {
 	        onCopy(text, result);
-	      } // Bypass onClick if it was present
+	      }
 
-
-	      if (elem && elem.props && typeof elem.props.onClick === 'function') {
+	      // Bypass onClick if it was present
+	      if (elem !== null && elem !== void 0 && elem.props && typeof elem.props.onClick === 'function') {
 	        elem.props.onClick(event);
 	      }
 	    });
-
 	    return _this;
 	  }
-
-	  _createClass(CopyToClipboard, [{
+	  _inherits(CopyToClipboard, _React$PureComponent);
+	  return _createClass(CopyToClipboard, [{
 	    key: "render",
 	    value: function render() {
 	      var _this$props2 = this.props;
-	          _this$props2.text;
-	          _this$props2.onCopy;
-	          _this$props2.options;
-	          var children = _this$props2.children,
-	          props = _objectWithoutProperties(_this$props2, _excluded);
-
+	        _this$props2.text;
+	        _this$props2.onCopy;
+	        _this$props2.options;
+	        var children = _this$props2.children,
+	        props = _objectWithoutProperties(_this$props2, _excluded);
 	      var elem = _react["default"].Children.only(children);
-
 	      return /*#__PURE__*/_react["default"].cloneElement(elem, _objectSpread(_objectSpread({}, props), {}, {
 	        onClick: this.onClick
 	      }));
 	    }
 	  }]);
-
-	  return CopyToClipboard;
 	}(_react["default"].PureComponent);
-
-	Component.CopyToClipboard = CopyToClipboard;
-
 	_defineProperty(CopyToClipboard, "defaultProps", {
 	  onCopy: undefined,
 	  options: undefined
@@ -21348,8 +20603,7 @@ function requireLib$1 () {
 	hasRequiredLib$1 = 1;
 
 	var _require = requireComponent(),
-	    CopyToClipboard = _require.CopyToClipboard;
-
+	  CopyToClipboard = _require.CopyToClipboard;
 	CopyToClipboard.CopyToClipboard = CopyToClipboard;
 	lib$1 = CopyToClipboard;
 	return lib$1;
@@ -21368,12 +20622,12 @@ var DefaultContext = {
 var IconContext = React.createContext && /*#__PURE__*/React.createContext(DefaultContext);
 
 var _excluded = ["attr", "size", "title"];
-function _objectWithoutProperties(source, excluded) { if (source == null) return {}; var target = _objectWithoutPropertiesLoose(source, excluded); var key, i; if (Object.getOwnPropertySymbols) { var sourceSymbolKeys = Object.getOwnPropertySymbols(source); for (i = 0; i < sourceSymbolKeys.length; i++) { key = sourceSymbolKeys[i]; if (excluded.indexOf(key) >= 0) continue; if (!Object.prototype.propertyIsEnumerable.call(source, key)) continue; target[key] = source[key]; } } return target; }
-function _objectWithoutPropertiesLoose(source, excluded) { if (source == null) return {}; var target = {}; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { if (excluded.indexOf(key) >= 0) continue; target[key] = source[key]; } } return target; }
-function _extends$2() { _extends$2 = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends$2.apply(this, arguments); }
+function _objectWithoutProperties(e, t) { if (null == e) return {}; var o, r, i = _objectWithoutPropertiesLoose(e, t); if (Object.getOwnPropertySymbols) { var n = Object.getOwnPropertySymbols(e); for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]); } return i; }
+function _objectWithoutPropertiesLoose(r, e) { if (null == r) return {}; var t = {}; for (var n in r) if ({}.hasOwnProperty.call(r, n)) { if (-1 !== e.indexOf(n)) continue; t[n] = r[n]; } return t; }
+function _extends$2() { return _extends$2 = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends$2.apply(null, arguments); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), true).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
-function _defineProperty(obj, key, value) { key = _toPropertyKey(key); if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e; }
 function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == typeof i ? i : i + ""; }
 function _toPrimitive(t, r) { if ("object" != typeof t || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r); if ("object" != typeof i) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
 function Tree2Element(tree) {
@@ -21388,11 +20642,9 @@ function GenIcon(data) {
 }
 function IconBase(props) {
   var elem = conf => {
-    var {
-        attr,
-        size,
-        title
-      } = props,
+    var attr = props.attr,
+      size = props.size,
+      title = props.title,
       svgProps = _objectWithoutProperties(props, _excluded);
     var computedSize = size || conf.size || "1em";
     var className;
@@ -21416,10 +20668,10 @@ function IconBase(props) {
 }
 
 // THIS FILE IS AUTO GENERATED
-function HiCheck (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z","clipRule":"evenodd"},"child":[]}]})(props);
-}function HiClipboardCopy (props) {
+function HiClipboardCopy (props) {
   return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"d":"M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"},"child":[]},{"tag":"path","attr":{"d":"M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5zM15 11h2a1 1 0 110 2h-2v-2z"},"child":[]}]})(props);
+}function HiCheck (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 20 20","fill":"currentColor","aria-hidden":"true"},"child":[{"tag":"path","attr":{"fillRule":"evenodd","d":"M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z","clipRule":"evenodd"},"child":[]}]})(props);
 }
 
 var Clippy = function (_a) {
@@ -21457,14 +20709,14 @@ var Clippy = function (_a) {
 };
 
 // THIS FILE IS AUTO GENERATED
-function GoChevronDown (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
-}function GoChevronLeft (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M15.28 5.22a.75.75 0 0 1 0 1.06L9.56 12l5.72 5.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215l-6.25-6.25a.75.75 0 0 1 0-1.06l6.25-6.25a.75.75 0 0 1 1.06 0Z"},"child":[]}]})(props);
+function GoChevronUp (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M18.78 15.78a.749.749 0 0 1-1.06 0L12 10.061 6.28 15.78a.749.749 0 1 1-1.06-1.06l6.25-6.25a.749.749 0 0 1 1.06 0l6.25 6.25a.749.749 0 0 1 0 1.06Z"},"child":[]}]})(props);
 }function GoChevronRight (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"},"child":[]}]})(props);
-}function GoChevronUp (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M18.78 15.78a.749.749 0 0 1-1.06 0L12 10.061 6.28 15.78a.749.749 0 1 1-1.06-1.06l6.25-6.25a.749.749 0 0 1 1.06 0l6.25 6.25a.749.749 0 0 1 0 1.06Z"},"child":[]}]})(props);
+}function GoChevronLeft (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M15.28 5.22a.75.75 0 0 1 0 1.06L9.56 12l5.72 5.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215l-6.25-6.25a.75.75 0 0 1 0-1.06l6.25-6.25a.75.75 0 0 1 1.06 0Z"},"child":[]}]})(props);
+}function GoChevronDown (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24"},"child":[{"tag":"path","attr":{"d":"M5.22 8.22a.749.749 0 0 0 0 1.06l6.25 6.25a.749.749 0 0 0 1.06 0l6.25-6.25a.749.749 0 1 0-1.06-1.06L12 13.939 6.28 8.22a.749.749 0 0 0-1.06 0Z"},"child":[]}]})(props);
 }
 
 // THIS FILE IS AUTO GENERATED
@@ -21699,8 +20951,8 @@ var d$1,
   }()), m$1.exports),
   S = u$1(v$1);
 var z,
-  w,
-  g$1 = (p || (p = 1, f$1 = function e(t, i) {
+  g$1,
+  w = (p || (p = 1, f$1 = function e(t, i) {
     if (t === i) return true;
     if (t && i && "object" == typeof t && "object" == typeof i) {
       if (t.constructor !== i.constructor) return false;
@@ -21739,12 +20991,12 @@ var z,
     }
     return t != t && i != i;
   }), f$1),
-  y$1 = u$1(g$1);
+  y$1 = u$1(w);
 var b$1,
   I,
   x = u$1(function () {
-    if (w) return z;
-    w = 1;
+    if (g$1) return z;
+    g$1 = 1;
     var e = /^\s+|\s+$/g,
       t = /^[-+]0x[0-9a-f]+$/i,
       i = /^0b[01]+$/i,
@@ -21831,14 +21083,14 @@ var _ = u$1(function () {
         r = n;
       return s = n = void 0, l = t, o = e.apply(r, i);
     }
-    function w(e) {
+    function g(e) {
       var i = e - h;
       return void 0 === h || i >= t || i < 0 || v && e - l >= r;
     }
-    function g() {
+    function w() {
       var e = m();
-      if (w(e)) return y(e);
-      a = setTimeout(g, function (e) {
+      if (g(e)) return y(e);
+      a = setTimeout(w, function (e) {
         var i = t - (e - h);
         return v ? c(i, r - (e - l)) : i;
       }(e));
@@ -21848,14 +21100,14 @@ var _ = u$1(function () {
     }
     function b() {
       var e = m(),
-        i = w(e);
+        i = g(e);
       if (s = arguments, n = this, h = e, i) {
         if (void 0 === a) return function (e) {
-          return l = e, a = setTimeout(g, t), p ? z(e) : o;
+          return l = e, a = setTimeout(w, t), p ? z(e) : o;
         }(h);
-        if (v) return a = setTimeout(g, t), z(h);
+        if (v) return a = setTimeout(w, t), z(h);
       }
-      return void 0 === a && (a = setTimeout(g, t)), o;
+      return void 0 === a && (a = setTimeout(w, t)), o;
     }
     return t = f(t) || 0, d(i) && (p = !!i.leading, r = (v = "maxWait" in i) ? u(f(i.maxWait) || 0, t) : r, S = "trailing" in i ? !!i.trailing : S), b.cancel = function () {
       void 0 !== a && clearTimeout(a), l = 0, s = h = n = a = void 0;
@@ -21890,8 +21142,8 @@ function E$1(e) {
     if ("undefined" == typeof window || !("ResizeObserver" in window)) return;
     const e = new ResizeObserver(([e]) => {
       const t = "border-box" === o ? "borderBoxSize" : "device-pixel-content-box" === o ? "devicePixelContentBoxSize" : "contentBoxSize",
-        i = N(e, t, "inlineSize"),
-        s = N(e, t, "blockSize");
+        i = D(e, t, "inlineSize"),
+        s = D(e, t, "blockSize");
       if (c.current.width !== i || c.current.height !== s) {
         const _e2 = {
           width: i,
@@ -21910,16 +21162,16 @@ function E$1(e) {
     height: h
   };
 }
-function N(e, t, i) {
+function D(e, t, i) {
   return e[t] ? Array.isArray(e[t]) ? e[t][0][i] : e[t][i] : "contentBoxSize" === t ? e.contentRect["inlineSize" === i ? "width" : "height"] : void 0;
 }
-var L = "allotment-module_splitView__L-yRc",
-  D = "allotment-module_sashContainer__fzwJF",
-  O = "allotment-module_splitViewContainer__rQnVa",
-  M = "allotment-module_splitViewView__MGZ6O",
+var N = "allotment-module_splitView__L-yRc",
+  L = "allotment-module_sashContainer__fzwJF",
+  M = "allotment-module_splitViewContainer__rQnVa",
+  O = "allotment-module_splitViewView__MGZ6O",
   P = "allotment-module_vertical__WSwwa",
-  T = "allotment-module_horizontal__7doS8",
-  C$1 = "allotment-module_separatorBorder__x-rDS";
+  C$1 = "allotment-module_horizontal__7doS8",
+  T = "allotment-module_separatorBorder__x-rDS";
 let A$1,
   j$1 = false,
   F$1 = false;
@@ -21943,11 +21195,11 @@ function B(e, t) {
     s = i - t.length;
   return s >= 0 && e.slice(s, i) === t;
 }
-var R,
-  W$1 = {
+var G,
+  R = {
     exports: {}
   };
-var X = (R || (R = 1, function (e) {
+var W$1 = (G || (G = 1, function (e) {
     var t = Object.prototype.hasOwnProperty,
       i = "~";
     function s() {}
@@ -22048,8 +21300,8 @@ var X = (R || (R = 1, function (e) {
       var t;
       return e ? (t = i ? i + e : e, this._events[t] && o(this, t)) : (this._events = new s(), this._eventsCount = 0), this;
     }, a.prototype.off = a.prototype.removeListener, a.prototype.addListener = a.prototype.on, a.prefixed = i, a.EventEmitter = a, e.exports = a;
-  }(W$1)), W$1.exports),
-  G = u$1(X);
+  }(R)), R.exports),
+  X = u$1(W$1);
 function J(e, t) {
   const i = e.indexOf(t);
   i > -1 && (e.splice(i, 1), e.unshift(t));
@@ -22081,8 +21333,8 @@ let oe = function (e) {
     return e.Disabled = "DISABLED", e.Minimum = "MINIMUM", e.Maximum = "MAXIMUM", e.Enabled = "ENABLED", e;
   }({}),
   he = H ? 20 : 8;
-const le = new G();
-class ue extends G {
+const le = new X();
+class ue extends X {
   get state() {
     return this._state;
   }
@@ -22091,7 +21343,10 @@ class ue extends G {
   }
   constructor(e, t, i) {
     var _i$orientation;
-    super(), this.el = void 0, this.layoutProvider = void 0, this.orientation = void 0, this.size = void 0, this.hoverDelay = 300, this.hoverDelayer = _(e => e.classList.add("sash-hover", ne), this.hoverDelay), this._state = ae.Enabled, this.onPointerStart = e => {
+    super(), this.el = void 0, this.layoutProvider = void 0, this.orientation = void 0, this.size = void 0, this.hoverDelay = 300, this.hoverDelayer = _(e => e.classList.add("sash-hover", ne), this.hoverDelay), this.finishDrag = void 0, this._state = ae.Enabled, this.onDidChangeGlobalSize = e => {
+      this.size = e, this.layout();
+    }, this.onPointerStart = e => {
+      this.endDrag();
       const t = e.pageX,
         i = e.pageY,
         s = {
@@ -22100,8 +21355,10 @@ class ue extends G {
           startY: i,
           currentY: i
         };
-      this.el.classList.add("sash-active", re), this.emit("start", s), this.el.setPointerCapture(e.pointerId);
-      const n = e => {
+      this.el.classList.add("sash-active", re), this.emit("start", s);
+      const n = e.pointerId;
+      this.el.setPointerCapture(n);
+      const r = e => {
           e.preventDefault();
           const s = {
             startX: t,
@@ -22111,19 +21368,25 @@ class ue extends G {
           };
           this.emit("change", s);
         },
-        r = e => {
-          e.preventDefault(), this.el.classList.remove("sash-active", re), this.hoverDelayer.cancel(), this.emit("end"), this.el.releasePointerCapture(e.pointerId), window.removeEventListener("pointermove", n), window.removeEventListener("pointerup", r);
+        o = e => {
+          e.preventDefault(), a();
+        },
+        a = () => {
+          var _this$el$hasPointerCa, _this$el;
+          window.removeEventListener("pointermove", r), window.removeEventListener("pointerup", o), window.removeEventListener("pointercancel", a), (_this$el$hasPointerCa = (_this$el = this.el).hasPointerCapture) != null && _this$el$hasPointerCa.call(_this$el, n) && this.el.releasePointerCapture(n), this.el.classList.remove("sash-active", re), this.hoverDelayer.cancel(), this.finishDrag = void 0, this.emit("end");
         };
-      window.addEventListener("pointermove", n), window.addEventListener("pointerup", r);
+      this.finishDrag = a, window.addEventListener("pointermove", r), window.addEventListener("pointerup", o), window.addEventListener("pointercancel", a);
     }, this.onPointerDoublePress = () => {
       this.emit("reset");
     }, this.onMouseEnter = () => {
       this.el.classList.contains(re) ? (this.hoverDelayer.cancel(), this.el.classList.add("sash-hover", ne)) : this.hoverDelayer(this.el);
     }, this.onMouseLeave = () => {
       this.hoverDelayer.cancel(), this.el.classList.remove("sash-hover", ne);
-    }, this.el = document.createElement("div"), this.el.classList.add("sash", Z), this.el.dataset.testid = "sash", e.append(this.el), Y && this.el.classList.add("sash-mac", q), this.el.addEventListener("pointerdown", this.onPointerStart), this.el.addEventListener("dblclick", this.onPointerDoublePress), this.el.addEventListener("mouseenter", this.onMouseEnter), this.el.addEventListener("mouseleave", this.onMouseLeave), "number" == typeof i.size ? (this.size = i.size, i.orientation === oe.Vertical ? this.el.style.width = `${this.size}px` : this.el.style.height = `${this.size}px`) : (this.size = he, le.on("onDidChangeGlobalSize", e => {
-      this.size = e, this.layout();
-    })), this.layoutProvider = t, this.orientation = (_i$orientation = i.orientation) != null ? _i$orientation : oe.Vertical, this.orientation === oe.Horizontal ? (this.el.classList.add("sash-horizontal", se), this.el.classList.remove("sash-vertical", ee)) : (this.el.classList.remove("sash-horizontal", se), this.el.classList.add("sash-vertical", ee)), this.layout();
+    }, this.el = document.createElement("div"), this.el.classList.add("sash", Z), this.el.dataset.testid = "sash", e.append(this.el), Y && this.el.classList.add("sash-mac", q), this.el.addEventListener("pointerdown", this.onPointerStart), this.el.addEventListener("dblclick", this.onPointerDoublePress), this.el.addEventListener("mouseenter", this.onMouseEnter), this.el.addEventListener("mouseleave", this.onMouseLeave), "number" == typeof i.size ? (this.size = i.size, i.orientation === oe.Vertical ? this.el.style.width = `${this.size}px` : this.el.style.height = `${this.size}px`) : (this.size = he, le.on("onDidChangeGlobalSize", this.onDidChangeGlobalSize)), this.layoutProvider = t, this.orientation = (_i$orientation = i.orientation) != null ? _i$orientation : oe.Vertical, this.orientation === oe.Horizontal ? (this.el.classList.add("sash-horizontal", se), this.el.classList.remove("sash-vertical", ee)) : (this.el.classList.remove("sash-horizontal", se), this.el.classList.add("sash-vertical", ee)), this.layout();
+  }
+  endDrag() {
+    var _this$finishDrag;
+    (_this$finishDrag = this.finishDrag) == null || _this$finishDrag.call(this);
   }
   layout() {
     if (this.orientation === oe.Vertical) {
@@ -22135,7 +21398,7 @@ class ue extends G {
     }
   }
   dispose() {
-    this.el.removeEventListener("pointerdown", this.onPointerStart), this.el.removeEventListener("dblclick", this.onPointerDoublePress), this.el.removeEventListener("mouseenter", this.onMouseEnter), this.el.removeEventListener("mouseleave", () => this.onMouseLeave), this.el.remove();
+    this.endDrag(), this.el.removeEventListener("pointerdown", this.onPointerStart), this.el.removeEventListener("dblclick", this.onPointerDoublePress), this.el.removeEventListener("mouseenter", this.onMouseEnter), this.el.removeEventListener("mouseleave", this.onMouseLeave), le.off("onDidChangeGlobalSize", this.onDidChangeGlobalSize), this.hoverDelayer.cancel(), this.removeAllListeners(), this.el.remove();
   }
 }
 let ce;
@@ -22158,7 +21421,7 @@ let de = function (e) {
 }({});
 class fe {
   constructor(e, t, i) {
-    this.container = void 0, this.view = void 0, this._size = void 0, this._cachedVisibleSize = void 0, this.container = e, this.view = t, this.container.classList.add("split-view-view", M), this.container.dataset.testid = "split-view-view", "number" == typeof i ? (this._size = i, this._cachedVisibleSize = void 0, e.classList.add("split-view-view-visible")) : (this._size = 0, this._cachedVisibleSize = i.cachedVisibleSize);
+    this.container = void 0, this.view = void 0, this._size = void 0, this._cachedVisibleSize = void 0, this.container = e, this.view = t, this.container.classList.add("split-view-view", O), this.container.dataset.testid = "split-view-view", "number" == typeof i ? (this._size = i, this._cachedVisibleSize = void 0, e.classList.add("split-view-view-visible")) : (this._size = 0, this._cachedVisibleSize = i.cachedVisibleSize);
   }
   set size(e) {
     this._size = e;
@@ -22210,7 +21473,7 @@ class ve extends fe {
     this.container.style.top = `${e}px`, this.container.style.height = `${this.size}px`;
   }
 }
-class Se extends G {
+class Se extends X {
   get startSnappingEnabled() {
     return this._startSnappingEnabled;
   }
@@ -22226,9 +21489,9 @@ class Se extends G {
   constructor(e, t = {}, i, s, n) {
     var _t$orientation, _t$proportionalLayout;
     if (super(), this.onDidChange = void 0, this.onDidDragStart = void 0, this.onDidDragEnd = void 0, this.orientation = void 0, this.sashContainer = void 0, this.size = 0, this.contentSize = 0, this.proportions = void 0, this.viewItems = [], this.sashItems = [], this.sashDragState = void 0, this.proportionalLayout = void 0, this.getSashOrthogonalSize = void 0, this._startSnappingEnabled = true, this._endSnappingEnabled = true, this.onSashEnd = e => {
-      this.emit("sashchange", e), this.saveProportions();
+      this.sashDragState = void 0, this.emit("sashchange", e), this.saveProportions();
       for (const _e3 of this.viewItems) _e3.enabled = true;
-    }, this.orientation = (_t$orientation = t.orientation) != null ? _t$orientation : oe.Vertical, this.proportionalLayout = (_t$proportionalLayout = t.proportionalLayout) != null ? _t$proportionalLayout : true, this.getSashOrthogonalSize = t.getSashOrthogonalSize, i && (this.onDidChange = i), s && (this.onDidDragStart = s), n && (this.onDidDragEnd = n), this.sashContainer = document.createElement("div"), this.sashContainer.classList.add("sash-container", D), e.prepend(this.sashContainer), t.descriptor) {
+    }, this.orientation = (_t$orientation = t.orientation) != null ? _t$orientation : oe.Vertical, this.proportionalLayout = (_t$proportionalLayout = t.proportionalLayout) != null ? _t$proportionalLayout : true, this.getSashOrthogonalSize = t.getSashOrthogonalSize, i && (this.onDidChange = i), s && (this.onDidDragStart = s), n && (this.onDidDragEnd = n), this.sashContainer = document.createElement("div"), this.sashContainer.classList.add("sash-container", L), e.prepend(this.sashContainer), t.descriptor) {
       this.size = t.descriptor.size;
       for (const [_e4, _i] of t.descriptor.views.entries()) {
         const _t = _i.size,
@@ -22241,7 +21504,7 @@ class Se extends G {
   }
   addView(e, t, i, s = this.viewItems.length, n) {
     let r;
-    r = "number" == typeof i ? i : "split" === i.type ? this.getViewSize(i.index) / 2 : "invisible" === i.type ? {
+    this.endSashDrag(), r = "number" == typeof i ? i : "split" === i.type ? this.getViewSize(i.index) / 2 : "invisible" === i.type ? {
       cachedVisibleSize: i.cachedVisibleSize
     } : t.minimumSize;
     const o = this.orientation === oe.Vertical ? new ve(e, t, r) : new pe(e, t, r);
@@ -22293,6 +21556,7 @@ class Se extends G {
   }
   removeView(e, t) {
     if (e < 0 || e >= this.viewItems.length) throw new Error("Index out of bounds");
+    this.endSashDrag();
     const i = this.viewItems.splice(e, 1)[0].view;
     if (this.viewItems.length >= 1) {
       const _t3 = Math.max(e - 1, 0);
@@ -22332,10 +21596,11 @@ class Se extends G {
     t = Math.round(t), t = x(t, r.minimumSize, Math.min(r.maximumSize, this.size)), r.size = t, this.relayout(s, n);
   }
   resizeViews(e) {
-    for (let t = 0; t < e.length; t++) {
-      const i = this.viewItems[t];
-      let s = e[t];
-      s = Math.round(s), s = x(s, i.minimumSize, Math.min(i.maximumSize, this.size)), i.size = s;
+    const t = Math.min(e.length, this.viewItems.length);
+    for (let i = 0; i < t; i++) {
+      const _t5 = this.viewItems[i];
+      let s = e[i];
+      s = Math.round(s), s = x(s, _t5.minimumSize, Math.min(_t5.maximumSize, this.size)), _t5.size = s;
     }
     this.contentSize = this.viewItems.reduce((e, t) => e + t.size, 0), this.saveProportions(), this.layout(this.size);
   }
@@ -22355,7 +21620,7 @@ class Se extends G {
     let t = 0;
     for (const _i3 of this.viewItems) _i3.maximumSize - _i3.minimumSize > 0 && (e.push(_i3), t += _i3.size);
     const i = Math.floor(t / e.length);
-    for (const _t5 of e) _t5.size = x(i, _t5.minimumSize, _t5.maximumSize);
+    for (const _t6 of e) _t6.size = x(i, _t6.minimumSize, _t6.maximumSize);
     const s = K$1(0, this.viewItems.length),
       n = s.filter(e => this.viewItems[e].priority === de.Low),
       r = s.filter(e => this.viewItems[e].priority === de.High);
@@ -22390,19 +21655,19 @@ class Se extends G {
         f = this.findFirstSnapIndex(h);
       if ("number" == typeof d) {
         const _e6 = this.viewItems[d],
-          _t6 = Math.floor(_e6.viewMinimumSize / 2);
+          _t7 = Math.floor(_e6.viewMinimumSize / 2);
         s = {
           index: d,
-          limitDelta: _e6.visible ? r - _t6 : r + _t6,
+          limitDelta: _e6.visible ? r - _t7 : r + _t7,
           size: _e6.size
         };
       }
       if ("number" == typeof f) {
         const _e7 = this.viewItems[f],
-          _t7 = Math.floor(_e7.viewMinimumSize / 2);
+          _t8 = Math.floor(_e7.viewMinimumSize / 2);
         n = {
           index: f,
-          limitDelta: _e7.visible ? o + _t7 : o - _t7,
+          limitDelta: _e7.visible ? o + _t8 : o - _t8,
           size: _e7.size
         };
       }
@@ -22421,6 +21686,7 @@ class Se extends G {
   onSashChange({
     current: e
   }) {
+    if (!this.sashDragState) return;
     const {
       index: t,
       start: i,
@@ -22433,6 +21699,9 @@ class Se extends G {
     this.sashDragState.current = e;
     const h = e - i;
     this.resize(t, h, s, void 0, void 0, n, r, o, a), this.distributeEmptySpace(), this.layoutViews();
+  }
+  endSashDrag() {
+    for (const e of this.sashItems) e.sash.endDrag();
   }
   getSashPosition(e) {
     let t = 0;
@@ -22453,8 +21722,8 @@ class Se extends G {
       v = l.reduce((e, t) => e + (this.viewItems[t].maximumSize - i[t]), 0),
       S = 0 === u.length ? Number.POSITIVE_INFINITY : u.reduce((e, t) => e + (i[t] - this.viewItems[t].minimumSize), 0),
       z = 0 === u.length ? Number.NEGATIVE_INFINITY : u.reduce((e, t) => e + (i[t] - this.viewItems[t].maximumSize), 0),
-      w = Math.max(p, z, r),
-      g = Math.min(S, v, o);
+      g = Math.max(p, z, r),
+      w = Math.min(S, v, o);
     let y = false;
     if (a) {
       const _e0 = this.viewItems[a.index],
@@ -22467,15 +21736,15 @@ class Se extends G {
       y = _i5 !== _e1.visible, _e1.setVisible(_i5, h.size);
     }
     if (y) return this.resize(e, t, i, s, n, r, o);
-    for (let _e10 = 0, _i6 = t = x(t, w, g); _e10 < c.length; _e10++) {
-      const _t8 = c[_e10],
-        _s2 = x(m[_e10] + _i6, _t8.minimumSize, _t8.maximumSize);
-      _i6 -= _s2 - m[_e10], _t8.size = _s2;
+    for (let _e10 = 0, _i6 = t = x(t, g, w); _e10 < c.length; _e10++) {
+      const _t9 = c[_e10],
+        _s2 = x(m[_e10] + _i6, _t9.minimumSize, _t9.maximumSize);
+      _i6 -= _s2 - m[_e10], _t9.size = _s2;
     }
     for (let _e11 = 0, _i7 = t; _e11 < d.length; _e11++) {
-      const _t9 = d[_e11],
-        _s3 = x(f[_e11] - _i7, _t9.minimumSize, _t9.maximumSize);
-      _i7 += _s3 - f[_e11], _t9.size = _s3;
+      const _t0 = d[_e11],
+        _s3 = x(f[_e11] - _i7, _t0.minimumSize, _t0.maximumSize);
+      _i7 += _s3 - f[_e11], _t0.size = _s3;
     }
     return t;
   }
@@ -22489,9 +21758,9 @@ class Se extends G {
       a = s.filter(e => this.viewItems[e].priority === de.High);
     n.push(...a, ...o, ...r), "number" == typeof e && U(n, e);
     for (let _e12 = 0; 0 !== i && _e12 < n.length; _e12++) {
-      const _t0 = this.viewItems[n[_e12]],
-        _s4 = x(_t0.size + i, _t0.minimumSize, _t0.maximumSize);
-      i -= _s4 - _t0.size, _t0.size = _s4;
+      const _t1 = this.viewItems[n[_e12]],
+        _s4 = x(_t1.size + i, _t1.minimumSize, _t1.maximumSize);
+      i -= _s4 - _t1.size, _t1.size = _s4;
     }
   }
   layoutViews() {
@@ -22553,7 +21822,7 @@ class ze {
     return this.size;
   }
 }
-class we {
+class ge {
   constructor(e, t) {
     this.proportion = void 0, this.layoutService = void 0, this.proportion = e, this.layoutService = t;
   }
@@ -22561,7 +21830,7 @@ class we {
     return this.proportion * this.layoutService.getSize();
   }
 }
-class ge {
+class we {
   getPreferredSize() {}
 }
 class ye {
@@ -22573,31 +21842,31 @@ class ye {
       const t = e.trim();
       if (B(t, "%")) {
         const _e16 = Number(t.slice(0, -1)) / 100;
-        this.layoutStrategy = new we(_e16, this.layoutService);
+        this.layoutStrategy = new ge(_e16, this.layoutService);
       } else if (B(t, "px")) {
         const _e17 = Number(t.slice(0, -2)) / 100;
         this.layoutStrategy = new ze(_e17);
       } else if ("number" == typeof Number.parseFloat(t)) {
         const _e18 = Number.parseFloat(t);
         this.layoutStrategy = new ze(_e18);
-      } else this.layoutStrategy = new ge();
-    } else this.layoutStrategy = new ge();
+      } else this.layoutStrategy = new we();
+    } else this.layoutStrategy = new we();
   }
   constructor(e, t) {
     var _t$priority;
     if (this.minimumSize = 0, this.maximumSize = Number.POSITIVE_INFINITY, this.element = void 0, this.priority = void 0, this.snap = void 0, this.layoutService = void 0, this.layoutStrategy = void 0, this.layoutService = e, this.element = t.element, this.minimumSize = "number" == typeof t.minimumSize ? t.minimumSize : 30, this.maximumSize = "number" == typeof t.maximumSize ? t.maximumSize : Number.POSITIVE_INFINITY, "number" == typeof t.preferredSize) this.layoutStrategy = new ze(t.preferredSize);else if ("string" == typeof t.preferredSize) {
       const _e19 = t.preferredSize.trim();
       if (B(_e19, "%")) {
-        const _t1 = Number(_e19.slice(0, -1)) / 100;
-        this.layoutStrategy = new we(_t1, this.layoutService);
+        const _t10 = Number(_e19.slice(0, -1)) / 100;
+        this.layoutStrategy = new ge(_t10, this.layoutService);
       } else if (B(_e19, "px")) {
-        const _t10 = Number(_e19.slice(0, -2));
-        this.layoutStrategy = new ze(_t10);
-      } else if ("number" == typeof Number.parseFloat(_e19)) {
-        const _t11 = Number.parseFloat(_e19);
+        const _t11 = Number(_e19.slice(0, -2));
         this.layoutStrategy = new ze(_t11);
-      } else this.layoutStrategy = new ge();
-    } else this.layoutStrategy = new ge();
+      } else if ("number" == typeof Number.parseFloat(_e19)) {
+        const _t12 = Number.parseFloat(_e19);
+        this.layoutStrategy = new ze(_t12);
+      } else this.layoutStrategy = new we();
+    } else this.layoutStrategy = new we();
     this.priority = (_t$priority = t.priority) != null ? _t$priority : de.Normal, this.snap = "boolean" == typeof t.snap && t.snap;
   }
   layout(e) {}
@@ -22610,7 +21879,7 @@ const Ie = reactExports.forwardRef(({
   children: i
 }, s) => React.createElement("div", {
   ref: s,
-  className: S("split-view-view", M, t)
+  className: S("split-view-view", O, t)
 }, i));
 Ie.displayName = "Allotment.Pane";
 const xe = reactExports.forwardRef(({
@@ -22625,41 +21894,42 @@ const xe = reactExports.forwardRef(({
   defaultSizes: p = f,
   snap: v = false,
   vertical: z = false,
-  onChange: w,
-  onReset: g,
+  onChange: g,
+  onReset: w,
   onVisibleChange: b,
   onDragStart: I,
   onDragEnd: x
 }, _) => {
   const V = reactExports.useRef(null),
-    N = reactExports.useRef([]),
-    D = reactExports.useRef(new Map()),
-    M = reactExports.useRef(null),
+    D = reactExports.useRef([]),
+    L = reactExports.useRef(new Map()),
+    O = reactExports.useRef(null),
     A = reactExports.useRef(new Map()),
     j = reactExports.useRef(new $()),
     F = reactExports.useRef([]),
-    [Y, B] = reactExports.useState(false);
+    Y = reactExports.useRef(w),
+    [B, G] = reactExports.useState(false);
   const R = reactExports.useMemo(() => React.Children.toArray(r).filter(React.isValidElement), [r]),
     W = reactExports.useCallback(e => {
-      var _F$current, _M$current;
+      var _F$current, _O$current;
       const t = (_F$current = F.current) == null ? void 0 : _F$current[e];
-      return "number" == typeof (t == null ? void 0 : t.preferredSize) && ((_M$current = M.current) != null && _M$current.resizeView(e, Math.round(t.preferredSize)), true);
+      return "number" == typeof (t == null ? void 0 : t.preferredSize) && ((_O$current = O.current) != null && _O$current.resizeView(e, Math.round(t.preferredSize)), true);
     }, []);
   return reactExports.useImperativeHandle(_, () => ({
     reset: () => {
-      if (g) g();else {
-        var _M$current2;
-        (_M$current2 = M.current) == null || _M$current2.distributeViewSizes();
+      if (w) w();else {
+        var _O$current2;
+        (_O$current2 = O.current) == null || _O$current2.distributeViewSizes();
         for (let e = 0; e < F.current.length; e++) W(e);
       }
     },
     resize: e => {
-      var _M$current3;
-      (_M$current3 = M.current) == null || _M$current3.resizeViews(e);
+      var _O$current3;
+      (_O$current3 = O.current) == null || _O$current3.resizeViews(e);
     }
   })), k$1(() => {
     let e = true;
-    p && A.current.size !== p.length && (e = false, console.warn(`Expected ${p.length} children based on defaultSizes but found ${A.current.size}`)), e && p && (N.current = R.map(e => e.key));
+    p && A.current.size !== p.length && (e = false, console.warn(`Expected ${p.length} children based on defaultSizes but found ${A.current.size}`)), e && p && (D.current = R.map(e => e.key));
     const t = _extends$1({
       orientation: z ? oe.Vertical : oe.Horizontal,
       proportionalLayout: m
@@ -22668,7 +21938,7 @@ const xe = reactExports.forwardRef(({
         size: p.reduce((e, t) => e + t, 0),
         views: p.map((e, t) => {
           var _i$minSize, _i$maxSize, _i$priority, _i$snap;
-          const i = D.current.get(N.current[t]),
+          const i = L.current.get(D.current[t]),
             s = new ye(j.current, _extends$1({
               element: document.createElement("div"),
               minimumSize: (_i$minSize = i == null ? void 0 : i.minSize) != null ? _i$minSize : c,
@@ -22687,46 +21957,46 @@ const xe = reactExports.forwardRef(({
         })
       }
     });
-    M.current = new Se(V.current, t, w, I, x), M.current.on("sashDragStart", () => {
+    O.current = new Se(V.current, t, g, I, x), O.current.on("sashDragStart", () => {
       var _V$current;
       (_V$current = V.current) == null || _V$current.classList.add("split-view-sash-dragging");
-    }), M.current.on("sashDragEnd", () => {
+    }), O.current.on("sashDragEnd", () => {
       var _V$current2;
       (_V$current2 = V.current) == null || _V$current2.classList.remove("split-view-sash-dragging");
-    }), M.current.on("sashchange", e => {
-      if (b && M.current) {
+    }), O.current.on("sashchange", e => {
+      if (b && O.current) {
         const _e20 = R.map(e => e.key);
         for (let t = 0; t < _e20.length; t++) {
-          const i = D.current.get(_e20[t]);
-          void 0 !== (i == null ? void 0 : i.visible) && i.visible !== M.current.isViewVisible(t) && b(t, M.current.isViewVisible(t));
+          const i = L.current.get(_e20[t]);
+          void 0 !== (i == null ? void 0 : i.visible) && i.visible !== O.current.isViewVisible(t) && b(t, O.current.isViewVisible(t));
         }
       }
-    }), M.current.on("sashreset", e => {
-      if (g) g();else {
-        var _M$current4;
+    }), O.current.on("sashreset", e => {
+      if (Y.current) Y.current();else {
+        var _O$current4;
         if (W(e)) return;
         if (W(e + 1)) return;
-        (_M$current4 = M.current) == null || _M$current4.distributeViewSizes();
+        (_O$current4 = O.current) == null || _O$current4.distributeViewSizes();
       }
     });
-    const i = M.current;
+    const i = O.current;
     return () => {
       i.dispose();
     };
   }, []), k$1(() => {
-    if (Y) {
+    if (B) {
       const e = R.map(e => e.key),
-        t = [...N.current],
-        i = e.filter(e => !N.current.includes(e)),
-        s = e.filter(e => N.current.includes(e)),
-        n = N.current.map(t => !e.includes(t));
+        t = [...D.current],
+        i = e.filter(e => !D.current.includes(e)),
+        s = e.filter(e => D.current.includes(e)),
+        n = D.current.map(t => !e.includes(t));
       for (let _e21 = n.length - 1; _e21 >= 0; _e21--) {
-        var _M$current5;
-        n[_e21] && ((_M$current5 = M.current) != null && _M$current5.removeView(_e21), t.splice(_e21, 1), F.current.splice(_e21, 1));
+        var _O$current5;
+        n[_e21] && ((_O$current5 = O.current) != null && _O$current5.removeView(_e21), t.splice(_e21, 1), F.current.splice(_e21, 1));
       }
       for (const _s6 of i) {
-        var _i9$minSize, _i9$maxSize, _i9$priority, _i9$snap, _M$current6;
-        const _i9 = D.current.get(_s6),
+        var _i9$minSize, _i9$maxSize, _i9$priority, _i9$snap, _O$current6;
+        const _i9 = L.current.get(_s6),
           _n2 = new ye(j.current, _extends$1({
             element: document.createElement("div"),
             minimumSize: (_i9$minSize = _i9 == null ? void 0 : _i9.minSize) != null ? _i9$minSize : c,
@@ -22737,56 +22007,58 @@ const xe = reactExports.forwardRef(({
           }, {
             snap: (_i9$snap = _i9 == null ? void 0 : _i9.snap) != null ? _i9$snap : v
           }));
-        (_M$current6 = M.current) != null && _M$current6.addView(A.current.get(_s6), _n2, ce.Distribute, e.findIndex(e => e === _s6)), t.splice(e.findIndex(e => e === _s6), 0, _s6), F.current.splice(e.findIndex(e => e === _s6), 0, _n2);
+        (_O$current6 = O.current) != null && _O$current6.addView(A.current.get(_s6), _n2, ce.Distribute, e.findIndex(e => e === _s6)), t.splice(e.findIndex(e => e === _s6), 0, _s6), F.current.splice(e.findIndex(e => e === _s6), 0, _n2);
       }
       for (; !y$1(e, t);) for (const [_i0, _s7] of e.entries()) {
         const _e22 = t.findIndex(e => e === _s7);
         if (_e22 !== _i0) {
-          var _M$current7;
-          (_M$current7 = M.current) == null || _M$current7.moveView(A.current.get(_s7), _e22, _i0);
+          var _O$current7;
+          (_O$current7 = O.current) == null || _O$current7.moveView(A.current.get(_s7), _e22, _i0);
           const _n3 = t[_e22];
           t.splice(_e22, 1), t.splice(_i0, 0, _n3);
           break;
         }
       }
-      for (const _t12 of i) {
-        var _M$current8;
-        const _i1 = e.findIndex(e => e === _t12),
+      for (const _t13 of i) {
+        var _O$current8;
+        const _i1 = e.findIndex(e => e === _t13),
           _s8 = F.current[_i1].preferredSize;
-        void 0 !== _s8 && ((_M$current8 = M.current) == null ? void 0 : _M$current8.resizeView(_i1, _s8));
+        void 0 !== _s8 && ((_O$current8 = O.current) == null ? void 0 : _O$current8.resizeView(_i1, _s8));
       }
-      for (const _t13 of [...i, ...s]) {
-        var _M$current9, _M$current0;
-        const _i10 = D.current.get(_t13),
-          _s9 = e.findIndex(e => e === _t13);
-        _i10 && be(_i10) && void 0 !== _i10.visible && ((_M$current9 = M.current) == null ? void 0 : _M$current9.isViewVisible(_s9)) !== _i10.visible && ((_M$current0 = M.current) == null ? void 0 : _M$current0.setViewVisible(_s9, _i10.visible));
+      for (const _t14 of [...i, ...s]) {
+        var _O$current9, _O$current0;
+        const _i10 = L.current.get(_t14),
+          _s9 = e.findIndex(e => e === _t14);
+        _i10 && be(_i10) && void 0 !== _i10.visible && ((_O$current9 = O.current) == null ? void 0 : _O$current9.isViewVisible(_s9)) !== _i10.visible && ((_O$current0 = O.current) == null ? void 0 : _O$current0.setViewVisible(_s9, _i10.visible));
       }
-      for (const _t14 of s) {
-        const _i11 = D.current.get(_t14),
-          _s0 = e.findIndex(e => e === _t14);
+      for (const _t15 of s) {
+        const _i11 = L.current.get(_t15),
+          _s0 = e.findIndex(e => e === _t15);
         if (_i11 && be(_i11)) {
-          var _M$current1;
+          var _O$current1;
           void 0 !== _i11.preferredSize && F.current[_s0].preferredSize !== _i11.preferredSize && (F.current[_s0].preferredSize = _i11.preferredSize);
           let _e23 = false;
-          void 0 !== _i11.minSize && F.current[_s0].minimumSize !== _i11.minSize && (F.current[_s0].minimumSize = _i11.minSize, _e23 = true), void 0 !== _i11.maxSize && F.current[_s0].maximumSize !== _i11.maxSize && (F.current[_s0].maximumSize = _i11.maxSize, _e23 = true), _e23 && ((_M$current1 = M.current) == null ? void 0 : _M$current1.layout());
+          void 0 !== _i11.minSize && F.current[_s0].minimumSize !== _i11.minSize && (F.current[_s0].minimumSize = _i11.minSize, _e23 = true), void 0 !== _i11.maxSize && F.current[_s0].maximumSize !== _i11.maxSize && (F.current[_s0].maximumSize = _i11.maxSize, _e23 = true), _e23 && ((_O$current1 = O.current) == null ? void 0 : _O$current1.layout());
         }
       }
-      (i.length > 0 || n.length > 0) && (N.current = e);
+      (i.length > 0 || n.length > 0) && (D.current = e);
     }
-  }, [R, Y, u, c, v]), reactExports.useEffect(() => {
-    M.current && (M.current.onDidChange = w);
-  }, [w]), reactExports.useEffect(() => {
-    M.current && (M.current.onDidDragStart = I);
+  }, [R, B, u, c, v]), reactExports.useEffect(() => {
+    O.current && (O.current.onDidChange = g);
+  }, [g]), reactExports.useEffect(() => {
+    O.current && (O.current.onDidDragStart = I);
   }, [I]), reactExports.useEffect(() => {
-    M.current && (M.current.onDidDragEnd = x);
-  }, [x]), E$1({
+    O.current && (O.current.onDidDragEnd = x);
+  }, [x]), reactExports.useEffect(() => {
+    Y.current = w;
+  }, [w]), E$1({
     ref: V,
     onResize: ({
       width: e,
       height: t
     }) => {
-      var _M$current10;
-      e && t && ((_M$current10 = M.current) != null && _M$current10.layout(z ? t : e), j.current.setSize(z ? t : e), B(true));
+      var _O$current10;
+      e && t && ((_O$current10 = O.current) != null && _O$current10.layout(z ? t : e), j.current.setSize(z ? t : e), G(true));
     }
   }), reactExports.useEffect(() => {
     H && _e(20);
@@ -22794,16 +22066,16 @@ const xe = reactExports.forwardRef(({
     ref: V,
     className: S("split-view", z ? "split-view-vertical" : "split-view-horizontal", {
       "split-view-separator-border": d
-    }, L, z ? P : T, {
-      [C$1]: d
+    }, N, z ? P : C$1, {
+      [T]: d
     }, o),
     id: l
   }, React.createElement("div", {
-    className: S("split-view-container", O)
+    className: S("split-view-container", M)
   }, React.Children.toArray(r).map(t => {
     if (!React.isValidElement(t)) return null;
     const i = t.key;
-    return "Allotment.Pane" === t.type.displayName ? (D.current.set(i, t.props), React.cloneElement(t, {
+    return "Allotment.Pane" === t.type.displayName ? (L.current.set(i, t.props), React.cloneElement(t, {
       key: i,
       ref: e => {
         const s = t.ref;
@@ -22830,11 +22102,686 @@ var Ve = Object.assign(xe, {
 });
 
 // THIS FILE IS AUTO GENERATED
-function VscCollapseAll (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 16 16","fill":"currentColor"},"child":[{"tag":"path","attr":{"d":"M9 9H4v1h5V9z"},"child":[]},{"tag":"path","attr":{"fillRule":"evenodd","clipRule":"evenodd","d":"M5 3l1-1h7l1 1v7l-1 1h-2v2l-1 1H3l-1-1V6l1-1h2V3zm1 2h4l1 1v4h2V3H6v2zm4 1H3v7h7V6z"},"child":[]}]})(props);
-}function VscExpandAll (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 16 16","fill":"currentColor"},"child":[{"tag":"path","attr":{"d":"M9 9H4v1h5V9z"},"child":[]},{"tag":"path","attr":{"d":"M7 12V7H6v5h1z"},"child":[]},{"tag":"path","attr":{"fillRule":"evenodd","clipRule":"evenodd","d":"M5 3l1-1h7l1 1v7l-1 1h-2v2l-1 1H3l-1-1V6l1-1h2V3zm1 2h4l1 1v4h2V3H6v2zm4 1H3v7h7V6z"},"child":[]}]})(props);
+function VscExpandAll (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 16 16","fill":"currentColor"},"child":[{"tag":"path","attr":{"d":"M15 6V11C15 13.21 13.21 15 11 15H6C5.26 15 4.62 14.6 4.27 14H11C12.65 14 14 12.65 14 11V4.27C14.6 4.62 15 5.26 15 6ZM11 13H4C2.897 13 2 12.103 2 11V4C2 2.897 2.897 2 4 2H11C12.103 2 13 2.897 13 4V11C13 12.103 12.103 13 11 13ZM4 12H11C11.551 12 12 11.552 12 11V4C12 3.449 11.551 3 11 3H4C3.449 3 3 3.449 3 4V11C3 11.552 3.449 12 4 12ZM9.5 7H8V5.5C8 5.224 7.776 5 7.5 5C7.224 5 7 5.224 7 5.5V7H5.5C5.224 7 5 7.224 5 7.5C5 7.776 5.224 8 5.5 8H7V9.5C7 9.776 7.224 10 7.5 10C7.776 10 8 9.776 8 9.5V8H9.5C9.776 8 10 7.776 10 7.5C10 7.224 9.776 7 9.5 7Z"},"child":[]}]})(props);
+}function VscCollapseAll (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 16 16","fill":"currentColor"},"child":[{"tag":"path","attr":{"d":"M14 4.27051C14.5999 4.62053 15 5.26009 15 6V11C15 13.21 13.21 15 11 15H6C5.26009 15 4.62053 14.5999 4.27051 14H11C12.65 14 14 12.65 14 11V4.27051Z"},"child":[]},{"tag":"path","attr":{"d":"M9.5 7C9.776 7 10 7.224 10 7.5C10 7.776 9.776 8 9.5 8H5.5C5.224 8 5 7.776 5 7.5C5 7.224 5.224 7 5.5 7H9.5Z"},"child":[]},{"tag":"path","attr":{"fillRule":"evenodd","clipRule":"evenodd","d":"M11 2C12.103 2 13 2.897 13 4V11C13 12.103 12.103 13 11 13H4C2.897 13 2 12.103 2 11V4C2 2.897 2.897 2 4 2H11ZM4 3C3.449 3 3 3.449 3 4V11C3 11.552 3.449 12 4 12H11C11.551 12 12 11.552 12 11V4C12 3.449 11.551 3 11 3H4Z"},"child":[]}]})(props);
 }
+
+// Matches one or more consecutive percent-encoded bytes (e.g. `%C3%A5`).
+const token = '%[a-f0-9]{2}';
+const multiMatcher = new RegExp(`(${token})+`, 'gi');
+
+const hexPair = /^[a-f\d]{2}$/i;
+
+// Read a `%XX` sequence at `position`, returning the byte value and where to continue scanning.
+function parsePercentByte(input, position) {
+	if (input.codePointAt(position) !== 37 || position + 3 > input.length) {
+		return;
+	}
+
+	const digits = input.slice(position + 1, position + 3);
+
+	if (!hexPair.test(digits)) {
+		return;
+	}
+
+	return {byte: Number.parseInt(digits, 16), next: position + 3};
+}
+
+/**
+ * Return how many bytes a UTF-8 code point needs based on its lead byte.
+ * Returns 0 for continuation bytes and other invalid lead bytes.
+ */
+function utf8SequenceLength(byte) {
+	if (byte <= 0x7F) {
+		return 1;
+	}
+
+	// Start at 0xC2 to exclude overlong 2-byte encodings (0xC0/0xC1).
+	if (byte >= 0xC2 && byte <= 0xDF) {
+		return 2;
+	}
+
+	if (byte >= 0xE0 && byte <= 0xEF) {
+		return 3;
+	}
+
+	if (byte >= 0xF0 && byte <= 0xF4) {
+		return 4;
+	}
+
+	return 0;
+}
+
+function isContinuationByte(byte) {
+	return byte >= 0x80 && byte <= 0xBF;
+}
+
+/**
+ * Decode as much of `input` as possible without throwing.
+ *Scans left-to-right in O(n), decoding valid UTF-8 runs and leaving the rest literal.
+ */
+function decode$1(input) {
+	try {
+		return decodeURIComponent(input);
+	} catch {
+		let output = '';
+		let position = 0;
+
+		while (position < input.length) {
+			if (input.codePointAt(position) !== 37) {
+				output += input.charAt(position);
+				position++;
+				continue;
+			}
+
+			const firstByte = parsePercentByte(input, position);
+
+			// `%` not followed by two hex digits (e.g. `%` or `%G`).
+			if (!firstByte) {
+				output += input.charAt(position);
+				position++;
+				continue;
+			}
+
+			const sequenceLength = utf8SequenceLength(firstByte.byte);
+
+			// Continuation byte or invalid lead byte — emit one `%XX` literally.
+			if (sequenceLength === 0) {
+				const pair = input.slice(position, position + 6);
+
+				// UTF-16 BOM byte pairs become two replacement characters.
+				if (pair === '%FE%FF' || pair === '%FF%FE') {
+					output += '\uFFFD\uFFFD';
+					position += 6;
+					continue;
+				}
+
+				output += input.slice(position, position + 3);
+				position += 3;
+				continue;
+			}
+
+			let end = firstByte.next;
+			let validSequence = true;
+
+			for (let index = 1; index < sequenceLength; index++) {
+				const nextByte = parsePercentByte(input, end);
+
+				if (!nextByte || !isContinuationByte(nextByte.byte)) {
+					validSequence = false;
+					break;
+				}
+
+				end = nextByte.next;
+			}
+
+			if (validSequence) {
+				const encodedSequence = input.slice(position, end);
+
+				try {
+					output += decodeURIComponent(encodedSequence);
+					position = end;
+					continue;
+				} catch {
+					// Invalid UTF-8 despite correct structure — emit the first byte literally.
+				}
+			}
+
+			// Missing continuation bytes or decode failure — emit the first byte literally.
+			const literal = input.slice(position, position + 3);
+
+			// A truncated `%C2` becomes a replacement character.
+			output += literal === '%C2' ? '\uFFFD' : literal;
+			position += 3;
+		}
+
+		return output;
+	}
+}
+
+function customDecodeURIComponent(input) {
+	// Decode each percent-encoded run in place in a single pass. Decoded output is never rescanned.
+	return input.replace(multiMatcher, run => decode$1(run));
+}
+
+function decodeUriComponent(encodedURI) {
+	if (typeof encodedURI !== 'string') {
+		throw new TypeError(`Expected \`encodedURI\` to be of type \`string\`, got \`${typeof encodedURI}\``);
+	}
+
+	try {
+		// Try the built in decoder first
+		return decodeURIComponent(encodedURI);
+	} catch {
+		// Fallback to a more advanced decoder
+		return customDecodeURIComponent(encodedURI);
+	}
+}
+
+function splitOnFirst(string, separator) {
+	if (!(typeof string === 'string' && typeof separator === 'string')) {
+		throw new TypeError('Expected the arguments to be of type `string`');
+	}
+
+	if (string === '' || separator === '') {
+		return [];
+	}
+
+	const separatorIndex = string.indexOf(separator);
+
+	if (separatorIndex === -1) {
+		return [];
+	}
+
+	return [
+		string.slice(0, separatorIndex),
+		string.slice(separatorIndex + separator.length)
+	];
+}
+
+function parserForArrayFormat(options) {
+	let result;
+
+	switch (options.arrayFormat) {
+		case 'index': {
+			return (key, value, accumulator) => {
+				result = /\[(\d*)]$/.exec(key);
+
+				key = key.replace(/\[\d*]$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = {};
+				}
+
+				accumulator[key][result[1]] = value;
+			};
+		}
+
+		case 'bracket': {
+			return (key, value, accumulator) => {
+				result = /(\[])$/.exec(key);
+				key = key.replace(/\[]$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = [value];
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key], value];
+					return;
+				}
+
+				accumulator[key].push(value);
+			};
+		}
+
+		case 'colon-list-separator': {
+			return (key, value, accumulator) => {
+				result = /(:list)$/.exec(key);
+				key = key.replace(/:list$/, '');
+
+				if (!result) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = [value];
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key], value];
+					return;
+				}
+
+				accumulator[key].push(value);
+			};
+		}
+
+		case 'comma':
+		case 'separator': {
+			return (key, value, accumulator) => {
+				const isArray = typeof value === 'string' && value.includes(options.arrayFormatSeparator);
+				const newValue = isArray ? value.split(options.arrayFormatSeparator).map(item => decode(item, options)) : (value === null ? value : decode(value, options));
+				accumulator[key] = newValue;
+			};
+		}
+
+		case 'bracket-separator': {
+			return (key, value, accumulator) => {
+				const isArray = /(\[])$/.test(key);
+				key = key.replace(/\[]$/, '');
+
+				if (!isArray) {
+					accumulator[key] = value ? decode(value, options) : value;
+					return;
+				}
+
+				const arrayValue = value === null
+					? []
+					: decode(value, options).split(options.arrayFormatSeparator);
+
+				if (accumulator[key] === undefined) {
+					accumulator[key] = arrayValue;
+					return;
+				}
+
+				if (!Array.isArray(accumulator[key])) {
+					accumulator[key] = [accumulator[key]];
+				}
+
+				for (const item of arrayValue) {
+					accumulator[key].push(item);
+				}
+			};
+		}
+
+		default: {
+			return (key, value, accumulator) => {
+				if (accumulator[key] === undefined) {
+					accumulator[key] = value;
+					return;
+				}
+
+				if (Array.isArray(accumulator[key])) {
+					accumulator[key].push(value);
+					return;
+				}
+
+				accumulator[key] = [accumulator[key], value];
+			};
+		}
+	}
+}
+
+function validateArrayFormatSeparator(value) {
+	if (typeof value !== 'string' || value.length !== 1) {
+		throw new TypeError('arrayFormatSeparator must be single character string');
+	}
+}
+
+function decode(value, options) {
+	if (options.decode) {
+		return decodeUriComponent(value);
+	}
+
+	return value;
+}
+
+function keysSorter(input) {
+	if (Array.isArray(input)) {
+		return input.sort();
+	}
+
+	if (typeof input === 'object') {
+		return keysSorter(Object.keys(input))
+			.sort((a, b) => Number(a) - Number(b))
+			.map(key => input[key]);
+	}
+
+	return input;
+}
+
+function parseValue(value, options, type) {
+	if (type === 'string' && typeof value === 'string') {
+		return value;
+	}
+
+	if (typeof type === 'function' && typeof value === 'string') {
+		return type(value);
+	}
+
+	if (type === 'boolean' && value === null) {
+		return true;
+	}
+
+	if (type === 'boolean' && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
+		return value.toLowerCase() === 'true';
+	}
+
+	if (type === 'boolean' && value !== null && (value.toLowerCase() === '1' || value.toLowerCase() === '0')) {
+		return value.toLowerCase() === '1';
+	}
+
+	if (type === 'string[]' && options.arrayFormat !== 'none' && typeof value === 'string') {
+		return [value];
+	}
+
+	if (type === 'number[]' && options.arrayFormat !== 'none' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return [Number(value)];
+	}
+
+	if (type === 'number' && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return Number(value);
+	}
+
+	if (options.parseBooleans && value !== null && (value.toLowerCase() === 'true' || value.toLowerCase() === 'false')) {
+		return value.toLowerCase() === 'true';
+	}
+
+	if (options.parseNumbers && !Number.isNaN(Number(value)) && (typeof value === 'string' && value.trim() !== '')) {
+		return Number(value);
+	}
+
+	return value;
+}
+
+function parse$2(query, options) {
+	options = {
+		decode: true,
+		sort: true,
+		arrayFormat: 'none',
+		arrayFormatSeparator: ',',
+		parseNumbers: false,
+		parseBooleans: false,
+		types: Object.create(null),
+		...options,
+	};
+
+	validateArrayFormatSeparator(options.arrayFormatSeparator);
+
+	const formatter = parserForArrayFormat(options);
+
+	// Create an object with no prototype
+	const returnValue = Object.create(null);
+
+	if (typeof query !== 'string') {
+		return returnValue;
+	}
+
+	query = query.trim().replace(/^[?#&]/, '');
+
+	if (!query) {
+		return returnValue;
+	}
+
+	if (/^&+$/.test(query)) {
+		return returnValue;
+	}
+
+	let parameterStart = 0;
+	let firstSeparator = query.indexOf('&');
+	if (firstSeparator === -1) {
+		firstSeparator = query.length;
+	}
+
+	for (let index = firstSeparator; index <= query.length; index++) {
+		if (index < query.length && query[index] !== '&') {
+			continue;
+		}
+
+		if (index === parameterStart) {
+			parameterStart = index + 1;
+			continue;
+		}
+
+		const parameter = query.slice(parameterStart, index);
+		const parameter_ = options.decode ? parameter.replaceAll('+', ' ') : parameter;
+
+		let [key, value] = splitOnFirst(parameter_, '=');
+
+		if (key === undefined) {
+			key = parameter_;
+		}
+
+		// Missing `=` should be `null`:
+		// http://w3.org/TR/2012/WD-url-20120524/#collect-url-parameters
+		value = value === undefined ? null : (['comma', 'separator', 'bracket-separator'].includes(options.arrayFormat) ? value : decode(value, options));
+		formatter(decode(key, options), value, returnValue);
+
+		parameterStart = index + 1;
+	}
+
+	for (const [key, value] of Object.entries(returnValue)) {
+		if (typeof value === 'object' && value !== null && options.types[key] !== 'string') {
+			for (const [key2, value2] of Object.entries(value)) {
+				const typeOption = options.types[key];
+				const type = typeof typeOption === 'function' ? typeOption : (typeOption ? typeOption.replace('[]', '') : undefined);
+				value[key2] = parseValue(value2, options, type);
+			}
+		} else if (typeof value === 'object' && value !== null && options.types[key] === 'string') {
+			returnValue[key] = Object.values(value).join(options.arrayFormatSeparator);
+		} else {
+			returnValue[key] = parseValue(value, options, options.types[key]);
+		}
+	}
+
+	if (options.sort === false) {
+		return returnValue;
+	}
+
+	// TODO: Remove the use of `reduce`.
+	// eslint-disable-next-line unicorn/no-array-reduce
+	return (options.sort === true ? Object.keys(returnValue).sort() : Object.keys(returnValue).sort(options.sort)).reduce((result, key) => {
+		const value = returnValue[key];
+		result[key] = Boolean(value) && typeof value === 'object' && !Array.isArray(value) ? keysSorter(value) : value;
+		return result;
+	}, Object.create(null));
+}
+
+/**
+ * Storage abstraction for testable localStorage access
+ *
+ * @module utils/storage
+ */
+/**
+ * Default localStorage implementation
+ */
+var LocalStorageAdapter = /** @class */ (function () {
+    function LocalStorageAdapter() {
+    }
+    /** Get a value from localStorage */
+    LocalStorageAdapter.prototype.get = function (key) {
+        try {
+            return localStorage.getItem(key);
+        }
+        catch (_a) {
+            return null;
+        }
+    };
+    /** Set a value in localStorage */
+    LocalStorageAdapter.prototype.set = function (key, value) {
+        try {
+            localStorage.setItem(key, value);
+        }
+        catch (_a) {
+            // Storage may be unavailable or full
+            console.warn("Failed to save to localStorage: ".concat(key));
+        }
+    };
+    /** Remove a value from localStorage */
+    LocalStorageAdapter.prototype.remove = function (key) {
+        try {
+            localStorage.removeItem(key);
+        }
+        catch (_a) {
+            // Storage may be unavailable
+        }
+    };
+    return LocalStorageAdapter;
+}());
+/** Default storage instance using localStorage */
+var currentStorage = new LocalStorageAdapter();
+/**
+ * Get the current storage instance
+ * @returns The active storage implementation
+ */
+function getStorage() {
+    return currentStorage;
+}
+
+/** Time constants for duration calculations */
+var TIME_CONSTANTS = {
+    MS_PER_SECOND: 1000,
+    SECONDS_PER_MINUTE: 60,
+    MINUTES_PER_HOUR: 60,
+    HOURS_PER_DAY: 24,
+    PADDING_THRESHOLD: 10,
+    MS_DIVISOR: 100,
+};
+/**
+ * Sorts activities newest-started first, placing records without a valid start time last.
+ * Tied timestamps use the activity id for deterministic ordering.
+ * @param activities - Activities with optional startTime and id fields
+ * @returns New sorted array (does not mutate original)
+ */
+var sortActivitiesByStartTime = function (activities) {
+    return __spreadArray$1([], activities, true).sort(function (a, b) {
+        var _a, _b;
+        var aTime = a.startTime ? Date.parse(a.startTime) : Number.NaN;
+        var bTime = b.startTime ? Date.parse(b.startTime) : Number.NaN;
+        var hasATime = Number.isFinite(aTime);
+        var hasBTime = Number.isFinite(bTime);
+        if (hasATime && hasBTime && aTime !== bTime) {
+            return bTime - aTime;
+        }
+        if (hasATime !== hasBTime) {
+            return hasATime ? -1 : 1;
+        }
+        return ((_a = a.id) !== null && _a !== void 0 ? _a : '').localeCompare((_b = b.id) !== null && _b !== void 0 ? _b : '');
+    });
+};
+/**
+ * Sort items by name in ascending order (alphabetical)
+ * @param items - Array of items with optional name field
+ * @returns New sorted array (does not mutate original)
+ */
+var sortByName = function (items) {
+    return __spreadArray$1([], items, true).sort(function (a, b) {
+        var _a, _b;
+        var aName = (_a = a.name) !== null && _a !== void 0 ? _a : '';
+        var bName = (_b = b.name) !== null && _b !== void 0 ? _b : '';
+        return aName.localeCompare(bName);
+    });
+};
+/**
+ * Create a map of activity instance IDs to decision IDs
+ * @param decisions - Array of decision instances
+ * @returns Map from activityInstanceId to decision id
+ */
+var mapDecisionsByActivity = function (decisions) {
+    return new Map(decisions
+        .filter(function (d) {
+        return d.id !== null && d.id !== undefined && d.activityInstanceId !== null && d.activityInstanceId !== undefined;
+    })
+        .map(function (decision) { return [decision.activityInstanceId, decision.id]; }));
+};
+/**
+ * Convert a duration in milliseconds to a human-readable time string
+ * @param duration - Duration in milliseconds
+ * @returns Formatted time string (HH:MM:SS.m)
+ */
+var asctime = function (duration) {
+    var milliseconds = parseInt(String((duration % TIME_CONSTANTS.MS_PER_SECOND) / TIME_CONSTANTS.MS_DIVISOR), TIME_CONSTANTS.PADDING_THRESHOLD);
+    var seconds = Math.floor((duration / TIME_CONSTANTS.MS_PER_SECOND) % TIME_CONSTANTS.SECONDS_PER_MINUTE);
+    var minutes = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE)) % TIME_CONSTANTS.MINUTES_PER_HOUR);
+    var hours = Math.floor((duration / (TIME_CONSTANTS.MS_PER_SECOND * TIME_CONSTANTS.SECONDS_PER_MINUTE * TIME_CONSTANTS.MINUTES_PER_HOUR)) %
+        TIME_CONSTANTS.HOURS_PER_DAY);
+    var hoursStr = hours < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(hours)) : String(hours);
+    var minutesStr = minutes < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(minutes)) : String(minutes);
+    var secondsStr = seconds < TIME_CONSTANTS.PADDING_THRESHOLD ? "0".concat(String(seconds)) : String(seconds);
+    return "".concat(hoursStr, ":").concat(minutesStr, ":").concat(secondsStr, ".").concat(String(milliseconds));
+};
+var SETTINGS_KEY = 'minimal-history-plugin';
+/** Default result cap for bounded history views */
+var DEFAULT_MAX_RESULTS = 1000;
+/** Default settings when none are stored */
+var DEFAULT_SETTINGS = {
+    leftPaneSize: null,
+    topPaneSize: null,
+    maxResults: DEFAULT_MAX_RESULTS,
+};
+/**
+ * Parse stored settings JSON safely
+ * @param jsonString - JSON string from localStorage
+ * @returns Parsed settings or empty object
+ */
+function parseStoredSettings(jsonString) {
+    if (jsonString === null) {
+        return {};
+    }
+    try {
+        return JSON.parse(jsonString);
+    }
+    catch (_a) {
+        return {};
+    }
+}
+/**
+ * Load plugin settings from localStorage and URL hash
+ * @returns Merged plugin settings
+ */
+var loadSettings = function () {
+    var _a, _b, _c;
+    var storage = getStorage();
+    var hashSplit = location.hash.split('?', 1)[0];
+    var parsed = parse$2(location.hash.substring((hashSplit !== null && hashSplit !== void 0 ? hashSplit : '').length + 1));
+    var raw = parseStoredSettings(storage.get(SETTINGS_KEY));
+    var autoRefreshParam = parsed['autoRefresh'];
+    var showHistoricBadgesParam = parsed['showHistoricBadges'];
+    var showSequenceFlowParam = parsed['showSequenceFlow'];
+    var showHeatmapParam = parsed['showHeatmap'];
+    var showInstanceHeatmapParam = parsed['showInstanceHeatmap'];
+    var maxResultsParam = parsed['maxResults'];
+    var maxResultsValue = typeof maxResultsParam === 'string' ? parseInt(maxResultsParam, 10) : undefined;
+    return {
+        autoRefresh: raw.autoRefresh === true || autoRefreshParam !== undefined,
+        showHistoricBadges: raw.showHistoricBadges === true || showHistoricBadgesParam !== undefined,
+        showSequenceFlow: raw.showSequenceFlow === true || showSequenceFlowParam !== undefined,
+        showHeatmap: raw.showHeatmap === true || showHeatmapParam !== undefined,
+        // Kept separate from showHeatmap: that one drives the definition diagram's
+        // statistics button, where it also implies the badges are on. Sharing it would
+        // mean switching heat on here silently switched badges on over there.
+        showInstanceHeatmap: raw.showInstanceHeatmap === true || showInstanceHeatmapParam !== undefined,
+        leftPaneSize: (_a = raw.leftPaneSize) !== null && _a !== void 0 ? _a : DEFAULT_SETTINGS.leftPaneSize,
+        topPaneSize: (_b = raw.topPaneSize) !== null && _b !== void 0 ? _b : DEFAULT_SETTINGS.topPaneSize,
+        maxResults: (_c = maxResultsValue !== null && maxResultsValue !== void 0 ? maxResultsValue : raw.maxResults) !== null && _c !== void 0 ? _c : DEFAULT_SETTINGS.maxResults,
+    };
+};
+/**
+ * Save plugin settings to storage
+ * @param settings - The settings to save
+ */
+var saveSettings = function (settings) {
+    var storage = getStorage();
+    storage.set(SETTINGS_KEY, JSON.stringify(settings));
+};
+/**
+ * Checks whether a process instance is still running (active or suspended, not ended).
+ * An instance is considered running if:
+ * 1. State is explicitly ACTIVE or SUSPENDED
+ * 2. Or endTime is not set, and state is not a terminated/completed state
+ *
+ * @param instance - Process instance with optional state and endTime
+ * @param instance.state - The state of the process instance
+ * @param instance.endTime - The end time of the process instance
+ * @returns True if the process instance is still running
+ */
+var isProcessInstanceRunning = function (instance) {
+    var _a;
+    var stateUpper = (_a = instance.state) === null || _a === void 0 ? void 0 : _a.toUpperCase();
+    if (stateUpper === 'ACTIVE' || stateUpper === 'SUSPENDED') {
+        return true;
+    }
+    if (stateUpper === 'COMPLETED' || stateUpper === 'EXTERNALLY_TERMINATED' || stateUpper === 'INTERNALLY_TERMINATED') {
+        return false;
+    }
+    return !instance.endTime;
+};
 
 /**
  * Audit log table displaying historic activity instances with timing,
@@ -22955,31 +22902,31 @@ function flatten(arr) {
   return Array.prototype.concat.apply([], arr);
 }
 
-const nativeToString$7 = Object.prototype.toString;
-const nativeHasOwnProperty$6 = Object.prototype.hasOwnProperty;
+const nativeToString$1 = Object.prototype.toString;
+const nativeHasOwnProperty$1 = Object.prototype.hasOwnProperty;
 
-function isUndefined$8(obj) {
+function isUndefined$3(obj) {
   return obj === undefined;
 }
 
-function isDefined$3(obj) {
+function isDefined(obj) {
   return obj !== undefined;
 }
 
-function isNil$5(obj) {
+function isNil(obj) {
   return obj == null;
 }
 
-function isArray$8(obj) {
-  return nativeToString$7.call(obj) === '[object Array]';
+function isArray$3(obj) {
+  return nativeToString$1.call(obj) === '[object Array]';
 }
 
-function isObject$4(obj) {
-  return nativeToString$7.call(obj) === '[object Object]';
+function isObject$1(obj) {
+  return nativeToString$1.call(obj) === '[object Object]';
 }
 
-function isNumber$1(obj) {
-  return nativeToString$7.call(obj) === '[object Number]';
+function isNumber(obj) {
+  return nativeToString$1.call(obj) === '[object Number]';
 }
 
 /**
@@ -22987,8 +22934,8 @@ function isNumber$1(obj) {
  *
  * @return {boolean}
  */
-function isFunction$4(obj) {
-  const tag = nativeToString$7.call(obj);
+function isFunction$1(obj) {
+  const tag = nativeToString$1.call(obj);
 
   return (
     tag === '[object Function]' ||
@@ -22999,8 +22946,8 @@ function isFunction$4(obj) {
   );
 }
 
-function isString$5(obj) {
-  return nativeToString$7.call(obj) === '[object String]';
+function isString$1(obj) {
+  return nativeToString$1.call(obj) === '[object String]';
 }
 
 
@@ -23011,7 +22958,7 @@ function isString$5(obj) {
  */
 function ensureArray(obj) {
 
-  if (isArray$8(obj)) {
+  if (isArray$3(obj)) {
     return;
   }
 
@@ -23026,8 +22973,8 @@ function ensureArray(obj) {
  *
  * @return {Boolean}
  */
-function has$6(target, key) {
-  return !isNil$5(target) && nativeHasOwnProperty$6.call(target, key);
+function has$2(target, key) {
+  return !isNil(target) && nativeHasOwnProperty$1.call(target, key);
 }
 
 /**
@@ -23090,13 +23037,13 @@ function has$6(target, key) {
  *
  * @return {Object}
  */
-function find$3(collection, matcher) {
+function find(collection, matcher) {
 
-  const matchFn = toMatcher$3(matcher);
+  const matchFn = toMatcher(matcher);
 
   let match;
 
-  forEach$6(collection, function(val, key) {
+  forEach$1(collection, function(val, key) {
     if (matchFn(val, key)) {
       match = val;
 
@@ -23110,6 +23057,33 @@ function find$3(collection, matcher) {
 
 
 /**
+ * Find element index in collection.
+ *
+ * @template T
+ * @param {Collection<T>} collection
+ * @param {Matcher<T>} matcher
+ *
+ * @return {number | string | undefined}
+ */
+function findIndex(collection, matcher) {
+
+  const matchFn = toMatcher(matcher);
+
+  let idx = isArray$3(collection) ? -1 : undefined;
+
+  forEach$1(collection, function(val, key) {
+    if (matchFn(val, key)) {
+      idx = key;
+
+      return false;
+    }
+  });
+
+  return idx;
+}
+
+
+/**
  * Filter elements in collection.
  *
  * @template T
@@ -23118,13 +23092,13 @@ function find$3(collection, matcher) {
  *
  * @return {T[]} result
  */
-function filter$2(collection, matcher) {
+function filter(collection, matcher) {
 
-  const matchFn = toMatcher$3(matcher);
+  const matchFn = toMatcher(matcher);
 
   let result = [];
 
-  forEach$6(collection, function(val, key) {
+  forEach$1(collection, function(val, key) {
     if (matchFn(val, key)) {
       result.push(val);
     }
@@ -23144,20 +23118,20 @@ function filter$2(collection, matcher) {
  *
  * @return {T} return result that stopped the iteration
  */
-function forEach$6(collection, iterator) {
+function forEach$1(collection, iterator) {
 
   let val,
       result;
 
-  if (isUndefined$8(collection)) {
+  if (isUndefined$3(collection)) {
     return;
   }
 
-  const convertKey = isArray$8(collection) ? toNum$6 : identity$6;
+  const convertKey = isArray$3(collection) ? toNum$1 : identity$1;
 
   for (let key in collection) {
 
-    if (has$6(collection, key)) {
+    if (has$2(collection, key)) {
       val = collection[key];
 
       result = iterator(val, convertKey(key));
@@ -23180,13 +23154,13 @@ function forEach$6(collection, iterator) {
  */
 function without(arr, matcher) {
 
-  if (isUndefined$8(arr)) {
+  if (isUndefined$3(arr)) {
     return [];
   }
 
   ensureArray(arr);
 
-  const matchFn = toMatcher$3(matcher);
+  const matchFn = toMatcher(matcher);
 
   return arr.filter(function(el, idx) {
     return !matchFn(el, idx);
@@ -23207,9 +23181,9 @@ function without(arr, matcher) {
  *
  * @return {V} result returned from last iterator
  */
-function reduce$2(collection, iterator, result) {
+function reduce(collection, iterator, result) {
 
-  forEach$6(collection, function(value, idx) {
+  forEach$1(collection, function(value, idx) {
     result = iterator(result, value, idx);
   });
 
@@ -23226,9 +23200,9 @@ function reduce$2(collection, iterator, result) {
  *
  * @return {Boolean}
  */
-function every$2(collection, matcher) {
+function every(collection, matcher) {
 
-  return !!reduce$2(collection, function(matches, val, key) {
+  return !!reduce(collection, function(matches, val, key) {
     return matches && matcher(val, key);
   }, true);
 }
@@ -23243,9 +23217,9 @@ function every$2(collection, matcher) {
  *
  * @return {Boolean}
  */
-function some$2(collection, matcher) {
+function some(collection, matcher) {
 
-  return !!find$3(collection, matcher);
+  return !!find(collection, matcher);
 }
 
 
@@ -23258,15 +23232,27 @@ function some$2(collection, matcher) {
  *
  * @return {Array} transformed collection
  */
-function map$2(collection, fn) {
+function map$1(collection, fn) {
 
   let result = [];
 
-  forEach$6(collection, function(val, key) {
+  forEach$1(collection, function(val, key) {
     result.push(fn(val, key));
   });
 
   return result;
+}
+
+
+/**
+ * Get the collections keys.
+ *
+ * @param  {Object|Array} collection
+ *
+ * @return {Array}
+ */
+function keys(collection) {
+  return collection && Object.keys(collection) || [];
 }
 
 
@@ -23277,8 +23263,8 @@ function map$2(collection, fn) {
  *
  * @return {Array}
  */
-function values$1(collection) {
-  return map$2(collection, (val) => val);
+function values(collection) {
+  return map$1(collection, (val) => val);
 }
 
 
@@ -23292,9 +23278,9 @@ function values$1(collection) {
  */
 function groupBy(collection, extractor, grouped = {}) {
 
-  extractor = toExtractor$1(extractor);
+  extractor = toExtractor(extractor);
 
-  forEach$6(collection, function(val) {
+  forEach$1(collection, function(val) {
     let discriminator = extractor(val) || '_';
 
     let group = grouped[discriminator];
@@ -23312,13 +23298,13 @@ function groupBy(collection, extractor, grouped = {}) {
 
 function uniqueBy(extractor, ...collections) {
 
-  extractor = toExtractor$1(extractor);
+  extractor = toExtractor(extractor);
 
   let grouped = {};
 
-  forEach$6(collections, (c) => groupBy(c, extractor, grouped));
+  forEach$1(collections, (c) => groupBy(c, extractor, grouped));
 
-  let result = map$2(grouped, function(val, key) {
+  let result = map$1(grouped, function(val, key) {
     return val[0];
   });
 
@@ -23340,13 +23326,13 @@ const unionBy = uniqueBy;
  *
  * @return {Array}
  */
-function sortBy$1(collection, extractor) {
+function sortBy(collection, extractor) {
 
-  extractor = toExtractor$1(extractor);
+  extractor = toExtractor(extractor);
 
   let sorted = [];
 
-  forEach$6(collection, function(value, key) {
+  forEach$1(collection, function(value, key) {
     let disc = extractor(value, key);
 
     let entry = {
@@ -23367,7 +23353,7 @@ function sortBy$1(collection, extractor) {
     sorted.push(entry);
   });
 
-  return map$2(sorted, (e) => e.v);
+  return map$1(sorted, (e) => e.v);
 }
 
 
@@ -23388,11 +23374,11 @@ function sortBy$1(collection, extractor) {
  *
  * @return { (el: any) =>  boolean } matcherFn
  */
-function matchPattern$2(pattern) {
+function matchPattern(pattern) {
 
   return function(el) {
 
-    return every$2(pattern, function(val, key) {
+    return every(pattern, function(val, key) {
       return el[key] === val;
     });
 
@@ -23405,12 +23391,12 @@ function matchPattern$2(pattern) {
  *
  * @return { (e: any) => any }
  */
-function toExtractor$1(extractor) {
+function toExtractor(extractor) {
 
   /**
    * @satisfies { (e: any) => any }
    */
-  return isFunction$4(extractor) ? extractor : (e) => {
+  return isFunction$1(extractor) ? extractor : (e) => {
 
     // @ts-ignore: just works
     return e[extractor];
@@ -23424,24 +23410,25 @@ function toExtractor$1(extractor) {
  *
  * @return {MatchFn<T>}
  */
-function toMatcher$3(matcher) {
-  return isFunction$4(matcher) ? matcher : (e) => {
+function toMatcher(matcher) {
+  return isFunction$1(matcher) ? matcher : (e) => {
     return e === matcher;
   };
 }
 
 
-function identity$6(arg) {
+function identity$1(arg) {
   return arg;
 }
 
-function toNum$6(arg) {
+function toNum$1(arg) {
   return Number(arg);
 }
 
 /**
+ * @template {(...args: any[]) => any} T
  * @typedef { {
- *   (...args: any[]): any;
+ *   (...args: Parameters<T>): void;
  *   flush: () => void;
  *   cancel: () => void;
  * } } DebouncedFunction
@@ -23454,10 +23441,12 @@ function toNum$6(arg) {
  * Lodash-style the function exposes methods to `#clear`
  * and `#flush` to control internal behavior.
  *
- * @param  {Function} fn
- * @param  {Number} timeout
+ * @template {(...args: any[]) => any} T
  *
- * @return {DebouncedFunction} debounced function
+ * @param  {T} fn
+ * @param  {number} timeout
+ *
+ * @return {DebouncedFunction<T>} debounced function
  */
 function debounce(fn, timeout) {
 
@@ -23504,7 +23493,7 @@ function debounce(fn, timeout) {
   }
 
   /**
-   * @type { DebouncedFunction }
+   * @type {DebouncedFunction<T>}
    */
   function callback(...args) {
     lastNow = Date.now();
@@ -23532,7 +23521,7 @@ function debounce(fn, timeout) {
  *
  * @return {Function} bound function
  */
-function bind$2(fn, target) {
+function bind$1(fn, target) {
   return fn.bind(target);
 }
 
@@ -23544,8 +23533,60 @@ function bind$2(fn, target) {
  *
  * @return {Object} the target
  */
-function assign$6(target, ...others) {
+function assign$2(target, ...others) {
   return Object.assign(target, ...others);
+}
+
+/**
+ * Sets a nested property of a given object to the specified value.
+ *
+ * This mutates the object and returns it.
+ *
+ * @template T
+ *
+ * @param {T} target The target of the set operation.
+ * @param {(string|number)[]} path The path to the nested value.
+ * @param {any} value The value to set.
+ *
+ * @return {T}
+ */
+function set$2(target, path, value) {
+
+  let currentTarget = target;
+
+  forEach$1(path, function(key, idx) {
+
+    if (typeof key !== 'number' && typeof key !== 'string') {
+      throw new Error('illegal key type: ' + typeof key + '. Key should be of type number or string.');
+    }
+
+    if (key === 'constructor') {
+      throw new Error('illegal key: constructor');
+    }
+
+    if (key === '__proto__') {
+      throw new Error('illegal key: __proto__');
+    }
+
+    let nextKey = path[idx + 1];
+    let nextTarget = currentTarget[key];
+
+    if (isDefined(nextKey) && isNil(nextTarget)) {
+      nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
+    }
+
+    if (isUndefined$3(nextKey)) {
+      if (isUndefined$3(value)) {
+        delete currentTarget[key];
+      } else {
+        currentTarget[key] = value;
+      }
+    } else {
+      currentTarget = nextTarget;
+    }
+  });
+
+  return target;
 }
 
 /**
@@ -23559,13 +23600,13 @@ function assign$6(target, ...others) {
  *
  * @return Pick<T, V>
  */
-function pick$2(target, properties) {
+function pick(target, properties) {
 
   let result = {};
 
   let obj = Object(target);
 
-  forEach$6(properties, function(prop) {
+  forEach$1(properties, function(prop) {
 
     if (prop in obj) {
       result[prop] = target[prop];
@@ -23586,13 +23627,13 @@ function pick$2(target, properties) {
  *
  * @return {Omit<T, V>} target
  */
-function omit$1(target, properties) {
+function omit(target, properties) {
 
   let result = {};
 
   let obj = Object(target);
 
-  forEach$6(obj, function(prop, key) {
+  forEach$1(obj, function(prop, key) {
 
     if (properties.indexOf(key) === -1) {
       result[key] = prop;
@@ -23603,9 +23644,9 @@ function omit$1(target, properties) {
 }
 
 /**
- * @typedef {import('../util/Types').Axis} Axis
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
+ * @typedef {import('./Types.js').Axis} Axis
+ * @typedef {import('./Types.js').Point} Point
+ * @typedef {import('./Types.js').Rect} Rect
  */
 
 /**
@@ -23688,7 +23729,7 @@ function pointsAligned(a, b) {
 function pointsAlignedOnAxis(axis, points) {
   const referencePoint = points[0];
 
-  return every$2(points, function(point) {
+  return every(points, function(point) {
     return Math.abs(referencePoint[axis] - point[axis]) <= ALIGNED_THRESHOLD;
   });
 }
@@ -23734,42 +23775,25 @@ var p2s = /,?([a-z]),?/gi,
     pow = math.pow,
     abs$4 = math.abs,
     pathCommand = /([a-z])[\s,]*((-?\d*\.?\d*(?:e[-+]?\d+)?[\s]*,?[\s]*)+)/ig,
-    pathValues = /(-?\d*\.?\d*(?:e[-+]?\d+)?)[\s]*,?[\s]*/ig;
+    pathValues = /(-?\d*\.?\d*(?:e[-+]?\d+)?)[\s]*,?[\s]*/ig,
 
-var isArray$7 = Array.isArray || function(o) { return o instanceof Array; };
+    // arc parameters: flags are single digits and may adjoin numbers
+    // (`A 5 5 0 10 10 10` ≡ `A 5 5 0 1 0 10 10`);
+    // numbers match greedily (atomically), mirroring reference SVG parsers
+    arcNumber = '-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?',
+    arcSeparator = '[\\s]*,?[\\s]*',
+    arcValues = new RegExp(
+      '(?=(' + arcNumber + '))\\1' + arcSeparator +
+      '(?=(' + arcNumber + '))\\2' + arcSeparator +
+      '(?=(' + arcNumber + '))\\3' + arcSeparator +
+      '([01])' + arcSeparator +
+      '([01])' + arcSeparator +
+      '(?=(' + arcNumber + '))\\6' + arcSeparator +
+      '(?=(' + arcNumber + '))\\7' + arcSeparator,
+      'g'
+    );
 
-function hasProperty(obj, property) {
-  return Object.prototype.hasOwnProperty.call(obj, property);
-}
-
-function repush(array, item) {
-  for (var i = 0, ii = array.length; i < ii; i++) if (array[i] === item) {
-    return array.push(array.splice(i, 1)[0]);
-  }
-}
-
-function cacher(f) {
-
-  function newf() {
-
-    var arg = Array.prototype.slice.call(arguments, 0),
-        args = arg.join('\u2400'),
-        cache = newf.cache = newf.cache || {},
-        count = newf.count = newf.count || [];
-
-    if (hasProperty(cache, args)) {
-      repush(count, args);
-      return cache[args];
-    }
-
-    count.length >= 1e3 && delete cache[count.shift()];
-    count.push(args);
-    cache[args] = f(...arguments);
-
-    return cache[args];
-  }
-  return newf;
-}
+var isArray$2 = Array.isArray || function(o) { return o instanceof Array; };
 
 /**
  * Parse SVG path string and return an array of path components.
@@ -23791,8 +23815,10 @@ function parsePathString(pathString) {
     var params = [],
         name = b.toLowerCase();
 
-    c.replace(pathValues, function(a, b) {
-      b && params.push(+b);
+    c.replace(name == 'a' ? arcValues : pathValues, function() {
+      for (var i = 1; i < arguments.length - 2; i++) {
+        arguments[i] && params.push(+arguments[i]);
+      }
     });
 
     if (name == 'm' && params.length > 2) {
@@ -23932,8 +23958,6 @@ function isPointInsideBBox$2(bbox, x, y) {
 }
 
 function isBBoxIntersect(bbox1, bbox2) {
-  bbox1 = rectBBox(bbox1);
-  bbox2 = rectBBox(bbox2);
   return isPointInsideBBox$2(bbox2, bbox1.x, bbox1.y)
     || isPointInsideBBox$2(bbox2, bbox1.x2, bbox1.y)
     || isPointInsideBBox$2(bbox2, bbox1.x, bbox1.y2)
@@ -24025,9 +24049,9 @@ function fixError(number) {
   return Math.round(number * 100000000000) / 100000000000;
 }
 
-function findBezierIntersections(bez1, bez2, justCount) {
-  var bbox1 = bezierBBox(bez1),
-      bbox2 = bezierBBox(bez2);
+function findBezierIntersections(bez1, bez2, justCount, bbox1, bbox2) {
+  bbox1 = bbox1 || bezierBBox(bez1);
+  bbox2 = bbox2 || bezierBBox(bez2);
 
   if (!isBBoxIntersect(bbox1, bbox2)) {
     return [];
@@ -24048,13 +24072,15 @@ function findBezierIntersections(bez1, bez2, justCount) {
       i, j;
 
   for (i = 0; i < n1 + 1; i++) {
-    var p = findDotsAtSegment(...bez1, i / n1);
-    dots1[i] = { x: p.x, y: p.y, t: i / n1 };
+    var t = i / n1,
+        p = findDotsAtSegment(...bez1, t);
+    dots1[i] = { x: p.x, y: p.y, t: t };
   }
 
   for (i = 0; i < n2 + 1; i++) {
-    p = findDotsAtSegment(...bez2, i / n2);
-    dots2[i] = { x: p.x, y: p.y, t: i / n2 };
+    t = i / n2;
+    p = findDotsAtSegment(...bez2, t);
+    dots2[i] = { x: p.x, y: p.y, t: t };
   }
 
   for (i = 0; i < n1; i++) {
@@ -24136,67 +24162,81 @@ function findBezierIntersections(bez1, bez2, justCount) {
  * @return {Intersection[]|number}
  */
 function findPathIntersections(path1, path2, justCount) {
-  path1 = pathToCurve(path1);
-  path2 = pathToCurve(path2);
-
-  var x1, y1, x2, y2, x1m, y1m, x2m, y2m, bez1, bez2,
+  var segments1 = pathToSegments(pathToCurve(path1)),
+      segments2 = pathToSegments(pathToCurve(path2)),
       res = justCount ? 0 : [];
 
-  for (var i = 0, ii = path1.length; i < ii; i++) {
-    var pi = path1[i];
+  for (var i = 0, ii = segments1.length; i < ii; i++) {
+    var s1 = segments1[i];
 
-    if (pi[0] == 'M') {
-      x1 = x1m = pi[1];
-      y1 = y1m = pi[2];
-    } else {
+    for (var j = 0, jj = segments2.length; j < jj; j++) {
+      var s2 = segments2[j];
 
-      if (pi[0] == 'C') {
-        bez1 = [ x1, y1, ...pi.slice(1) ];
-        x1 = bez1[6];
-        y1 = bez1[7];
-      } else {
-        bez1 = [ x1, y1, x1, y1, x1m, y1m, x1m, y1m ];
-        x1 = x1m;
-        y1 = y1m;
+      if (!isBBoxIntersect(s1.bbox, s2.bbox)) {
+        continue;
       }
 
-      for (var j = 0, jj = path2.length; j < jj; j++) {
-        var pj = path2[j];
+      var intr = findBezierIntersections(s1.bez, s2.bez, justCount, s1.bbox, s2.bbox);
 
-        if (pj[0] == 'M') {
-          x2 = x2m = pj[1];
-          y2 = y2m = pj[2];
-        } else {
+      {
 
-          if (pj[0] == 'C') {
-            bez2 = [ x2, y2, ...pj.slice(1) ];
-            x2 = bez2[6];
-            y2 = bez2[7];
-          } else {
-            bez2 = [ x2, y2, x2, y2, x2m, y2m, x2m, y2m ];
-            x2 = x2m;
-            y2 = y2m;
-          }
+        for (var k = 0, kk = intr.length; k < kk; k++) {
+          intr[k].segment1 = s1.segment;
+          intr[k].segment2 = s2.segment;
+          intr[k].bez1 = s1.bez;
+          intr[k].bez2 = s2.bez;
 
-          var intr = findBezierIntersections(bez1, bez2);
-
-          {
-
-            for (var k = 0, kk = intr.length; k < kk; k++) {
-              intr[k].segment1 = i;
-              intr[k].segment2 = j;
-              intr[k].bez1 = bez1;
-              intr[k].bez2 = bez2;
-            }
-
-            res = res.concat(intr);
-          }
+          res.push(intr[k]);
         }
       }
     }
   }
 
   return res;
+}
+
+/**
+ * Convert a curved path (only 'M' and 'C' commands) to a list of
+ * bezier segments, each annotated with its bounding box and the
+ * index of the originating path segment.
+ *
+ * @param {PathComponent[]} pathComponents
+ *
+ * @return {{ bez: number[], bbox: object, segment: number }[]}
+ */
+function pathToSegments(pathComponents) {
+  var segments = [],
+      x = 0, y = 0, xm = 0, ym = 0;
+
+  for (var i = 0, ii = pathComponents.length; i < ii; i++) {
+    var pi = pathComponents[i],
+        bez;
+
+    if (pi[0] == 'M') {
+      x = xm = pi[1];
+      y = ym = pi[2];
+
+      continue;
+    }
+
+    if (pi[0] == 'C') {
+      bez = [ x, y, pi[1], pi[2], pi[3], pi[4], pi[5], pi[6] ];
+      x = pi[5];
+      y = pi[6];
+    } else {
+      bez = [ x, y, x, y, xm, ym, xm, ym ];
+      x = xm;
+      y = ym;
+    }
+
+    segments.push({
+      bez: bez,
+      bbox: bezierBBox(bez),
+      segment: i
+    });
+  }
+
+  return segments;
 }
 
 /**
@@ -24208,7 +24248,7 @@ function findPathIntersections(path1, path2, justCount) {
  * @return {boolean}
  */
 function isPathComponents(path) {
-  return isArray$7(path) && isArray$7(path[0]);
+  return isArray$2(path) && isArray$2(path[0]);
 }
 
 /**
@@ -24341,20 +24381,19 @@ function arcToCurve(x1, y1, rx, ry, angle, large_arc_flag, sweep_flag, x2, y2, r
       rad = PI / 180 * (+angle || 0),
       res = [],
       xy,
-      rotate = cacher(function(x, y, rad) {
-        var X = x * math.cos(rad) - y * math.sin(rad),
-            Y = x * math.sin(rad) + y * math.cos(rad);
-
-        return { x: X, y: Y };
-      });
+      cos = math.cos(rad),
+      sin = math.sin(rad),
+      rotate = function(x, y) {
+        return { x: x * cos - y * sin, y: x * sin + y * cos };
+      };
 
   if (!recursive) {
-    xy = rotate(x1, y1, -rad);
+    xy = rotate(x1, -y1);
     x1 = xy.x;
-    y1 = xy.y;
-    xy = rotate(x2, y2, -rad);
+    y1 = -xy.y;
+    xy = rotate(x2, -y2);
     x2 = xy.x;
-    y2 = xy.y;
+    y2 = -xy.y;
 
     var x = (x1 - x2) / 2,
         y = (y1 - y2) / 2;
@@ -24431,7 +24470,7 @@ function arcToCurve(x1, y1, rx, ry, angle, large_arc_flag, sweep_flag, x2, y2, r
     var newres = [];
 
     for (var i = 0, ii = res.length; i < ii; i++) {
-      newres[i] = i % 2 ? rotate(res[i - 1], res[i], rad).y : rotate(res[i], res[i + 1], rad).x;
+      newres[i] = i % 2 ? rotate(res[i - 1], res[i]).y : rotate(res[i], res[i + 1]).x;
     }
 
     return newres;
@@ -24671,7 +24710,7 @@ function pathToCurve(path) {
  * @return {boolean}
  */
 function isConnection(value) {
-  return isObject$4(value) && has$6(value, 'waypoints');
+  return isObject$1(value) && has$2(value, 'waypoints');
 }
 
 /**
@@ -24682,18 +24721,18 @@ function isConnection(value) {
  * @return {boolean}
  */
 function isLabel(value) {
-  return isObject$4(value) && has$6(value, 'labelTarget');
+  return isObject$1(value) && has$2(value, 'labelTarget');
 }
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
  *
- * @typedef {import('../util/Types').DirectionTRBL} DirectionTRBL
- * @typedef {import('../util/Types').Intersection} Intersection
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
- * @typedef {import('../util/Types').RectTRBL} RectTRBL
+ * @typedef {import('../util/Types.js').DirectionTRBL} DirectionTRBL
+ * @typedef {import('../util/Types.js').Intersection} Intersection
+ * @typedef {import('../util/Types.js').Point} Point
+ * @typedef {import('../util/Types.js').Rect} Rect
+ * @typedef {import('../util/Types.js').RectTRBL} RectTRBL
  */
 
 /**
@@ -24868,7 +24907,7 @@ function getOrientation(rect, reference, padding) {
 
   // make sure we can use an object, too
   // for individual { x, y } padding
-  if (!isObject$4(padding)) {
+  if (!isObject$1(padding)) {
     padding = { x: padding, y: padding };
   }
 
@@ -24920,7 +24959,7 @@ function getElementLineIntersection(elementPath, linePath, cropStart) {
 
     // sort by intersections based on connection segment +
     // distance from start
-    intersections = sortBy$1(intersections, function(i) {
+    intersections = sortBy(intersections, function(i) {
       var distance = Math.floor(i.t2 * 100) || 1;
 
       distance = 100 - distance;
@@ -24951,8 +24990,8 @@ function distance(a, b) {
 }
 
 /**
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
+ * @typedef {import('./Types.js').Point} Point
+ * @typedef {import('./Types.js').Rect} Rect
  */
 
 /**
@@ -24989,518 +25028,6 @@ function log10(x) {
 }
 
 /**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$6 = Object.prototype.toString;
-const nativeHasOwnProperty$5 = Object.prototype.hasOwnProperty;
-
-function isUndefined$7(obj) {
-  return obj === undefined;
-}
-
-function isDefined$2(obj) {
-  return obj !== undefined;
-}
-
-function isNil$4(obj) {
-  return obj == null;
-}
-
-function isArray$6(obj) {
-  return nativeToString$6.call(obj) === '[object Array]';
-}
-
-function isObject$3(obj) {
-  return nativeToString$6.call(obj) === '[object Object]';
-}
-
-function isNumber(obj) {
-  return nativeToString$6.call(obj) === '[object Number]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction$3(obj) {
-  const tag = nativeToString$6.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-function isString$4(obj) {
-  return nativeToString$6.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$5(target, key) {
-  return !isNil$4(target) && nativeHasOwnProperty$5.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find$2(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let match;
-
-  forEach$5(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Find element index in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {number | string | undefined}
- */
-function findIndex$1(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let idx = isArray$6(collection) ? -1 : undefined;
-
-  forEach$5(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      idx = key;
-
-      return false;
-    }
-  });
-
-  return idx;
-}
-
-
-/**
- * Filter elements in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {T[]} result
- */
-function filter$1(collection, matcher) {
-
-  const matchFn = toMatcher$2(matcher);
-
-  let result = [];
-
-  forEach$5(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      result.push(val);
-    }
-  });
-
-  return result;
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$5(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$7(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$6(collection) ? toNum$5 : identity$5;
-
-  for (let key in collection) {
-
-    if (has$5(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * Reduce collection, returning a single result.
- *
- * @template T
- * @template V
- *
- * @param {Collection<T>} collection
- * @param {(result: V, entry: T, index: any) => V} iterator
- * @param {V} result
- *
- * @return {V} result returned from last iterator
- */
-function reduce$1(collection, iterator, result) {
-
-  forEach$5(collection, function(value, idx) {
-    result = iterator(result, value, idx);
-  });
-
-  return result;
-}
-
-
-/**
- * Return true if every element in the collection
- * matches the criteria.
- *
- * @param  {Object|Array} collection
- * @param  {Function} matcher
- *
- * @return {Boolean}
- */
-function every$1(collection, matcher) {
-
-  return !!reduce$1(collection, function(matches, val, key) {
-    return matches && matcher(val, key);
-  }, true);
-}
-
-
-/**
- * Return true if some elements in the collection
- * match the criteria.
- *
- * @param  {Object|Array} collection
- * @param  {Function} matcher
- *
- * @return {Boolean}
- */
-function some$1(collection, matcher) {
-
-  return !!find$2(collection, matcher);
-}
-
-
-/**
- * Transform a collection into another collection
- * by piping each member through the given fn.
- *
- * @param  {Object|Array}   collection
- * @param  {Function} fn
- *
- * @return {Array} transformed collection
- */
-function map$1(collection, fn) {
-
-  let result = [];
-
-  forEach$5(collection, function(val, key) {
-    result.push(fn(val, key));
-  });
-
-  return result;
-}
-
-
-/**
- * Get the collections keys.
- *
- * @param  {Object|Array} collection
- *
- * @return {Array}
- */
-function keys(collection) {
-  return collection && Object.keys(collection) || [];
-}
-
-
-/**
- * Get the values in the collection.
- *
- * @param  {Object|Array} collection
- *
- * @return {Array}
- */
-function values(collection) {
-  return map$1(collection, (val) => val);
-}
-
-
-
-/**
- * Sort collection by criteria.
- *
- * @template T
- *
- * @param {Collection<T>} collection
- * @param {Extractor<T, number | string>} extractor
- *
- * @return {Array}
- */
-function sortBy(collection, extractor) {
-
-  extractor = toExtractor(extractor);
-
-  let sorted = [];
-
-  forEach$5(collection, function(value, key) {
-    let disc = extractor(value, key);
-
-    let entry = {
-      d: disc,
-      v: value
-    };
-
-    for (var idx = 0; idx < sorted.length; idx++) {
-      let { d } = sorted[idx];
-
-      if (disc < d) {
-        sorted.splice(idx, 0, entry);
-        return;
-      }
-    }
-
-    // not inserted, append (!)
-    sorted.push(entry);
-  });
-
-  return map$1(sorted, (e) => e.v);
-}
-
-
-/**
- * Create an object pattern matcher.
- *
- * @example
- *
- * ```javascript
- * const matcher = matchPattern({ id: 1 });
- *
- * let element = find(elements, matcher);
- * ```
- *
- * @template T
- *
- * @param {T} pattern
- *
- * @return { (el: any) =>  boolean } matcherFn
- */
-function matchPattern$1(pattern) {
-
-  return function(el) {
-
-    return every$1(pattern, function(val, key) {
-      return el[key] === val;
-    });
-
-  };
-}
-
-
-/**
- * @param {string | ((e: any) => any) } extractor
- *
- * @return { (e: any) => any }
- */
-function toExtractor(extractor) {
-
-  /**
-   * @satisfies { (e: any) => any }
-   */
-  return isFunction$3(extractor) ? extractor : (e) => {
-
-    // @ts-ignore: just works
-    return e[extractor];
-  };
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher$2(matcher) {
-  return isFunction$3(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity$5(arg) {
-  return arg;
-}
-
-function toNum$5(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$5(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Pick properties from the given target.
- *
- * @template T
- * @template {any[]} V
- *
- * @param {T} target
- * @param {V} properties
- *
- * @return Pick<T, V>
- */
-function pick$1(target, properties) {
-
-  let result = {};
-
-  let obj = Object(target);
-
-  forEach$5(properties, function(prop) {
-
-    if (prop in obj) {
-      result[prop] = target[prop];
-    }
-  });
-
-  return result;
-}
-
-/**
- * Pick all target properties, excluding the given ones.
- *
- * @template T
- * @template {any[]} V
- *
- * @param {T} target
- * @param {V} properties
- *
- * @return {Omit<T, V>} target
- */
-function omit(target, properties) {
-
-  let result = {};
-
-  let obj = Object(target);
-
-  forEach$5(obj, function(prop, key) {
-
-    if (properties.indexOf(key) === -1) {
-      result[key] = prop;
-    }
-  });
-
-  return result;
-}
-
-/**
  * @typedef { import('../model/Types').Element } Element
  * @typedef { import('../model/Types').ModdleElement } ModdleElement
  */
@@ -25529,7 +25056,7 @@ function is$1(element, type) {
  * @return {boolean}
  */
 function isAny(element, types) {
-  return some$1(types, function(t) {
+  return some(types, function(t) {
     return is$1(element, t);
   });
 }
@@ -25701,7 +25228,7 @@ function getExternalLabelBounds(di, element) {
     bounds = label.bounds;
 
     size = {
-      width: Math.max(DEFAULT_LABEL_SIZE$1.width, bounds.width),
+      width: bounds.width,
       height: bounds.height
     };
 
@@ -25716,7 +25243,7 @@ function getExternalLabelBounds(di, element) {
     size = DEFAULT_LABEL_SIZE$1;
   }
 
-  return assign$5({
+  return assign$2({
     x: mid.x - size.width / 2,
     y: mid.y - size.height / 2
   }, size);
@@ -25814,9 +25341,9 @@ function setLabel(element, text) {
 }
 
 /**
- * @typedef {import('../core/Types').ElementLike} ElementLike
- * @typedef {import('../core/EventBus').default} EventBus
- * @typedef {import('./CommandStack').CommandContext} CommandContext
+ * @typedef {import('../core/Types.js').ElementLike} ElementLike
+ * @typedef {import('../core/EventBus.js').default} EventBus
+ * @typedef {import('./CommandStack.js').CommandContext} CommandContext
  *
  * @typedef {string|string[]} Events
  * @typedef { (context: CommandContext) => ElementLike[] | void } HandlerFunction
@@ -25878,7 +25405,7 @@ function unwrapEvent(fn, that) {
  */
 CommandInterceptor.prototype.on = function(events, hook, priority, handlerFn, unwrap, that) {
 
-  if (isFunction$4(hook) || isNumber$1(hook)) {
+  if (isFunction$1(hook) || isNumber(hook)) {
     that = unwrap;
     unwrap = handlerFn;
     handlerFn = priority;
@@ -25886,29 +25413,29 @@ CommandInterceptor.prototype.on = function(events, hook, priority, handlerFn, un
     hook = null;
   }
 
-  if (isFunction$4(priority)) {
+  if (isFunction$1(priority)) {
     that = unwrap;
     unwrap = handlerFn;
     handlerFn = priority;
     priority = DEFAULT_PRIORITY$2;
   }
 
-  if (isObject$4(unwrap)) {
+  if (isObject$1(unwrap)) {
     that = unwrap;
     unwrap = false;
   }
 
-  if (!isFunction$4(handlerFn)) {
+  if (!isFunction$1(handlerFn)) {
     throw new Error('handlerFn must be a function');
   }
 
-  if (!isArray$8(events)) {
+  if (!isArray$3(events)) {
     events = [ events ];
   }
 
   var eventBus = this._eventBus;
 
-  forEach$6(events, function(event) {
+  forEach$1(events, function(event) {
 
     // concat commandStack(.event)?(.hook)?
     var fullEvent = [ 'commandStack', event, hook ].filter(function(e) { return e; }).join('.');
@@ -26042,7 +25569,7 @@ function createHook(hook) {
    */
   const hookFn = function(events, priority, handlerFn, unwrap, that) {
 
-    if (isFunction$4(events) || isNumber$1(events)) {
+    if (isFunction$1(events) || isNumber(events)) {
       that = unwrap;
       unwrap = handlerFn;
       handlerFn = priority;
@@ -26139,6 +25666,11 @@ function AdaptiveLabelPositioningBehavior(eventBus, modeling) {
     }
 
     if (isConnection(element)) {
+      return;
+    }
+
+    // group labels are expected to overlap their group
+    if (is$1(element, 'bpmn:Group')) {
       return;
     }
 
@@ -26370,11 +25902,11 @@ AppendBehavior.$inject = [
 ];
 
 /**
- * @typedef {import('../model/Types').Connection} Connection
- * @typedef {import('../model/Types').Element} Element
- * @typedef {import('../model/Types').Shape} Shape
+ * @typedef {import('../model/Types.js').Connection} Connection
+ * @typedef {import('../model/Types.js').Element} Element
+ * @typedef {import('../model/Types.js').Shape} Shape
  *
- * @typedef {import('../util/Types').Rect} Rect
+ * @typedef {import('./Types.js').Rect} Rect
  *
  * @typedef { {
  *   allShapes: Record<string, Shape>,
@@ -26394,48 +25926,22 @@ AppendBehavior.$inject = [
  */
 function getParents$1(elements) {
 
+  var elementsSet = new Set(elements);
+
   // find elements that are not children of any other elements
-  return filter$2(elements, function(element) {
-    return !find$3(elements, function(e) {
-      return e !== element && getParent$2(element, e);
-    });
+  return filter(elements, function(element) {
+    var parent = element.parent;
+
+    while (parent) {
+      if (elementsSet.has(parent)) {
+        return false;
+      }
+
+      parent = parent.parent;
+    }
+
+    return true;
   });
-}
-
-
-function getParent$2(element, parent) {
-  if (!parent) {
-    return;
-  }
-
-  if (element === parent) {
-    return parent;
-  }
-
-  if (!element.parent) {
-    return;
-  }
-
-  return getParent$2(element.parent, parent);
-}
-
-
-/**
- * Adds an element to a collection and returns true if the
- * element was added.
- *
- * @param {Object[]} elements
- * @param {Object} element
- * @param {boolean} [unique]
- */
-function add$1(elements, element, unique) {
-  var canAdd = !unique || elements.indexOf(element) === -1;
-
-  if (canAdd) {
-    elements.push(element);
-  }
-
-  return canAdd;
 }
 
 
@@ -26453,14 +25959,14 @@ function eachElement(elements, fn, depth) {
 
   depth = depth || 0;
 
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = [ elements ];
   }
 
-  forEach$6(elements, function(s, i) {
+  forEach$1(elements, function(s, i) {
     var filter = fn(s, i, depth);
 
-    if (isArray$8(filter) && filter.length) {
+    if (isArray$3(filter) && filter.length) {
       eachElement(filter, fn, depth + 1);
     }
   });
@@ -26470,18 +25976,20 @@ function eachElement(elements, fn, depth) {
 /**
  * Collects self + child elements up to a given depth from a list of elements.
  *
+ * The result is always a unique set of elements (no duplicates).
+ *
  * @param {Element|Element[]} elements the elements to select the children from
- * @param {boolean} unique whether to return a unique result set (no duplicates)
+ * @param {boolean} [unique] deprecated, ignored; the result is always unique
  * @param {number} maxDepth the depth to search through or -1 for infinite
  *
  * @return {Element[]} found elements
  */
 function selfAndChildren(elements, unique, maxDepth) {
-  var result = [],
-      processedChildren = [];
+  var result = new Set(),
+      processedChildren = new Set();
 
   eachElement(elements, function(element, i, depth) {
-    add$1(result, element, unique);
+    result.add(element);
 
     var children = element.children;
 
@@ -26489,26 +25997,30 @@ function selfAndChildren(elements, unique, maxDepth) {
     {
 
       // children exist && children not yet processed
-      if (children && add$1(processedChildren, children, unique)) {
+      if (children && !processedChildren.has(children)) {
+        processedChildren.add(children);
+
         return children;
       }
     }
   });
 
-  return result;
+  return Array.from(result);
 }
 
 
 /**
- * Return self + ALL children for a number of elements
+ * Return self + ALL children for a number of elements.
  *
- * @param {Element[]} elements to query
- * @param {boolean} [allowDuplicates] to allow duplicates in the result set
+ * The result is always a unique set of elements (no duplicates).
+ *
+ * @param {Element|Element[]} elements to query
+ * @param {boolean} [allowDuplicates] deprecated, ignored; the result is always unique
  *
  * @return {Element[]} the collected elements
  */
 function selfAndAllChildren(elements, allowDuplicates) {
-  return selfAndChildren(elements, !allowDuplicates);
+  return selfAndChildren(elements);
 }
 
 
@@ -26524,11 +26036,11 @@ function selfAndAllChildren(elements, allowDuplicates) {
  */
 function getClosure(elements, isTopLevel, closure) {
 
-  if (isUndefined$8(isTopLevel)) {
+  if (isUndefined$3(isTopLevel)) {
     isTopLevel = true;
   }
 
-  if (isObject$4(isTopLevel)) {
+  if (isObject$1(isTopLevel)) {
     closure = isTopLevel;
     isTopLevel = true;
   }
@@ -26563,21 +26075,19 @@ function getClosure(elements, isTopLevel, closure) {
 
   function handleElement(element) {
 
-    enclosedElements[element.id] = element;
-
     if (element.waypoints) {
 
       // remember connection
-      enclosedConnections[element.id] = allConnections[element.id] = element;
+      allConnections[element.id] = element;
     } else {
 
       // remember shape
-      allShapes[element.id] = element;
+      enclosedElements[element.id] = allShapes[element.id] = element;
 
       // remember all connections
-      forEach$6(element.incoming, handleConnection);
+      forEach$1(element.incoming, handleConnection);
 
-      forEach$6(element.outgoing, handleConnection);
+      forEach$1(element.outgoing, handleConnection);
 
       // recurse into children
       return element.children;
@@ -26607,7 +26117,7 @@ function getClosure(elements, isTopLevel, closure) {
 function getBBox(elements, stopRecursion) {
 
   stopRecursion = !!stopRecursion;
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = [ elements ];
   }
 
@@ -26616,7 +26126,7 @@ function getBBox(elements, stopRecursion) {
       maxX,
       maxY;
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
 
     // If element is a connection the bbox must be computed first
     var bbox = element;
@@ -26670,7 +26180,7 @@ function getEnclosedElements(elements, bbox) {
 
   var filteredElements = {};
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
 
     var e = element;
 
@@ -26678,19 +26188,19 @@ function getEnclosedElements(elements, bbox) {
       e = getBBox(e);
     }
 
-    if (!isNumber$1(bbox.y) && (e.x > bbox.x)) {
+    if (!isNumber(bbox.y) && (e.x > bbox.x)) {
       filteredElements[element.id] = element;
     }
-    if (!isNumber$1(bbox.x) && (e.y > bbox.y)) {
+    if (!isNumber(bbox.x) && (e.y > bbox.y)) {
       filteredElements[element.id] = element;
     }
     if (e.x > bbox.x && e.y > bbox.y) {
-      if (isNumber$1(bbox.width) && isNumber$1(bbox.height) &&
+      if (isNumber(bbox.width) && isNumber(bbox.height) &&
           e.width + e.x < bbox.width + bbox.x &&
           e.height + e.y < bbox.height + bbox.y) {
 
         filteredElements[element.id] = element;
-      } else if (!isNumber$1(bbox.width) || !isNumber$1(bbox.height)) {
+      } else if (!isNumber(bbox.width) || !isNumber(bbox.height)) {
         filteredElements[element.id] = element;
       }
     }
@@ -26731,7 +26241,7 @@ function isFrameElement$1(element) {
 // helpers ///////////////////////////////
 
 function copyObject(src1, src2) {
-  return assign$6({}, src1 || {}, src2 || {});
+  return assign$2({}, src1 || {}, src2 || {});
 }
 
 /**
@@ -26742,7 +26252,7 @@ function copyObject(src1, src2) {
  * @typedef {import('../../../model/Types').Element} Element
  */
 
-var HIGH_PRIORITY$h = 1500;
+var HIGH_PRIORITY$i = 1500;
 
 /**
  * A behavior that ensures that visually enclosed artifacts are affected
@@ -26763,7 +26273,7 @@ function ArtifactBehavior(
   injector.invoke(CommandInterceptor, this);
 
   // enclosed artifacts are deleted with a container element
-  this.preExecute('elements.delete', HIGH_PRIORITY$h, function(event) {
+  this.preExecute('elements.delete', HIGH_PRIORITY$i, function(event) {
     var context = event.context,
         elements = context.elements;
 
@@ -26794,7 +26304,7 @@ function ArtifactBehavior(
    */
   function getEnclosedArtifacts(elements) {
 
-    var containerElements = filter$1(
+    var containerElements = filter(
       elements, e => is$1(e, 'bpmn:Participant') || is$1(e, 'bpmn:SubProcess')
     );
 
@@ -26813,7 +26323,7 @@ function ArtifactBehavior(
     var enclosedArtifacts = new Set();
 
     // we need to verify for all container elements, all artifacts <m:n>
-    forEach$5(containerElements, containerElement => {
+    forEach$1(containerElements, containerElement => {
       const newEnclosedArtifacts = new Set(values(
         getEnclosedElements(
           Array.from(remainingArtifacts),
@@ -26854,11 +26364,11 @@ function AssociationBehavior(injector, modeling) {
     var newParent = context.newParent,
         shape = context.shape;
 
-    var associations = filter$1(shape.incoming.concat(shape.outgoing), function(connection) {
+    var associations = filter(shape.incoming.concat(shape.outgoing), function(connection) {
       return is$1(connection, 'bpmn:Association');
     });
 
-    forEach$5(associations, function(association) {
+    forEach$1(associations, function(association) {
       modeling.moveConnection(association, { x: 0, y: 0 }, newParent);
     });
   }, true);
@@ -26952,7 +26462,7 @@ function isEventSubProcess(element) {
 function hasEventDefinition$2(element, eventType) {
   var eventDefinitions = getBusinessObject(element).eventDefinitions;
 
-  return some$1(eventDefinitions, function(event) {
+  return some(eventDefinitions, function(event) {
     return is$1(event, eventType);
   });
 }
@@ -26999,7 +26509,7 @@ function hasCompensateEventDefinition(element) {
  */
 function getParent$1(element, anyType) {
 
-  if (isString$4(anyType)) {
+  if (isString$1(anyType)) {
     anyType = [ anyType ];
   }
 
@@ -27067,7 +26577,7 @@ function isDirectionHorizontal(element, elementRegistry) {
  * @typedef {import('didi').Injector} Injector
  */
 
-var LOW_PRIORITY$k = 500;
+var LOW_PRIORITY$n = 500;
 
 
 /**
@@ -27083,7 +26593,7 @@ function AttachEventBehavior(bpmnReplace, injector) {
 
   var self = this;
 
-  this.postExecuted('elements.create', LOW_PRIORITY$k, function(context) {
+  this.postExecuted('elements.create', LOW_PRIORITY$n, function(context) {
     var elements = context.elements;
 
     elements = elements.filter(function(shape) {
@@ -27106,7 +26616,7 @@ function AttachEventBehavior(bpmnReplace, injector) {
   }, true);
 
 
-  this.preExecute('elements.move', LOW_PRIORITY$k, function(context) {
+  this.preExecute('elements.move', LOW_PRIORITY$n, function(context) {
     var shapes = context.shapes,
         host = context.newHost;
 
@@ -27175,7 +26685,7 @@ function BoundaryEventBehavior(eventBus, modeling) {
   CommandInterceptor.call(this, eventBus);
 
   function getBoundaryEvents(element) {
-    return filter$1(element.attachers, function(attacher) {
+    return filter(element.attachers, function(attacher) {
       return is$1(attacher, 'bpmn:BoundaryEvent');
     });
   }
@@ -27203,7 +26713,7 @@ function BoundaryEventBehavior(eventBus, modeling) {
 
     if (is$1(oldSource, 'bpmn:Gateway') &&
         is$1(newSource, 'bpmn:EventBasedGateway')) {
-      forEach$5(newSource.outgoing, function(connection) {
+      forEach$1(newSource.outgoing, function(connection) {
         var target = connection.target,
             attachedboundaryEvents = getBoundaryEvents(target);
 
@@ -27223,6 +26733,348 @@ BoundaryEventBehavior.$inject = [
 ];
 
 e(BoundaryEventBehavior, CommandInterceptor);
+
+/**
+ * Failsafe remove an element from a collection
+ *
+ * @param {Array<Object>} [collection]
+ * @param {Object} [element]
+ *
+ * @return {number} the previous index of the element
+ */
+function remove$2(collection, element) {
+
+  if (!collection || !element) {
+    return -1;
+  }
+
+  var idx = collection.indexOf(element);
+
+  if (idx !== -1) {
+    collection.splice(idx, 1);
+  }
+
+  return idx;
+}
+
+/**
+ * Fail save add an element to the given connection, ensuring
+ * it does not yet exist.
+ *
+ * @param {Array<Object>} collection
+ * @param {Object} element
+ * @param {number} [idx]
+ */
+function add(collection, element, idx) {
+
+  if (!collection || !element) {
+    return;
+  }
+
+  if (typeof idx !== 'number') {
+    idx = -1;
+  }
+
+  var currentIdx = collection.indexOf(element);
+
+  if (currentIdx !== -1) {
+
+    if (currentIdx === idx) {
+
+      // nothing to do, position has not changed
+      return;
+    } else {
+
+      if (idx !== -1) {
+
+        // remove from current position
+        collection.splice(currentIdx, 1);
+      } else {
+
+        // already exists in collection
+        return;
+      }
+    }
+  }
+
+  if (idx !== -1) {
+
+    // insert at specified position
+    collection.splice(idx, 0, element);
+  } else {
+
+    // push to end
+    collection.push(element);
+  }
+}
+
+
+/**
+ * Fail save get the index of an element in a collection.
+ *
+ * @param {Array<Object>} collection
+ * @param {Object} element
+ *
+ * @return {number} the index or -1 if collection or element do
+ *                  not exist or the element is not contained.
+ */
+function indexOf(collection, element) {
+
+  if (!collection || !element) {
+    return -1;
+  }
+
+  return collection.indexOf(element);
+}
+
+/**
+ * @typedef {import('../../BpmnFactory').default} BpmnFactory
+ *
+ * @typedef {import('../../../../model/Types').ModdleElement} ModdleElement
+ */
+
+/**
+ * Creates a new bpmn:CategoryValue inside a new bpmn:Category
+ *
+ * @param {BpmnFactory} bpmnFactory
+ *
+ * @return {ModdleElement}
+ */
+function createCategory(bpmnFactory) {
+  return bpmnFactory.create('bpmn:Category');
+}
+
+/**
+ * Creates a new bpmn:CategoryValue inside a new bpmn:Category
+ *
+ * @param {BpmnFactory} bpmnFactory
+ *
+ * @return {ModdleElement}
+ */
+function createCategoryValue(bpmnFactory) {
+  return bpmnFactory.create('bpmn:CategoryValue');
+}
+
+/**
+ * Returns a group's category value, creating one (including a
+ * category) if needed.
+ *
+ * @param {BpmnFactory} bpmnFactory
+ * @param {ModdleElement} groupBo
+ *
+ * @return {ModdleElement}
+ */
+function getOrCreateCategoryValueForGroup(bpmnFactory, groupBo) {
+  var categoryValue = groupBo.get('categoryValueRef');
+
+  if (!categoryValue) {
+    categoryValue = groupBo.categoryValueRef = createCategoryValue(bpmnFactory);
+  }
+
+  if (!categoryValue.$parent) {
+    categoryValue.$parent = createCategory(bpmnFactory);
+  }
+
+  return categoryValue;
+}
+
+/**
+ * Adds category value to definitions
+ *
+ * @param {ModdleElement} categoryValue
+ * @param {ModdleElement} category
+ * @param {ModdleElement} definitions
+ *
+ * @return {ModdleElement}
+ */
+function linkCategoryValue(categoryValue, category, definitions) {
+  add(category.get('categoryValue'), categoryValue);
+  categoryValue.$parent = category;
+
+  add(definitions.get('rootElements'), category);
+  category.$parent = definitions;
+
+  return categoryValue;
+}
+
+/**
+ * Unlink category value from parent
+ *
+ * @param {ModdleElement} categoryValue
+ *
+ * @return {ModdleElement}
+ */
+function unlinkCategoryValue(categoryValue) {
+  var category = categoryValue.$parent;
+
+  if (category) {
+    remove$2(category.get('categoryValue'), categoryValue);
+    categoryValue.$parent = null;
+  }
+
+  return categoryValue;
+}
+
+/**
+ * Unlink category from parent
+ *
+ * @param {ModdleElement} category
+ *
+ * @return {ModdleElement}
+ */
+function unlinkCategory(category) {
+  var definitions = category.$parent;
+
+  if (definitions) {
+    remove$2(definitions.get('rootElements'), category);
+    category.$parent = null;
+  }
+
+  return category;
+}
+
+var LOW_PRIORITY$m = 500;
+
+/**
+ * @typedef {import('../../../Modeler').default} Modeler
+ * @typedef {import('diagram-js/lib/core/ElementRegistry').default} ElementRegistry
+ * @typedef {import('didi').Injector} Injector
+ */
+
+/**
+ * Maintains a group's category (value) inside definitions#rootElements.
+ *
+ * @param {Modeler} bpmnjs
+ * @param {ElementRegistry} elementRegistry
+ * @param {Injector} injector
+ */
+function CategoryRootElementReferenceBehavior(
+    bpmnjs, elementRegistry, injector
+) {
+  injector.invoke(CommandInterceptor, this);
+
+  function getGroupBusinessObjects(ignoredBusinessObject) {
+    return elementRegistry.filter(function(element) {
+      return is$1(element, 'bpmn:Group') && !element.labelTarget;
+    }).map(getBusinessObject).filter(function(businessObject) {
+      return businessObject !== ignoredBusinessObject;
+    });
+  }
+
+  function isCategoryValueReferenced(categoryValue, ignoredBusinessObject) {
+    return getGroupBusinessObjects(ignoredBusinessObject).some(function(businessObject) {
+      return businessObject.get('categoryValueRef') === categoryValue;
+    });
+  }
+
+  function isCategoryReferenced(category, ignoredBusinessObject) {
+    return getGroupBusinessObjects(ignoredBusinessObject).some(function(businessObject) {
+      var categoryValue = businessObject.get('categoryValueRef');
+
+      return categoryValue && categoryValue.$parent === category;
+    });
+  }
+
+  function link(categoryValue, category) {
+    if (categoryValue && category) {
+      linkCategoryValue(categoryValue, category, bpmnjs.getDefinitions());
+    }
+  }
+
+  function unlink(categoryValue, category, ignoredBusinessObject) {
+    if (category && !isCategoryReferenced(category, ignoredBusinessObject)) {
+      unlinkCategory(category);
+    }
+
+    if (categoryValue && !isCategoryValueReferenced(categoryValue, ignoredBusinessObject)) {
+      unlinkCategoryValue(categoryValue);
+    }
+  }
+
+
+  this.executed([ 'shape.create', 'label.create' ], function(context) {
+    var shape = context.labelTarget || context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
+      return;
+    }
+
+    link(context.categoryValue, context.category);
+  }, true);
+
+  this.reverted([ 'shape.create', 'label.create' ], function(context) {
+    var shape = context.labelTarget || context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
+      return;
+    }
+
+    unlink(context.categoryValue, context.category, getBusinessObject(shape));
+  }, true);
+
+  this.executed([ 'shape.move', 'shape.resize' ], LOW_PRIORITY$m, function(context) {
+    link(context.categoryValue, context.category);
+  }, true);
+
+  this.reverted([ 'shape.move', 'shape.resize' ], function(context) {
+    var shape = context.shape;
+
+    if (context.categoryValue) {
+      unlink(context.categoryValue, context.category, getBusinessObject(shape));
+    }
+  }, true);
+
+  this.executed('group.updateRefs', function(context) {
+    getGroupUpdates(context).forEach(function(update) {
+      link(update.categoryValue, update.category);
+    });
+  }, true);
+
+  this.reverted('group.updateRefs', function(context) {
+    getGroupUpdates(context).forEach(function(update) {
+      unlink(
+        update.categoryValue,
+        update.category,
+        getBusinessObject(update.groupShape)
+      );
+    });
+  }, true);
+
+  this.executed('shape.delete', function(context) {
+    var shape = context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
+      return;
+    }
+
+    unlink(context.categoryValue, context.category, getBusinessObject(shape));
+  }, true);
+
+  this.reverted('shape.delete', function(context) {
+    var shape = context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
+      return;
+    }
+
+    link(context.categoryValue, context.category);
+  }, true);
+}
+
+CategoryRootElementReferenceBehavior.$inject = [
+  'bpmnjs',
+  'elementRegistry',
+  'injector'
+];
+
+e(CategoryRootElementReferenceBehavior, CommandInterceptor);
+
+
+// helpers //////////
+
+function getGroupUpdates(context) {
+  return context.updates?.groups || [];
+}
 
 /**
  * @typedef {import('diagram-js/lib/core/EventBus').default} EventBus
@@ -27520,7 +27372,7 @@ var HORIZONTAL_PARTICIPANT_PADDING = 20,
 
 var PARTICIPANT_BORDER_WIDTH = 30;
 
-var HIGH_PRIORITY$g = 2000;
+var HIGH_PRIORITY$h = 2000;
 
 
 /**
@@ -27537,7 +27389,7 @@ function CreateParticipantBehavior(canvas, eventBus, modeling) {
   eventBus.on([
     'create.start',
     'shape.move.start'
-  ], HIGH_PRIORITY$g, function(event) {
+  ], HIGH_PRIORITY$h, function(event) {
     var context = event.context,
         shape = context.shape,
         rootElement = canvas.getRootElement();
@@ -27565,14 +27417,14 @@ function CreateParticipantBehavior(canvas, eventBus, modeling) {
     var participantBounds = getParticipantBounds(shape, childrenBBox);
 
     // assign width and height
-    assign$5(shape, participantBounds);
+    assign$2(shape, participantBounds);
 
     // assign create constraints
     context.createConstraints = getParticipantCreateConstraints(shape, childrenBBox);
   });
 
   // force hovering process when creating first participant
-  eventBus.on('create.start', HIGH_PRIORITY$g, function(event) {
+  eventBus.on('create.start', HIGH_PRIORITY$h, function(event) {
     var context = event.context,
         shape = context.shape,
         rootElement = canvas.getRootElement(),
@@ -27584,7 +27436,7 @@ function CreateParticipantBehavior(canvas, eventBus, modeling) {
     }
 
     if (is$1(shape, 'bpmn:Participant') && is$1(rootElement, 'bpmn:Process')) {
-      eventBus.on('element.hover', HIGH_PRIORITY$g, ensureHoveringProcess);
+      eventBus.on('element.hover', HIGH_PRIORITY$h, ensureHoveringProcess);
 
       eventBus.once('create.cleanup', function() {
         eventBus.off('element.hover', ensureHoveringProcess);
@@ -27605,7 +27457,7 @@ function CreateParticipantBehavior(canvas, eventBus, modeling) {
 
   // when creating mutliple elements through `elements.create` parent must be set to collaboration
   // and passed to `shape.create` as hint
-  this.preExecute('elements.create', HIGH_PRIORITY$g, function(context) {
+  this.preExecute('elements.create', HIGH_PRIORITY$h, function(context) {
     var elements = context.elements,
         parent = context.parent,
         participant = findParticipant(elements),
@@ -27724,102 +27576,9 @@ function getParticipantCreateConstraints(shape, childrenBBox) {
 }
 
 function findParticipant(elements) {
-  return find$2(elements, function(element) {
+  return find(elements, function(element) {
     return is$1(element, 'bpmn:Participant');
   });
-}
-
-/**
- * Failsafe remove an element from a collection
- *
- * @param {Array<Object>} [collection]
- * @param {Object} [element]
- *
- * @return {number} the previous index of the element
- */
-function remove$2(collection, element) {
-
-  if (!collection || !element) {
-    return -1;
-  }
-
-  var idx = collection.indexOf(element);
-
-  if (idx !== -1) {
-    collection.splice(idx, 1);
-  }
-
-  return idx;
-}
-
-/**
- * Fail save add an element to the given connection, ensuring
- * it does not yet exist.
- *
- * @param {Array<Object>} collection
- * @param {Object} element
- * @param {number} [idx]
- */
-function add(collection, element, idx) {
-
-  if (!collection || !element) {
-    return;
-  }
-
-  if (typeof idx !== 'number') {
-    idx = -1;
-  }
-
-  var currentIdx = collection.indexOf(element);
-
-  if (currentIdx !== -1) {
-
-    if (currentIdx === idx) {
-
-      // nothing to do, position has not changed
-      return;
-    } else {
-
-      if (idx !== -1) {
-
-        // remove from current position
-        collection.splice(currentIdx, 1);
-      } else {
-
-        // already exists in collection
-        return;
-      }
-    }
-  }
-
-  if (idx !== -1) {
-
-    // insert at specified position
-    collection.splice(idx, 0, element);
-  } else {
-
-    // push to end
-    collection.push(element);
-  }
-}
-
-
-/**
- * Fail save get the index of an element in a collection.
- *
- * @param {Array<Object>} collection
- * @param {Object} element
- *
- * @return {number} the index or -1 if collection or element do
- *                  not exist or the element is not contained.
- */
-function indexOf(collection, element) {
-
-  if (!collection || !element) {
-    return -1;
-  }
-
-  return collection.indexOf(element);
 }
 
 /**
@@ -27866,7 +27625,7 @@ function DataInputAssociationBehavior(eventBus, bpmnFactory) {
 
     var inputAssociations = element.get('dataInputAssociations');
 
-    return find$2(inputAssociations, function(association) {
+    return find(inputAssociations, function(association) {
       return association !== removedConnection &&
              association.targetRef === targetRef;
     });
@@ -27876,7 +27635,7 @@ function DataInputAssociationBehavior(eventBus, bpmnFactory) {
 
     var properties = element.get('properties');
 
-    var targetRefProp = find$2(properties, function(p) {
+    var targetRefProp = find(properties, function(p) {
       return p.name === TARGET_REF_PLACEHOLDER_NAME;
     });
 
@@ -28233,13 +27992,13 @@ function getAncestor(element, type) {
 var DEFAULT_CHILD_BOX_PADDING = 20;
 
 /**
- * @typedef {import('../../core/Types').ElementLike} Element
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../util/Types').Direction} Direction
- * @typedef {import('../../util/Types').Point} Point
- * @typedef {import('../../util/Types').Rect} Rect
- * @typedef {import('../../util/Types').RectTRBL} RectTRBL
+ * @typedef {import('../../util/Types.js').Direction} Direction
+ * @typedef {import('../../util/Types.js').Point} Point
+ * @typedef {import('../../util/Types.js').Rect} Rect
+ * @typedef {import('../../util/Types.js').RectTRBL} RectTRBL
  */
 
 /**
@@ -28342,7 +28101,7 @@ function computeChildrenBBox(shapeOrChildren, padding) {
 
     // grab all the children that are part of the
     // parents children box
-    elements = filter$2(shapeOrChildren.children, isBBoxChild);
+    elements = filter(shapeOrChildren.children, isBBoxChild);
 
   } else {
     elements = shapeOrChildren;
@@ -28529,7 +28288,7 @@ function computeLanesResize(shape, newBounds) {
  * @typedef {import('../../space-tool/BpmnSpaceTool').default} SpaceTool
  */
 
-var LOW_PRIORITY$j = 500;
+var LOW_PRIORITY$l = 500;
 
 
 /**
@@ -28642,7 +28401,7 @@ function DeleteLaneBehavior(eventBus, spaceTool) {
   /**
    * Adjust sizes of other lanes after lane deletion
    */
-  this.postExecuted('shape.delete', LOW_PRIORITY$j, function(event) {
+  this.postExecuted('shape.delete', LOW_PRIORITY$l, function(event) {
 
     var context = event.context,
         hints = context.hints,
@@ -28675,7 +28434,7 @@ e(DeleteLaneBehavior, CommandInterceptor);
  * @typedef {import('didi').Injector} Injector
  */
 
-var LOW_PRIORITY$i = 500;
+var LOW_PRIORITY$k = 500;
 
 
 /**
@@ -28691,7 +28450,7 @@ function DetachEventBehavior(bpmnReplace, injector) {
 
   var self = this;
 
-  this.postExecuted('elements.create', LOW_PRIORITY$i, function(context) {
+  this.postExecuted('elements.create', LOW_PRIORITY$k, function(context) {
     var elements = context.elements;
 
     elements.filter(function(shape) {
@@ -28705,14 +28464,14 @@ function DetachEventBehavior(bpmnReplace, injector) {
     });
   }, true);
 
-  this.preExecute('elements.move', LOW_PRIORITY$i, function(context) {
+  this.preExecute('elements.move', LOW_PRIORITY$k, function(context) {
     var shapes = context.shapes,
         newHost = context.newHost;
 
     shapes.forEach(function(shape, index) {
       var host = shape.host;
 
-      if (shouldReplace(shape, includes$5(shapes, host) ? host : newHost)) {
+      if (shouldReplace(shape, includes$2(shapes, host) ? host : newHost)) {
         shapes[ index ] = self._replaceShape(shape);
       }
     });
@@ -28758,12 +28517,12 @@ function shouldReplace(shape, host) {
   return !isLabel(shape) && is$1(shape, 'bpmn:BoundaryEvent') && !host;
 }
 
-function includes$5(array, item) {
+function includes$2(array, item) {
   return array.indexOf(item) !== -1;
 }
 
 /**
- * @typedef {import('../util/Types').Point} Point
+ * @typedef {import('./Types.js').Point} Point
  *
  * @typedef { {
  *   bendpoint?: boolean;
@@ -28979,16 +28738,23 @@ function DropOnFlowBehavior(eventBus, bpmnRules, modeling) {
         outgoingConnection = modeling.connect(
           shape, target, { type: targetFlow.type, waypoints: waypointsAfter }
         );
+
+        var di = getDi(targetFlow),
+            stroke = di && (di.get('color:border-color') || di.get('bioc:stroke'));
+
+        if (stroke) {
+          modeling.setColor([ outgoingConnection ], { stroke: stroke });
+        }
       }
     }
 
     var duplicateConnections = [].concat(
 
-      incomingConnection && filter$1(oldIncoming, function(connection) {
+      incomingConnection && filter(oldIncoming, function(connection) {
         return connection.source === incomingConnection.source;
       }) || [],
 
-      outgoingConnection && filter$1(oldOutgoing, function(connection) {
+      outgoingConnection && filter(oldOutgoing, function(connection) {
         return connection.target === outgoingConnection.target;
       }) || []
     );
@@ -29023,7 +28789,7 @@ function DropOnFlowBehavior(eventBus, bpmnRules, modeling) {
 
     // find a connection which intersects with the
     // element's mid point
-    var connection = find$2(newParent.children, function(element) {
+    var connection = find(newParent.children, function(element) {
       var canInsert = bpmnRules.canInsert(shapes, element);
 
       return canInsert && getApproxIntersection(element.waypoints, newShapeMid);
@@ -29093,7 +28859,7 @@ function isPointInsideBBox$1(bbox, point) {
 }
 
 function copy(obj) {
-  return assign$5({}, obj);
+  return assign$2({}, obj);
 }
 
 /**
@@ -29208,7 +28974,7 @@ function isSequenceFlow(connection) {
  * @typedef {import('diagram-js/lib/core/Canvas').default} Canvas
  */
 
-var HIGH_PRIORITY$f = 1500;
+var HIGH_PRIORITY$g = 1500;
 var HIGHEST_PRIORITY = 2000;
 
 
@@ -29230,7 +28996,7 @@ function FixHoverBehavior(elementRegistry, eventBus, canvas) {
     'shape.move.move',
     'shape.move.out',
     'shape.move.end'
-  ], HIGH_PRIORITY$f, function(event) {
+  ], HIGH_PRIORITY$g, function(event) {
     var context = event.context,
         shape = context.shape || event.shape,
         hover = event.hover;
@@ -29245,8 +29011,9 @@ function FixHoverBehavior(elementRegistry, eventBus, canvas) {
     var rootElement = canvas.getRootElement();
 
     // ensure bpmn:Group and label elements are dropped
-    // always onto the root
-    if (hover !== rootElement && (shape.labelTarget || isAny(shape, [ 'bpmn:Group', 'bpmn:TextAnnotation' ]))) {
+    // always onto the root; keep a missing hover (e.g. dropped outside
+    // the canvas) untouched so it can be rejected by the rules
+    if (hover && hover !== rootElement && (shape.labelTarget || isAny(shape, [ 'bpmn:Group', 'bpmn:TextAnnotation' ]))) {
       event.hover = rootElement;
       event.hoverGfx = elementRegistry.getGraphics(event.hover);
     }
@@ -29261,7 +29028,7 @@ function FixHoverBehavior(elementRegistry, eventBus, canvas) {
     'global-connect.out',
     'global-connect.end',
     'global-connect.cleanup'
-  ], HIGH_PRIORITY$f, function(event) {
+  ], HIGH_PRIORITY$g, function(event) {
     var hover = event.hover;
 
     // ensure connections start/end on bpmn:Participant,
@@ -29275,7 +29042,7 @@ function FixHoverBehavior(elementRegistry, eventBus, canvas) {
 
   eventBus.on([
     'bendpoint.move.hover'
-  ], HIGH_PRIORITY$f, function(event) {
+  ], HIGH_PRIORITY$g, function(event) {
     var context = event.context,
         hover = event.hover,
         type = context.type;
@@ -29291,7 +29058,7 @@ function FixHoverBehavior(elementRegistry, eventBus, canvas) {
 
   eventBus.on([
     'connect.start'
-  ], HIGH_PRIORITY$f, function(event) {
+  ], HIGH_PRIORITY$g, function(event) {
     var context = event.context,
         start = context.start;
 
@@ -29331,100 +29098,11 @@ FixHoverBehavior.$inject = [
 ];
 
 /**
- * @typedef {import('../../BpmnFactory').default} BpmnFactory
- *
- * @typedef {import('../../../model/Types').ModdleElement} ModdleElement
- */
-
-/**
- * Creates a new bpmn:CategoryValue inside a new bpmn:Category
- *
- * @param {BpmnFactory} bpmnFactory
- *
- * @return {ModdleElement}
- */
-function createCategory(bpmnFactory) {
-  return bpmnFactory.create('bpmn:Category');
-}
-
-/**
- * Creates a new bpmn:CategoryValue inside a new bpmn:Category
- *
- * @param {BpmnFactory} bpmnFactory
- *
- * @return {ModdleElement}
- */
-function createCategoryValue(bpmnFactory) {
-  return bpmnFactory.create('bpmn:CategoryValue');
-}
-
-/**
- * Adds category value to definitions
- *
- * @param {ModdleElement} categoryValue
- * @param {ModdleElement} category
- * @param {ModdleElement} definitions
- *
- * @return {ModdleElement}
- */
-function linkCategoryValue(categoryValue, category, definitions) {
-  add(category.get('categoryValue'), categoryValue);
-  categoryValue.$parent = category;
-
-  add(definitions.get('rootElements'), category);
-  category.$parent = definitions;
-
-  return categoryValue;
-}
-
-/**
- * Unlink category value from parent
- *
- * @param {ModdleElement} categoryValue
- *
- * @return {ModdleElement}
- */
-function unlinkCategoryValue(categoryValue) {
-  var category = categoryValue.$parent;
-
-  if (category) {
-    remove$2(category.get('categoryValue'), categoryValue);
-    categoryValue.$parent = null;
-  }
-
-  return categoryValue;
-}
-
-/**
- * Unlink category from parent
- *
- * @param {ModdleElement} category
- *
- * @return {ModdleElement}
- */
-function unlinkCategory(category) {
-  var definitions = category.$parent;
-
-  if (definitions) {
-    remove$2(definitions.get('rootElements'), category);
-    category.$parent = null;
-  }
-
-  return category;
-}
-
-/**
  * @typedef {import('../BpmnFactory').default} BpmnFactory
- * @typedef {import('../../../Modeler').default} Modeler
- * @typedef {import('diagram-js/lib/core/ElementRegistry').default} ElementRegistry
  * @typedef {import('diagram-js/lib/core/EventBus').default} EventBus
+ * @typedef {import('diagram-js/lib/core/ElementRegistry').default} ElementRegistry
  * @typedef {import('didi').Injector} Injector
  * @typedef {import('../../copy-paste/ModdleCopy').default} ModdleCopy
- *
- * @typedef {import('../../../model/Types').Element} Element
- * @typedef {import('../../../model/Types').Shape} Shape
- *
- * @typedef {import('diagram-js/lib/util/Types').DirectionTRBL} DirectionTRBL
  */
 
 var LOWER_PRIORITY = 770;
@@ -29434,137 +29112,45 @@ var LOWER_PRIORITY = 770;
  * BPMN specific group behavior.
  *
  * @param {BpmnFactory} bpmnFactory
- * @param {Modeler} bpmnjs
- * @param {ElementRegistry} elementRegistry
  * @param {EventBus} eventBus
  * @param {Injector} injector
  * @param {ModdleCopy} moddleCopy
  */
 function GroupBehavior(
     bpmnFactory,
-    bpmnjs,
-    elementRegistry,
     eventBus,
     injector,
     moddleCopy
 ) {
   injector.invoke(CommandInterceptor, this);
 
-  /**
-   * Returns all group element in the current registry.
-   *
-   * @return {Shape[]}
-   */
-  function getGroupElements() {
-    return elementRegistry.filter(function(e) {
-      return is$1(e, 'bpmn:Group');
-    });
-  }
-
-  /**
-   * Returns true if given category is referenced in one of the given elements.
-   *
-   * @param {Element[]} elements
-   * @param {ModdleElement} category
-   *
-   * @return {boolean}
-   */
-  function isReferencedCategory(elements, category) {
-    return elements.some(function(element) {
-      var businessObject = getBusinessObject(element);
-
-      var _category = businessObject.categoryValueRef && businessObject.categoryValueRef.$parent;
-
-      return _category === category;
-    });
-  }
-
-  /**
-   * Returns true if given categoryValue is referenced in one of the given elements.
-   *
-   * @param {Element[]} elements
-   * @param {ModdleElement} categoryValue
-   *
-   * @return {boolean}
-   */
-  function isReferencedCategoryValue(elements, categoryValue) {
-    return elements.some(function(element) {
-      var businessObject = getBusinessObject(element);
-
-      return businessObject.categoryValueRef === categoryValue;
-    });
-  }
-
-  /**
-   * Remove category value unless it is still referenced.
-   *
-   * @param {ModdleElement} categoryValue
-   * @param {ModdleElement} category
-   * @param {ModdleElement} businessObject
-   */
-  function removeCategoryValue(categoryValue, category, businessObject) {
-
-    var groups = getGroupElements().filter(function(element) {
-      return element.businessObject !== businessObject;
-    });
-
-    if (category && !isReferencedCategory(groups, category)) {
-      unlinkCategory(category);
-    }
-
-    if (categoryValue && !isReferencedCategoryValue(groups, categoryValue)) {
-      unlinkCategoryValue(categoryValue);
-    }
-  }
-
-  /**
-   * Add category value.
-   *
-   * @param {ModdleElement} categoryValue
-   * @param {ModdleElement} category
-   *
-   * @return {ModdleElement}
-   */
-  function addCategoryValue(categoryValue, category) {
-    return linkCategoryValue(categoryValue, category, bpmnjs.getDefinitions());
-  }
-
   function setCategoryValue(element, context) {
     var businessObject = getBusinessObject(element),
-        categoryValue = businessObject.categoryValueRef;
+        categoryValue = context.categoryValue || businessObject.categoryValueRef;
 
     if (!categoryValue) {
-      categoryValue =
-      businessObject.categoryValueRef =
-      context.categoryValue = (
-        context.categoryValue || createCategoryValue(bpmnFactory)
-      );
+      categoryValue = getOrCreateCategoryValueForGroup(bpmnFactory, businessObject);
     }
 
-    var category = categoryValue.$parent;
+    var category = context.category || categoryValue.$parent || createCategory(bpmnFactory);
 
-    if (!category) {
-      category =
-      categoryValue.$parent =
-      context.category = (
-        context.category || createCategory(bpmnFactory)
-      );
-    }
+    businessObject.categoryValueRef = categoryValue;
+    categoryValue.$parent = category;
 
-    addCategoryValue(categoryValue, category, bpmnjs.getDefinitions());
+    context.categoryValue = categoryValue;
+    context.category = category;
   }
 
   function unsetCategoryValue(element, context) {
-    var category = context.category,
-        categoryValue = context.categoryValue,
-        businessObject = getBusinessObject(element);
+    var businessObject = getBusinessObject(element),
+        categoryValue = context.categoryValue || businessObject.categoryValueRef,
+        category = context.category || (categoryValue && categoryValue.$parent);
 
     if (categoryValue) {
-      businessObject.categoryValueRef = null;
+      context.categoryValue = categoryValue;
+      context.category = category;
 
-      removeCategoryValue(categoryValue, category, businessObject);
-    } else {
-      removeCategoryValue(null, businessObject.categoryValueRef.$parent, businessObject);
+      businessObject.categoryValueRef = null;
     }
   }
 
@@ -29606,14 +29192,10 @@ function GroupBehavior(
       return;
     }
 
-    var categoryValue = context.categoryValue = businessObject.categoryValueRef,
-        category;
+    var categoryValue = context.categoryValue = businessObject.categoryValueRef;
 
     if (categoryValue) {
-      category = context.category = categoryValue.$parent;
-
-      removeCategoryValue(categoryValue, category, businessObject);
-
+      context.category = categoryValue.$parent;
       businessObject.categoryValueRef = null;
     }
   });
@@ -29633,39 +29215,77 @@ function GroupBehavior(
 
     if (categoryValue) {
       businessObject.categoryValueRef = categoryValue;
-
-      addCategoryValue(categoryValue, category);
+      categoryValue.$parent = category;
     }
   });
 
 
-  // create new category + value when group was created
+  // create new category + value when group was created so that visually
+  // enclosed elements can be categorized against it, even if it is unlabeled
 
   this.execute('shape.create', function(event) {
     var context = event.context,
-        shape = context.shape;
+        shape = context.shape,
+        hints = context.hints || {};
 
     if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
       return;
     }
 
-    if (getBusinessObject(shape).categoryValueRef) {
-      setCategoryValue(shape, context);
+    // during paste the category value (if any) is carried over from the
+    // source; only fabricate one for genuinely new groups
+    if (hints.createElementsBehavior === false &&
+        !getBusinessObject(shape).categoryValueRef &&
+        !context.categoryValue) {
+      return;
     }
+
+    setCategoryValue(shape, context);
   });
 
   this.reverted('shape.create', function(event) {
 
     var context = event.context,
-        shape = context.shape;
+        shape = context.shape,
+        hints = context.hints || {};
 
     if (!is$1(shape, 'bpmn:Group') || shape.labelTarget) {
       return;
     }
 
-    if (getBusinessObject(shape).categoryValueRef) {
-      unsetCategoryValue(shape, context);
+    if (hints.createElementsBehavior === false &&
+        !getBusinessObject(shape).categoryValueRef &&
+        !context.categoryValue) {
+      return;
     }
+
+    unsetCategoryValue(shape, context);
+  });
+
+
+  // add category -> categoryValue for groups when they change
+
+  this.executed([ 'shape.move', 'shape.resize' ], function(event) {
+    var context = event.context,
+        shape = context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget ||
+        getBusinessObject(shape).categoryValueRef) {
+      return;
+    }
+
+    setCategoryValue(shape, context);
+  });
+
+  this.reverted([ 'shape.move', 'shape.resize' ], function(event) {
+    var context = event.context,
+        shape = context.shape;
+
+    if (!is$1(shape, 'bpmn:Group') || shape.labelTarget || !context.categoryValue) {
+      return;
+    }
+
+    unsetCategoryValue(shape, context);
   });
 
 
@@ -29721,8 +29341,6 @@ function GroupBehavior(
 
 GroupBehavior.$inject = [
   'bpmnFactory',
-  'bpmnjs',
-  'elementRegistry',
   'eventBus',
   'injector',
   'moddleCopy'
@@ -29893,8 +29511,8 @@ IsHorizontalFix.$inject = [ 'eventBus' ];
 e(IsHorizontalFix, CommandInterceptor);
 
 /**
- * @typedef {import('../../util/Types').Point} Point
- * @typedef {import('../../util/Types').Vector} Vector
+ * @typedef {import('../../util/Types.js').Point} Point
+ * @typedef {import('../../util/Types.js').Vector} Vector
  */
 
 /**
@@ -29937,76 +29555,6 @@ function rotateVector(vector, angle) {
     x: Math.cos(angle) * vector.x - Math.sin(angle) * vector.y,
     y: Math.sin(angle) * vector.x + Math.cos(angle) * vector.y
   };
-}
-
-
-/**
- * Solves a 2D equation system
- * a + r*b = c, where a,b,c are 2D vectors
- *
- * @param {Vector} a
- * @param {Vector} b
- * @param {Vector} c
- *
- * @return {number}
- */
-function solveLambaSystem(a, b, c) {
-
-  // the 2d system
-  var system = [
-    { n: a[0] - c[0], lambda: b[0] },
-    { n: a[1] - c[1], lambda: b[1] }
-  ];
-
-  // solve
-  var n = system[0].n * b[0] + system[1].n * b[1],
-      l = system[0].lambda * b[0] + system[1].lambda * b[1];
-
-  return -n / l;
-}
-
-
-/**
- * Calculates the position of the perpendicular foot.
- *
- * @param {Point} point
- * @param {Point[]} line
- *
- * @return {Point}
- */
-function perpendicularFoot(point, line) {
-
-  var a = line[0], b = line[1];
-
-  // relative position of b from a
-  var bd = { x: b.x - a.x, y: b.y - a.y };
-
-  // solve equation system to the parametrized vectors param real value
-  var r = solveLambaSystem([ a.x, a.y ], [ bd.x, bd.y ], [ point.x, point.y ]);
-
-  return { x: a.x + r * bd.x, y: a.y + r * bd.y };
-}
-
-
-/**
- * Calculates the distance between a point and a line.
- *
- * @param {Point} point
- * @param {Point[]} line
- *
- * @return {number}
- */
-function getDistancePointLine(point, line) {
-
-  var pfPoint = perpendicularFoot(point, line);
-
-  // distance vector
-  var connectionVector = {
-    x: pfPoint.x - point.x,
-    y: pfPoint.y - point.y
-  };
-
-  return vectorLength$1(connectionVector);
 }
 
 
@@ -30532,10 +30080,10 @@ function getLabelAdjustment(label, newWaypoints, oldWaypoints, hints) {
 }
 
 /**
- * @typedef {import('../model/Types').Shape} Shape
+ * @typedef {import('../model/Types.js').Shape} Shape
  *
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
+ * @typedef {import('./Types.js').Point} Point
+ * @typedef {import('./Types.js').Rect} Rect
  */
 
 /**
@@ -30669,6 +30217,145 @@ function isVerticallyMoved(oldTRBL, newTRBL) {
   return oldTRBL.top !== newTRBL.top && oldTRBL.bottom !== newTRBL.bottom;
 }
 
+/**
+ * @typedef {import('diagram-js/lib/util/Types').Point} Point
+ * @typedef {import('diagram-js/lib/util/Types').Rect} Rect
+ *
+ * @typedef {Point[]} Line
+ */
+
+/**
+ * Generates the nearest point (reference point) for a given point
+ * onto a given set of lines.
+ *
+ * The reference point is clamped to the actual line segments, i.e. it
+ * always lies on one of the given lines (docking to a segment end /
+ * bendpoint if necessary) instead of on the infinite line extending a
+ * segment.
+ *
+ * @param {Point} point
+ * @param {Line[]} lines
+ *
+ * @return {Point|undefined}
+ */
+function getReferencePoint(point, lines) {
+
+  if (!lines.length) {
+    return;
+  }
+
+  var nearestLine = getNearestLine(point, lines);
+
+  return getClosestPointOnLine(point, nearestLine);
+}
+
+/**
+ * Convert the given bounds to a lines array containing all edges.
+ *
+ * @param {Rect|Point} bounds
+ *
+ * @return {Line[]}
+ */
+function asEdges(bounds) {
+  return [
+    [ // top
+      {
+        x: bounds.x,
+        y: bounds.y
+      },
+      {
+        x: bounds.x + (bounds.width || 0),
+        y: bounds.y
+      }
+    ],
+    [ // right
+      {
+        x: bounds.x + (bounds.width || 0),
+        y: bounds.y
+      },
+      {
+        x: bounds.x + (bounds.width || 0),
+        y: bounds.y + (bounds.height || 0)
+      }
+    ],
+    [ // bottom
+      {
+        x: bounds.x,
+        y: bounds.y + (bounds.height || 0)
+      },
+      {
+        x: bounds.x + (bounds.width || 0),
+        y: bounds.y + (bounds.height || 0)
+      }
+    ],
+    [ // left
+      {
+        x: bounds.x,
+        y: bounds.y
+      },
+      {
+        x: bounds.x,
+        y: bounds.y + (bounds.height || 0)
+      }
+    ]
+  ];
+}
+
+/**
+ * Returns the nearest line for a given point by the distance to the
+ * closest point on each (clamped) line segment.
+ *
+ * @param {Point} point
+ * @param {Line[]} lines
+ *
+ * @return {Line}
+ */
+function getNearestLine(point, lines) {
+
+  var distances = lines.map(function(line) {
+    return {
+      line: line,
+      distance: getDistancePointPoint(point, getClosestPointOnLine(point, line))
+    };
+  });
+
+  var sorted = sortBy(distances, 'distance');
+
+  return sorted[0].line;
+}
+
+/**
+ * Returns the point on a line segment that is closest to the given point,
+ * clamped to the segment's start and end.
+ *
+ * @param {Point} point
+ * @param {Line} line
+ *
+ * @return {Point}
+ */
+function getClosestPointOnLine(point, line) {
+  var start = line[0],
+      end = line[1];
+
+  var dx = end.x - start.x,
+      dy = end.y - start.y;
+
+  var lengthSquared = dx * dx + dy * dy;
+
+  if (lengthSquared === 0) {
+    return { x: start.x, y: start.y };
+  }
+
+  var t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
+
+  t = Math.max(0, Math.min(1, t));
+
+  return {
+    x: start.x + t * dx,
+    y: start.y + t * dy
+  };
+}
+
 var NAME_PROPERTY = 'name';
 var TEXT_PROPERTY = 'text';
 
@@ -30776,7 +30463,7 @@ function LabelBehavior(
     var context = event.context,
         connection = context.connection,
         label = connection.label,
-        hints = assign$5({}, context.hints),
+        hints = assign$2({}, context.hints),
         newWaypoints = context.newWaypoints || connection.waypoints,
         oldWaypoints = context.oldWaypoints;
 
@@ -30791,6 +30478,26 @@ function LabelBehavior(
 
     return getLabelAdjustment(label, newWaypoints, oldWaypoints, hints);
   }
+
+  // connection labels follow their connection if only one end moves
+  this.preExecute('elements.move', function(event) {
+    var context = event.context,
+        movedShapes = getClosure(context.shapes).allShapes;
+
+    function isMoved(shape) {
+      return !!(movedShapes[shape.id] || (shape.host && movedShapes[shape.host.id]));
+    }
+
+    context.shapes = context.shapes.filter(function(shape) {
+      var connection = shape.labelTarget;
+
+      return !(
+        connection &&
+        connection.waypoints &&
+        isMoved(connection.source) !== isMoved(connection.target)
+      );
+    });
+  });
 
   this.postExecute([
     'connection.layout',
@@ -30924,99 +30631,6 @@ function getReferencePointDelta(referencePoint, oldBounds, newBounds) {
 }
 
 /**
- * Generates the nearest point (reference point) for a given point
- * onto given set of lines
- *
- * @param {Point} point
- * @param {Line[]} lines
- *
- * @return {Point}
- */
-function getReferencePoint(point, lines) {
-
-  if (!lines.length) {
-    return;
-  }
-
-  var nearestLine = getNearestLine(point, lines);
-
-  return perpendicularFoot(point, nearestLine);
-}
-
-/**
- * Convert the given bounds to a lines array containing all edges
- *
- * @param {Rect|Point} bounds
- *
- * @return {Line[]}
- */
-function asEdges(bounds) {
-  return [
-    [ // top
-      {
-        x: bounds.x,
-        y: bounds.y
-      },
-      {
-        x: bounds.x + (bounds.width || 0),
-        y: bounds.y
-      }
-    ],
-    [ // right
-      {
-        x: bounds.x + (bounds.width || 0),
-        y: bounds.y
-      },
-      {
-        x: bounds.x + (bounds.width || 0),
-        y: bounds.y + (bounds.height || 0)
-      }
-    ],
-    [ // bottom
-      {
-        x: bounds.x,
-        y: bounds.y + (bounds.height || 0)
-      },
-      {
-        x: bounds.x + (bounds.width || 0),
-        y: bounds.y + (bounds.height || 0)
-      }
-    ],
-    [ // left
-      {
-        x: bounds.x,
-        y: bounds.y
-      },
-      {
-        x: bounds.x,
-        y: bounds.y + (bounds.height || 0)
-      }
-    ]
-  ];
-}
-
-/**
- * Returns the nearest line for a given point by distance
- * @param {Point} point
- * @param {Line[]} lines
- *
- * @return {Line}
- */
-function getNearestLine(point, lines) {
-
-  var distances = lines.map(function(l) {
-    return {
-      line: l,
-      distance: getDistancePointLine(point, l)
-    };
-  });
-
-  var sorted = sortBy(distances, 'distance');
-
-  return sorted[0].line;
-}
-
-/**
  * @typedef {import('diagram-js/lib/util/Types').Point} Point
  *
  * @typedef {import('./LayoutUtil').FindNewLineStartIndexHints} FindNewLineStartIndexHints
@@ -31056,7 +30670,7 @@ function LayoutConnectionBehavior(eventBus, modeling) {
 
     var context = event.context,
         connection = context.connection,
-        hints = assign$5({}, context.hints),
+        hints = assign$2({}, context.hints),
         newWaypoints = context.newWaypoints || connection.waypoints,
         oldWaypoints = context.oldWaypoints;
 
@@ -31149,11 +30763,11 @@ LayoutConnectionBehavior.$inject = [
 ];
 
 /**
- * @typedef {import('../../../../core/Types').ConnectionLike} Connection
- * @typedef {import('../../../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../../../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../../../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../../../util/Types').Point} Point
- * @typedef {import('../../../../util/Types').Rect} Rect
+ * @typedef {import('../../../../util/Types.js').Point} Point
+ * @typedef {import('../../../../util/Types.js').Rect} Rect
  */
 
 /**
@@ -31243,9 +30857,9 @@ function safeGetWaypoints(connection) {
 }
 
 function getWaypointsInsideBounds(waypoints, bounds) {
-  var originalWaypoints = map$2(waypoints, getOriginal$1);
+  var originalWaypoints = map$1(waypoints, getOriginal$1);
 
-  return filter$2(originalWaypoints, function(waypoint) {
+  return filter(originalWaypoints, function(waypoint) {
     return isInsideBounds(waypoint, bounds);
   });
 }
@@ -31318,7 +30932,7 @@ function isParticipantCollapse(oldShape, newShape) {
 }
 
 function getMessageFlows(parent) {
-  var elements = selfAndAllChildren([ parent ], false);
+  var elements = selfAndAllChildren([ parent ]);
 
   var incoming = [],
       outgoing = [];
@@ -31734,7 +31348,7 @@ function ReplaceConnectionBehavior(eventBus, modeling, bpmnRules, injector) {
     var closure = context.closure,
         allConnections = closure.allConnections;
 
-    forEach$5(allConnections, fixConnection);
+    forEach$1(allConnections, fixConnection);
   }, true);
 
   this.preExecute('connection.reconnect', replaceReconnectedConnection);
@@ -31748,9 +31362,9 @@ function ReplaceConnectionBehavior(eventBus, modeling, bpmnRules, injector) {
 
     // remove condition on change to default
     if (properties.default) {
-      connection = find$2(
+      connection = find(
         element.outgoing,
-        matchPattern$1({ id: element.businessObject.default.id })
+        matchPattern({ id: element.businessObject.default.id })
       );
 
       if (connection) {
@@ -31813,7 +31427,7 @@ function ReplaceElementBehaviour(
         target = context.parent,
         elements = context.elements;
 
-    var elementReplacements = reduce$1(elements, function(replacements, element) {
+    var elementReplacements = reduce(elements, function(replacements, element) {
       var canReplace = bpmnRules.canReplace([ element ], element.host || element.parent || target);
 
       return canReplace ? replacements.concat(canReplace.replacements) : replacements;
@@ -31831,7 +31445,7 @@ function ReplaceElementBehaviour(
         newHost = context.newHost,
         elements = [];
 
-    forEach$5(context.closure.topLevel, function(topLevelElements) {
+    forEach$1(context.closure.topLevel, function(topLevelElements) {
       if (isEventSubProcess(topLevelElements)) {
         elements = elements.concat(topLevelElements.children);
       } else {
@@ -31885,7 +31499,7 @@ ReplaceElementBehaviour.prototype._replaceElements = function(elements, newEleme
       bpmnReplace = this._bpmnReplace,
       selection = this._selection;
 
-  forEach$5(newElements, function(replacement) {
+  forEach$1(newElements, function(replacement) {
     var newElement = {
       type: replacement.newElementType
     };
@@ -31911,7 +31525,7 @@ ReplaceElementBehaviour.$inject = [
   'selection'
 ];
 
-var HIGH_PRIORITY$e = 1500;
+var HIGH_PRIORITY$f = 1500;
 
 /**
  * @typedef {import('diagram-js/lib/core/EventBus').default} EventBus
@@ -31964,7 +31578,7 @@ var TEXT_ANNOTATION_MIN_DIMENSIONS = { width: 100, height: 40 };
  * @param {EventBus} eventBus
  */
 function ResizeBehavior(eventBus) {
-  eventBus.on('resize.start', HIGH_PRIORITY$e, function(event) {
+  eventBus.on('resize.start', HIGH_PRIORITY$f, function(event) {
     var context = event.context,
         shape = context.shape,
         direction = context.direction,
@@ -32163,7 +31777,7 @@ function getParticipantResizeConstraints(laneShape, resizeDirection, balanced) {
 }
 
 /**
- * @typedef {import('../util/Types').Point} Point
+ * @typedef {import('./Types.js').Point} Point
  */
 
 function __stopPropagation(event) {
@@ -32175,7 +31789,7 @@ function __stopPropagation(event) {
 }
 
 /**
- * @param {import('../core/EventBus').Event} event
+ * @param {import('../core/EventBus.js').Event} event
  *
  * @return {Event}
  */
@@ -32184,7 +31798,7 @@ function getOriginal(event) {
 }
 
 /**
- * @param {Event|import('../core/EventBus').Event} event
+ * @param {Event|import('../core/EventBus.js').Event} event
  */
 function stopPropagation(event) {
   __stopPropagation(event);
@@ -32353,7 +31967,7 @@ ResizeLaneBehavior.$inject = [
  * @typedef {import('diagram-js/lib/util/Types').DirectionTRBL} DirectionTRBL
  */
 
-var LOW_PRIORITY$h = 500;
+var LOW_PRIORITY$j = 500;
 
 
 /**
@@ -32385,7 +31999,7 @@ function RootElementReferenceBehavior(
     var definitions = bpmnjs.getDefinitions(),
         rootElements = definitions.get('rootElements');
 
-    return !!find$2(rootElements, matchPattern$1({ id: rootElement.id }));
+    return !!find(rootElements, matchPattern({ id: rootElement.id }));
   }
 
   function getRootElementReferencePropertyName(eventDefinition) {
@@ -32483,7 +32097,7 @@ function RootElementReferenceBehavior(
     }
   });
 
-  eventBus.on('copyPaste.pasteElement', LOW_PRIORITY$h, function(context) {
+  eventBus.on('copyPaste.pasteElement', LOW_PRIORITY$j, function(context) {
     var descriptor = context.descriptor,
         businessObject = descriptor.businessObject,
         referencedRootElement = descriptor.referencedRootElement;
@@ -32518,11 +32132,11 @@ e(RootElementReferenceBehavior, CommandInterceptor);
 // helpers //////////
 
 function hasAnyEventDefinition(element, types) {
-  if (!isArray$6(types)) {
+  if (!isArray$3(types)) {
     types = [ types ];
   }
 
-  return some$1(types, function(type) {
+  return some(types, function(type) {
     return hasEventDefinition$2(element, type);
   });
 }
@@ -32545,7 +32159,7 @@ function SpaceToolBehavior(eventBus) {
         start = context.start,
         minDimensions = {};
 
-    forEach$5(shapes, function(shape) {
+    forEach$1(shapes, function(shape) {
       var id = shape.id;
 
       if (is$1(shape, 'bpmn:Participant')) {
@@ -32730,13 +32344,13 @@ var TEXT_ANNOTATION_PADDING = 7;
 function getElementAnnotations(element) {
   let result = [];
 
-  forEach$5(element.incoming, (connection) => {
+  forEach$1(element.incoming, (connection) => {
     if (is$1(connection, 'bpmn:Association') && is$1(connection.source, 'bpmn:TextAnnotation')) {
       result.push({ annotation: connection.source, association: connection });
     }
   });
 
-  forEach$5(element.outgoing, (connection) => {
+  forEach$1(element.outgoing, (connection) => {
     if (is$1(connection, 'bpmn:Association') && is$1(connection.target, 'bpmn:TextAnnotation')) {
       result.push({ annotation: connection.target, association: connection });
     }
@@ -32756,8 +32370,8 @@ function getElementAnnotations(element) {
 function collectElementsAnnotations(elements) {
   const result = new Map();
 
-  forEach$5(selfAndChildren(elements, true), (element) => {
-    forEach$5(getElementAnnotations(element), (entry) => {
+  forEach$1(selfAndChildren(elements), (element) => {
+    forEach$1(getElementAnnotations(element), (entry) => {
       if (!result.has(entry.annotation)) {
         result.set(entry.annotation, { annotation: entry.annotation, associations: [] });
       }
@@ -32851,8 +32465,8 @@ function removePlaneSuffix(id) {
  * @typedef {import('../../../model/Types').ModdleElement} ModdleElement
  */
 
-var LOW_PRIORITY$g = 400;
-var HIGH_PRIORITY$d = 600;
+var LOW_PRIORITY$i = 400;
+var HIGH_PRIORITY$e = 600;
 
 var DEFAULT_POSITION$1 = {
   x: 180,
@@ -32927,7 +32541,7 @@ function SubProcessPlaneBehavior(
   this.postExecuted('elements.create', function(context) {
     var elements = context.elements;
 
-    forEach$5(elements, function(element) {
+    forEach$1(elements, function(element) {
       if (!isCollapsedSubProcess(element)) {
         return;
       }
@@ -32965,7 +32579,7 @@ function SubProcessPlaneBehavior(
       return;
     }
 
-    forEach$5(collectElementsAnnotations([ shape ]), (entry) => {
+    forEach$1(collectElementsAnnotations([ shape ]), (entry) => {
       modeling.removeShape(entry.annotation);
     });
   }, true);
@@ -33126,7 +32740,7 @@ function SubProcessPlaneBehavior(
 
 
   // create/remove plane for the subprocess
-  this.executed('shape.toggleCollapse', LOW_PRIORITY$g, function(context) {
+  this.executed('shape.toggleCollapse', LOW_PRIORITY$i, function(context) {
     var shape = context.shape;
 
     if (!is$1(shape, 'bpmn:SubProcess')) {
@@ -33144,7 +32758,7 @@ function SubProcessPlaneBehavior(
 
 
   // create/remove plane for the subprocess
-  this.reverted('shape.toggleCollapse', LOW_PRIORITY$g, function(context) {
+  this.reverted('shape.toggleCollapse', LOW_PRIORITY$i, function(context) {
     var shape = context.shape;
 
     if (!is$1(shape, 'bpmn:SubProcess')) {
@@ -33161,7 +32775,7 @@ function SubProcessPlaneBehavior(
   }, true);
 
   // move elements between planes
-  this.postExecuted('shape.toggleCollapse', HIGH_PRIORITY$d, function(context) {
+  this.postExecuted('shape.toggleCollapse', HIGH_PRIORITY$e, function(context) {
     var shape = context.shape;
 
     if (!is$1(shape, 'bpmn:SubProcess')) {
@@ -33190,10 +32804,10 @@ function SubProcessPlaneBehavior(
 
       // annotations live at process level by design;
       // move them back from the sub-process to the process root
-      forEach$5(collectElementsAnnotations(shape.children), (entry) => {
+      forEach$1(collectElementsAnnotations(shape.children), (entry) => {
         modeling.moveShape(entry.annotation, { x: 0, y: 0 }, shape.parent);
 
-        forEach$5(entry.associations, (association) => {
+        forEach$1(entry.associations, (association) => {
           modeling.moveConnection(association, { x: 0, y: 0 }, shape.parent);
         });
       });
@@ -33237,7 +32851,7 @@ function SubProcessPlaneBehavior(
 
     var parentId = getShapeIdFromPlane(parent);
 
-    var referencedShape = find$2(elements, function(element) {
+    var referencedShape = find(elements, function(element) {
       return element.id === parentId;
     });
 
@@ -33335,9 +32949,9 @@ SubProcessPlaneBehavior.prototype._disconnectSharedAnnotations = function(shape)
     return;
   }
 
-  forEach$5(collectElementsAnnotations(shape.children), (entry) => {
+  forEach$1(collectElementsAnnotations(shape.children), (entry) => {
     if (sharedAnnotations.has(entry.annotation)) {
-      forEach$5(entry.associations, (association) => {
+      forEach$1(entry.associations, (association) => {
         modeling.removeConnection(association);
       });
     }
@@ -33438,7 +33052,7 @@ SubProcessPlaneBehavior.prototype._removeDiagram = function(rootElement) {
 
   var diagrams = bpmnjs.getDefinitions().diagrams;
 
-  var removedDiagram = find$2(diagrams, function(diagram) {
+  var removedDiagram = find(diagrams, function(diagram) {
     return diagram.plane.bpmnElement.id === rootElement.id;
   });
 
@@ -33468,7 +33082,7 @@ SubProcessPlaneBehavior.$inject = [
 function collectAnnotationElements(elements) {
   var result = [];
 
-  forEach$5(collectElementsAnnotations(elements), (entry) => {
+  forEach$1(collectElementsAnnotations(elements), (entry) => {
     result.push(entry.annotation);
     result.push.apply(result, entry.associations);
   });
@@ -33500,7 +33114,7 @@ function getSubProcessChildren(element) {
  * @return {Element[]}
  */
 function getExternalLabels(element) {
-  return selfAndChildren(element.children || [], true)
+  return selfAndChildren(element.children || [])
     .reduce(function(labels, child) {
       if (child.label && child.label.parent !== element) {
         labels.push(child.label);
@@ -33662,11 +33276,11 @@ function ToggleCollapseConnectionBehaviour(
       var incomingConnections = child.incoming.slice(),
           outgoingConnections = child.outgoing.slice();
 
-      forEach$5(incomingConnections, function(c) {
+      forEach$1(incomingConnections, function(c) {
         handleConnection(c, true);
       });
 
-      forEach$5(outgoingConnections, function(c) {
+      forEach$1(outgoingConnections, function(c) {
         handleConnection(c, false);
       });
     });
@@ -33708,7 +33322,7 @@ ToggleCollapseConnectionBehaviour.$inject = [
  * @typedef {import('../Modeling').default} Modeling
  */
 
-var LOW_PRIORITY$f = 500;
+var LOW_PRIORITY$h = 500;
 
 /**
  * @param {EventBus} eventBus
@@ -33769,7 +33383,7 @@ function ToggleElementCollapseBehaviour(
     };
   }
 
-  this.executed([ 'shape.toggleCollapse' ], LOW_PRIORITY$f, function(e) {
+  this.executed([ 'shape.toggleCollapse' ], LOW_PRIORITY$h, function(e) {
 
     var context = e.context,
         shape = context.shape;
@@ -33792,7 +33406,7 @@ function ToggleElementCollapseBehaviour(
     }
   });
 
-  this.reverted([ 'shape.toggleCollapse' ], LOW_PRIORITY$f, function(e) {
+  this.reverted([ 'shape.toggleCollapse' ], LOW_PRIORITY$h, function(e) {
 
     var context = e.context;
     var shape = context.shape;
@@ -33807,7 +33421,7 @@ function ToggleElementCollapseBehaviour(
     }
   });
 
-  this.postExecuted([ 'shape.toggleCollapse' ], LOW_PRIORITY$f, function(e) {
+  this.postExecuted([ 'shape.toggleCollapse' ], LOW_PRIORITY$h, function(e) {
     var shape = e.context.shape,
         defaultSize = elementFactory.getDefaultSize(shape),
         newBounds;
@@ -33962,12 +33576,31 @@ function isDefaultFlow(connection, source) {
  * @typedef {import('../Modeling').default} Modeling
  */
 
-var LOW_PRIORITY$e = 500,
-    HIGH_PRIORITY$c = 5000;
+var LOW_PRIORITY$g = 500,
+    HIGH_PRIORITY$d = 5000;
 
+// Commands that provide a shape whose lane references must be updated.
+var laneRefShapeEvents = [
+  'shape.create',
+  'shape.delete',
+  'shape.move',
+  'shape.resize'
+];
+
+// Commands that bracket a complete lane reference update, including nested commands.
+var laneRefUpdateEvents = [
+  ...laneRefShapeEvents,
+  'spaceTool',
+  'lane.add',
+  'lane.resize',
+  'lane.split',
+  'elements.create',
+  'elements.delete',
+  'elements.move'
+];
 
 /**
- * BPMN specific delete lane behavior.
+ * Synchronizes lane flow node references after geometry changes.
  *
  * @param {EventBus} eventBus
  * @param {Modeling} modeling
@@ -33976,18 +33609,11 @@ function UpdateFlowNodeRefsBehavior(eventBus, modeling) {
 
   CommandInterceptor.call(this, eventBus);
 
-  /**
-   * Update Lane#flowNodeRefs and FlowNode#lanes with every flow node
-   * move/resize and lane move/resize. Groups elements to recompute containments
-   * as efficient as possible.
-   */
-
-  // the update context
   var context;
 
 
   function initContext() {
-    context = context || new UpdateContext();
+    context = context || new UpdateContext$1();
     context.enter();
 
     return context;
@@ -34019,40 +33645,26 @@ function UpdateFlowNodeRefsBehavior(eventBus, modeling) {
   }
 
 
-  var laneRefUpdateEvents = [
-    'spaceTool',
-    'lane.add',
-    'lane.resize',
-    'lane.split',
-    'elements.create',
-    'elements.delete',
-    'elements.move',
-    'shape.create',
-    'shape.delete',
-    'shape.move',
-    'shape.resize'
-  ];
-
-
-  // listen to a lot of stuff to group lane updates
-
-  this.preExecute(laneRefUpdateEvents, HIGH_PRIORITY$c, function(event) {
+  /**
+   * Sets up the context for lane reference updates before executing commands
+   * that may affect them.
+   */
+  this.preExecute(laneRefUpdateEvents, HIGH_PRIORITY$d, function() {
     initContext();
   });
 
-  this.postExecuted(laneRefUpdateEvents, LOW_PRIORITY$e, function(event) {
+  /**
+   * Releases the context for lane reference updates after executing commands
+   * that may affect them.
+   */
+  this.postExecuted(laneRefUpdateEvents, LOW_PRIORITY$g, function() {
     releaseContext();
   });
 
-
-  // Mark flow nodes + lanes that need an update
-
-  this.preExecute([
-    'shape.create',
-    'shape.move',
-    'shape.delete',
-    'shape.resize'
-  ], function(event) {
+  /**
+   * Handles updates to lane references for shapes.
+   */
+  this.preExecute(laneRefShapeEvents, function(event) {
 
     var context = event.context,
         shape = context.shape;
@@ -34060,7 +33672,7 @@ function UpdateFlowNodeRefsBehavior(eventBus, modeling) {
     var updateContext = getContext();
 
     // no need to update labels
-    if (shape.labelTarget) {
+    if (!shape || shape.labelTarget) {
       return;
     }
 
@@ -34082,7 +33694,7 @@ UpdateFlowNodeRefsBehavior.$inject = [
 e(UpdateFlowNodeRefsBehavior, CommandInterceptor);
 
 
-function UpdateContext() {
+function UpdateContext$1() {
 
   this.flowNodes = [];
   this.lanes = [];
@@ -34095,6 +33707,168 @@ function UpdateContext() {
 
   this.addFlowNode = function(flowNode) {
     this.flowNodes.push(flowNode);
+  };
+
+  this.enter = function() {
+    this.counter++;
+  };
+
+  this.leave = function() {
+    this.counter--;
+
+    return !this.counter;
+  };
+}
+
+/**
+ * @typedef {import('diagram-js/lib/core/EventBus').default} EventBus
+ * @typedef {import('../Modeling').default} Modeling
+ */
+
+var LOW_PRIORITY$f = 500,
+    HIGH_PRIORITY$c = 5000;
+
+// Commands that provide a shape or connection whose references must be updated.
+var categoryValueRefShapeAndConnectionEvents = [
+  'connection.create',
+  'connection.delete',
+  'connection.layout',
+  'connection.move',
+  'connection.reconnect',
+  'connection.updateWaypoints',
+  'shape.create',
+  'shape.delete',
+  'shape.move',
+  'shape.resize'
+];
+
+// Commands that bracket a complete reference update, including nested commands.
+var categoryValueRefUpdateEvents = [
+  ...categoryValueRefShapeAndConnectionEvents,
+  'elements.create',
+  'elements.delete',
+  'elements.move',
+  'label.create',
+  'spaceTool'
+];
+
+/**
+ * Synchronizes group category references after geometry changes.
+ *
+ * @param {EventBus} eventBus
+ * @param {Modeling} modeling
+ */
+function UpdateCategoryValueRefsBehavior(eventBus, modeling) {
+
+  CommandInterceptor.call(this, eventBus);
+
+  var context;
+
+  function initContext() {
+    context = context || new UpdateContext();
+    context.enter();
+
+    return context;
+  }
+
+  function getContext() {
+    if (!context) {
+      throw new Error('out of bounds release');
+    }
+
+    return context;
+  }
+
+  function releaseContext() {
+    if (!context) {
+      throw new Error('out of bounds release');
+    }
+
+    var triggerUpdate = context.leave();
+
+    if (triggerUpdate) {
+      modeling.updateCategoryValueRefs(
+        Array.from(context.affectedFlowElements),
+        Array.from(context.affectedGroupEntries.values())
+      );
+
+      context = null;
+    }
+
+    return triggerUpdate;
+  }
+
+  /**
+   * Sets up the context for category value reference updates before executing
+   * commands that may affect them.
+   */
+  this.preExecute(categoryValueRefUpdateEvents, HIGH_PRIORITY$c, function() {
+    initContext();
+  });
+
+  /**
+   * Releases the context for category value reference updates after executing
+   * commands that may affect them.
+   */
+  this.postExecuted(categoryValueRefUpdateEvents, LOW_PRIORITY$f, function() {
+    releaseContext();
+  });
+
+  /**
+   * Handles updates to category value references for shapes and connections.
+   */
+  this.preExecute(categoryValueRefShapeAndConnectionEvents, function(event) {
+    var shape = event.context.connection || event.context.shape,
+        updateContext = getContext();
+
+    if (!shape || shape.labelTarget) {
+      return;
+    }
+
+    if (is$1(shape, 'bpmn:FlowElement')) {
+      updateContext.addFlowElement(shape);
+    }
+
+    if (is$1(shape, 'bpmn:Group')) {
+      updateContext.addGroup(shape);
+    }
+  });
+
+  this.preExecute('label.create', function(event) {
+    var labelTarget = event.context.labelTarget;
+
+    if (is$1(labelTarget, 'bpmn:Group')) {
+      getContext().addGroup(labelTarget);
+    }
+  });
+}
+
+UpdateCategoryValueRefsBehavior.$inject = [
+  'eventBus',
+  'modeling'
+];
+
+e(UpdateCategoryValueRefsBehavior, CommandInterceptor);
+
+
+function UpdateContext() {
+
+  this.affectedFlowElements = new Set();
+  this.affectedGroupEntries = new Map();
+
+  this.counter = 0;
+
+  this.addFlowElement = function(flowElement) {
+    this.affectedFlowElements.add(flowElement);
+  };
+
+  this.addGroup = function(group) {
+    if (!this.affectedGroupEntries.has(group)) {
+      this.affectedGroupEntries.set(group, {
+        categoryValue: group.businessObject.categoryValueRef,
+        groupShape: group
+      });
+    }
   };
 
   this.enter = function() {
@@ -34179,6 +33953,7 @@ var BehaviorModule = {
     'associationBehavior',
     'attachEventBehavior',
     'boundaryEventBehavior',
+    'categoryRootElementReferenceBehavior',
     'compensateBoundaryEventBehaviour',
     'createBehavior',
     'createDataObjectBehavior',
@@ -34213,6 +33988,7 @@ var BehaviorModule = {
     'toggleElementCollapseBehaviour',
     'unclaimIdBehavior',
     'updateFlowNodeRefsBehavior',
+    'updateCategoryValueRefsBehavior',
     'unsetDefaultFlowBehavior',
     'setCompensationActivityAfterPasteBehavior'
   ],
@@ -34222,6 +33998,7 @@ var BehaviorModule = {
   attachEventBehavior: [ 'type', AttachEventBehavior ],
   artifactBehavior: [ 'type', ArtifactBehavior ],
   boundaryEventBehavior: [ 'type', BoundaryEventBehavior ],
+  categoryRootElementReferenceBehavior: [ 'type', CategoryRootElementReferenceBehavior ],
   compensateBoundaryEventBehaviour: [ 'type', CompensateBoundaryEventBehavior ],
   createBehavior: [ 'type', CreateBehavior ],
   createDataObjectBehavior: [ 'type', CreateDataObjectBehavior ],
@@ -34257,6 +34034,7 @@ var BehaviorModule = {
   unclaimIdBehavior: [ 'type', UnclaimIdBehavior ],
   unsetDefaultFlowBehavior: [ 'type', DeleteSequenceFlowBehavior ],
   updateFlowNodeRefsBehavior: [ 'type', UpdateFlowNodeRefsBehavior ],
+  updateCategoryValueRefsBehavior: [ 'type', UpdateCategoryValueRefsBehavior ],
   setCompensationActivityAfterPasteBehavior: [ 'type', SetCompensationActivityAfterPasteBehavior ]
 };
 
@@ -34271,7 +34049,7 @@ var BehaviorModule = {
  * to perform the actual rule evaluation. Make sure to provide the
  * `commandStack` service with this module if you plan to use it.
  *
- * Together with this implementation you may use the {@link import('./RuleProvider').default}
+ * Together with this implementation you may use the {@link import('./RuleProvider.js').default}
  * to implement your own rule checkers.
  *
  * This module is ment to be easily replaced, thus the tiny foot print.
@@ -34320,7 +34098,7 @@ var RulesModule$1 = {
 };
 
 /**
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -34542,7 +34320,7 @@ BpmnRules.prototype.init = function() {
       return false;
     }
 
-    return every$1(elements, function(element) {
+    return every(elements, function(element) {
       if (isConnection(element)) {
         return canConnect(element.source, element.target, element);
       }
@@ -34823,7 +34601,7 @@ function isSameScope(a, b) {
 function hasEventDefinition$1(element, eventDefinition) {
   var businessObject = getBusinessObject(element);
 
-  return !!find$2(businessObject.eventDefinitions || [], function(definition) {
+  return !!find(businessObject.eventDefinitions || [], function(definition) {
     return is$1(definition, eventDefinition);
   });
 }
@@ -35032,7 +34810,7 @@ function canDrop(element, target) {
 
   // disallow dropping data store reference if there is no process to append to
   if (is$1(element, 'bpmn:DataStoreReference') && is$1(target, 'bpmn:Collaboration')) {
-    return some$1(getBusinessObject(target).get('participants'), function(participant) {
+    return some(getBusinessObject(target).get('participants'), function(participant) {
       return !!participant.get('processRef');
     });
   }
@@ -35155,7 +34933,7 @@ function hasOneOfEventDefinitions(element, eventDefinitions) {
 function isReceiveTaskAfterEventBasedGateway(element) {
   return (
     is$1(element, 'bpmn:ReceiveTask') &&
-    find$2(element.incoming, function(incoming) {
+    find(element.incoming, function(incoming) {
       return is$1(incoming.source, 'bpmn:EventBasedGateway');
     })
   );
@@ -35250,7 +35028,7 @@ function canReplace(elements, target, position) {
     replacements: []
   };
 
-  forEach$5(elements, function(element) {
+  forEach$1(elements, function(element) {
 
     if (!isEventSubProcess(target)) {
 
@@ -35329,13 +35107,18 @@ function canReplace(elements, target, position) {
 function canMove(elements, target) {
 
   // do not move selection containing lanes
-  if (some$1(elements, isLane)) {
+  if (some(elements, isLane)) {
     return false;
   }
 
-  // allow default move check to start move operation
-  if (!target) {
+  // allow move to start when there is no target yet (`undefined`)
+  if (target === undefined) {
     return true;
+  }
+
+  // disallow dropping outside the canvas (`null` target)
+  if (target === null) {
+    return false;
   }
 
   return elements.every(function(element) {
@@ -35562,7 +35345,7 @@ function canInsert(shape, connection, position) {
  *
  * @return {boolean}
  */
-function includes$4(elements, element) {
+function includes$1(elements, element) {
   return (elements && element) && elements.indexOf(element) !== -1;
 }
 
@@ -35577,11 +35360,49 @@ function canCopy(elements, element) {
     return true;
   }
 
-  if (is$1(element, 'bpmn:Lane') && !includes$4(elements, element.parent)) {
+  if (is$1(element, 'bpmn:Lane') && !includes$1(elements, element.parent)) {
+    return false;
+  }
+
+  // do not copy message flows unless both connected participants are copied,
+  // too; otherwise they would end up in an invalid organizational context
+  if (is$1(element, 'bpmn:MessageFlow') && !canCopyMessageFlow(elements, element)) {
     return false;
   }
 
   return true;
+}
+
+/**
+ * A message flow may only be copied if both of its participants are copied,
+ * too. Otherwise it would be pasted into an invalid organizational context,
+ * e.g. a plain process.
+ *
+ * @param {Element[]} elements
+ * @param {Connection} connection
+ *
+ * @return {boolean}
+ */
+function canCopyMessageFlow(elements, connection) {
+  var sourceParticipant = getParticipant(connection.source),
+      targetParticipant = getParticipant(connection.target);
+
+  return includes$1(elements, sourceParticipant) && includes$1(elements, targetParticipant);
+}
+
+/**
+ * @param {Element} element
+ *
+ * @return {Element|null}
+ */
+function getParticipant(element) {
+  for (; element; element = element.parent) {
+    if (is$1(element, 'bpmn:Participant')) {
+      return element;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -35623,15 +35444,15 @@ function BpmnDiOrdering(eventBus, canvas) {
   function orderDi() {
     var rootElements = canvas.getRootElements();
 
-    forEach$5(rootElements, function(root) {
+    forEach$1(rootElements, function(root) {
       var rootDi = getDi(root),
           elements,
           diElements;
 
-      elements = selfAndAllChildren([ root ], false);
+      elements = selfAndAllChildren([ root ]);
 
       // only bpmndi:Shape and bpmndi:Edge can be direct children of bpmndi:Plane
-      elements = filter$1(elements, function(element) {
+      elements = filter(elements, function(element) {
         return element !== root && !element.labelTarget;
       });
 
@@ -35652,10 +35473,10 @@ var DiOrderingModule = {
 };
 
 /**
- * @typedef {import('../../core/Types').ElementLike} Element
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -35834,7 +35655,7 @@ function BpmnOrderingProvider(eventBus, canvas) {
       return { level: 10 };
     }
 
-    var entry = find$2(orders, function(o) {
+    var entry = find(orders, function(o) {
       return isAny(element, [ o.type ]);
     });
 
@@ -35894,7 +35715,7 @@ function BpmnOrderingProvider(eventBus, canvas) {
 
     var currentIndex = newParent.children.indexOf(element);
 
-    var insertIndex = findIndex$1(newParent.children, function(child) {
+    var insertIndex = findIndex(newParent.children, function(child) {
 
       // do not compare with labels, they are created
       // in the wrong order (right after elements) during import and
@@ -35965,88 +35786,6 @@ Clipboard.prototype.isEmpty = function() {
 var ClipboardModule = {
   clipboard: [ 'type', Clipboard ]
 };
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$5 = Object.prototype.toString;
-const nativeHasOwnProperty$4 = Object.prototype.hasOwnProperty;
-
-function isUndefined$6(obj) {
-  return obj === undefined;
-}
-
-function isNil$3(obj) {
-  return obj == null;
-}
-
-function isArray$5(obj) {
-  return nativeToString$5.call(obj) === '[object Array]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$4(target, key) {
-  return !isNil$3(target) && nativeHasOwnProperty$4.call(target, key);
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$4(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$6(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$5(collection) ? toNum$4 : identity$4;
-
-  for (let key in collection) {
-
-    if (has$4(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-function identity$4(arg) {
-  return arg;
-}
-
-function toNum$4(arg) {
-  return Number(arg);
-}
 
 /* eslint-disable no-multi-assign */
 
@@ -36152,15 +35891,15 @@ function _mergeNamespaces$1(n, m) {
  *
  * @return {Element} the element
  */
-function assign$4(element, ...styleSources) {
+function assign$1(element, ...styleSources) {
   const target = element.style;
 
-  forEach$4(styleSources, function(style) {
+  forEach$1(styleSources, function(style) {
     if (!style) {
       return;
     }
 
-    forEach$4(style, function(value, key) {
+    forEach$1(style, function(value, key) {
       target[key] = value;
     });
   });
@@ -36450,7 +36189,7 @@ var event = /*#__PURE__*/_mergeNamespaces$1({
 // when delegating.
 var forceCaptureEvents = [ 'focus', 'blur' ];
 
-function bind$1(el, selector, type, fn, capture) {
+function bind(el, selector, type, fn, capture) {
   if (forceCaptureEvents.indexOf(type) !== -1) {
     capture = true;
   }
@@ -36482,7 +36221,7 @@ function unbind(el, type, fn, capture) {
 }
 
 var delegate = {
-  bind: bind$1,
+  bind,
   unbind
 };
 
@@ -36505,8 +36244,8 @@ function remove$1(el) {
 /**
  * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 var HIGH_PRIORITY$a = 1500;
@@ -37292,7 +37031,7 @@ function transform$1(node, transforms) {
 /**
  * @typedef {(string|number)[]} Component
  *
- * @typedef {import('../util/Types').Point} Point
+ * @typedef {import('./Types.js').Point} Point
  */
 
 /**
@@ -37408,7 +37147,7 @@ function vectorLength(x, y) {
  */
 function createLine(points, attrs, radius) {
 
-  if (isNumber$1(attrs)) {
+  if (isNumber(attrs)) {
     radius = attrs;
     attrs = null;
   }
@@ -37419,7 +37158,7 @@ function createLine(points, attrs, radius) {
 
   const line = create$2('path', attrs);
 
-  if (isNumber$1(radius)) {
+  if (isNumber(radius)) {
     line.dataset.cornerRadius = String(radius);
   }
 
@@ -37444,13 +37183,13 @@ function updateLine(gfx, points) {
 }
 
 /**
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../draw/Styles').default} Styles
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../draw/Styles.js').default} Styles
  *
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../util/Types.js').Point} Point
  */
 
 function allowAll(event) { return true; }
@@ -37459,7 +37198,7 @@ function allowPrimaryAndAuxiliary(event) {
   return isPrimaryButton(event) || isAuxiliaryButton(event);
 }
 
-var LOW_PRIORITY$d = 500;
+var LOW_PRIORITY$e = 500;
 
 
 /**
@@ -37621,13 +37360,13 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
   }
 
   function registerEvents(svg) {
-    forEach$6(bindings, function(val, key) {
+    forEach$1(bindings, function(val, key) {
       registerEvent(svg, key, val);
     });
   }
 
   function unregisterEvents(svg) {
-    forEach$6(bindings, function(val, key) {
+    forEach$1(bindings, function(val, key) {
       unregisterEvent(svg, key, val);
     });
   }
@@ -37656,7 +37395,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
   eventBus.on([
     'shape.changed',
     'connection.changed'
-  ], LOW_PRIORITY$d, function(event) {
+  ], LOW_PRIORITY$e, function(event) {
 
     var element = event.element,
         gfx = event.gfx;
@@ -37664,7 +37403,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
     eventBus.fire('interactionEvents.updateHit', { element: element, gfx: gfx });
   });
 
-  eventBus.on('interactionEvents.createHit', LOW_PRIORITY$d, function(event) {
+  eventBus.on('interactionEvents.createHit', LOW_PRIORITY$e, function(event) {
     var element = event.element,
         gfx = event.gfx;
 
@@ -37698,7 +37437,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
 
   function createHitStyle(classNames, attrs) {
 
-    attrs = assign$6({
+    attrs = assign$2({
       stroke: 'white',
       strokeWidth: 15
     }, attrs || {});
@@ -37737,7 +37476,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
   this.removeHits = function(gfx) {
     var hits = all('.djs-hit', gfx);
 
-    forEach$6(hits, remove);
+    forEach$1(hits, remove);
   };
 
   /**
@@ -37796,7 +37535,7 @@ function InteractionEvents(eventBus, elementRegistry, styles) {
    */
   this.createBoxHit = function(gfx, type, attrs) {
 
-    attrs = assign$6({
+    attrs = assign$2({
       x: 0,
       y: 0
     }, attrs);
@@ -37945,8 +37684,8 @@ var InteractionEventsModule = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -37962,9 +37701,9 @@ function Selection(eventBus, canvas) {
   this._canvas = canvas;
 
   /**
-   * @type {Object[]}
+   * @type {Set<Object>}
    */
-  this._selectedElements = [];
+  this._selectedElements = new Set();
 
   var self = this;
 
@@ -37986,17 +37725,18 @@ Selection.$inject = [ 'eventBus', 'canvas' ];
  * @param {Object} element The element to deselect.
  */
 Selection.prototype.deselect = function(element) {
-  var selectedElements = this._selectedElements;
-
-  var idx = selectedElements.indexOf(element);
-
-  if (idx !== -1) {
-    var oldSelection = selectedElements.slice();
-
-    selectedElements.splice(idx, 1);
-
-    this._eventBus.fire('selection.changed', { oldSelection: oldSelection, newSelection: selectedElements });
+  if (!this._selectedElements.has(element)) {
+    return;
   }
+
+  var oldSelection = this.get();
+
+  this._selectedElements.delete(element);
+
+  this._eventBus.fire('selection.changed', {
+    oldSelection: oldSelection,
+    newSelection: this.get()
+  });
 };
 
 /**
@@ -38005,7 +37745,7 @@ Selection.prototype.deselect = function(element) {
  * @return {Object[]} The selected elements.
  */
 Selection.prototype.get = function() {
-  return this._selectedElements;
+  return Array.from(this._selectedElements);
 };
 
 /**
@@ -38016,7 +37756,7 @@ Selection.prototype.get = function() {
  * @return {boolean} Whether the element is selected.
  */
 Selection.prototype.isSelected = function(element) {
-  return this._selectedElements.indexOf(element) !== -1;
+  return this._selectedElements.has(element);
 };
 
 
@@ -38028,10 +37768,9 @@ Selection.prototype.isSelected = function(element) {
  * Defaults to `false`.
  */
 Selection.prototype.select = function(elements, add) {
-  var selectedElements = this._selectedElements,
-      oldSelection = selectedElements.slice();
+  var oldSelection = this.get();
 
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = elements ? [ elements ] : [];
   }
 
@@ -38048,25 +37787,22 @@ Selection.prototype.select = function(elements, add) {
   // selection may be cleared by passing an empty array or null
   // to the method
   if (add) {
-    forEach$6(elements, function(element) {
-      if (selectedElements.indexOf(element) !== -1) {
-
-        // already selected
-        return;
-      } else {
-        selectedElements.push(element);
-      }
+    forEach$1(elements, element => {
+      this._selectedElements.add(element);
     });
   } else {
-    this._selectedElements = selectedElements = elements.slice();
+    this._selectedElements = new Set(elements);
   }
 
-  this._eventBus.fire('selection.changed', { oldSelection: oldSelection, newSelection: selectedElements });
+  this._eventBus.fire('selection.changed', {
+    oldSelection: oldSelection,
+    newSelection: this.get()
+  });
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 var MARKER_HOVER = 'hover',
@@ -38112,20 +37848,20 @@ function SelectionVisuals(canvas, eventBus) {
       addMarker(s, MARKER_SELECTED);
     }
 
-    var oldSelection = event.oldSelection,
-        newSelection = event.newSelection;
+    var oldSelection = new Set(event.oldSelection),
+        newSelection = new Set(event.newSelection);
 
-    forEach$6(oldSelection, function(e) {
-      if (newSelection.indexOf(e) === -1) {
+    for (let e of oldSelection) {
+      if (!newSelection.has(e)) {
         deselect(e);
       }
-    });
+    }
 
-    forEach$6(newSelection, function(e) {
-      if (oldSelection.indexOf(e) === -1) {
+    for (let e of newSelection) {
+      if (!oldSelection.has(e)) {
         select(e);
       }
-    });
+    }
   });
 }
 
@@ -38135,10 +37871,10 @@ SelectionVisuals.$inject = [
 ];
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('./Selection').default} Selection
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('./Selection.js').default} Selection
  */
 
 /**
@@ -38164,7 +37900,7 @@ function SelectionBehavior(eventBus, selection, canvas, elementRegistry) {
         return;
       }
 
-      if (isArray$8(autoSelect)) {
+      if (isArray$3(autoSelect)) {
         selection.select(autoSelect);
       } else {
 
@@ -38191,7 +37927,7 @@ function SelectionBehavior(eventBus, selection, canvas, elementRegistry) {
     var shape = elementRegistry.get(event.context.shape.id);
 
     // Always select main shape on move
-    var isSelected = find$3(previousSelection, function(selectedShape) {
+    var isSelected = find(previousSelection, function(selectedShape) {
       return shape.id === selectedShape.id;
     });
 
@@ -38271,7 +38007,7 @@ var CURSOR_CLS_PATTERN = /^djs-cursor-.*$/;
 /**
  * @param {string} mode
  */
-function set$2(mode) {
+function set$1(mode) {
   var classes = classes$1(document.body);
 
   classes.removeMatching(CURSOR_CLS_PATTERN);
@@ -38282,11 +38018,11 @@ function set$2(mode) {
 }
 
 function unset$1() {
-  set$2(null);
+  set$1(null);
 }
 
 /**
- * @typedef {import('../core/EventBus').default} EventBus
+ * @typedef {import('../core/EventBus.js').default} EventBus
  */
 
 var TRAP_PRIORITY = 5000;
@@ -38347,14 +38083,65 @@ function isCmd(event) {
 /**
  * Checks if key pressed is one of provided keys.
  *
+ * Keys are matched against the logical key (`KeyboardEvent#key`) first,
+ * respecting Latin keyboard layouts such as QWERTZ or AZERTY.
+ *
+ * If a non-Latin layout (e.g. Cyrillic, Arabic) is active, letter keys
+ * are matched by their physical location (`KeyboardEvent#code`), assuming
+ * a US (QWERTY) layout. This applies to shortcuts with and without modifiers.
+ *
  * @param {string|string[]} keys
  * @param {KeyboardEvent} event
  * @return {boolean}
  */
 function isKey$1(keys, event) {
-  keys = isArray$8(keys) ? keys : [ keys ];
+  keys = isArray$3(keys) ? keys : [ keys ];
 
-  return keys.indexOf(event.key) !== -1 || keys.indexOf(event.code) !== -1;
+  return (
+    keys.indexOf(event.key) !== -1 ||
+    keys.indexOf(event.code) !== -1 ||
+    keys.indexOf(getPhysicalLetter(event)) !== -1
+  );
+}
+
+// letters of a specific, non-Latin script; excludes letters shared with Latin
+// orthographies, e.g. U+02BC (ʼ) or U+02BB (ʻ)
+var NON_LATIN_LETTER = /^(?!\p{Script_Extensions=Latin}|\p{Script=Common})\p{Letter}$/u;
+
+var NON_LETTER = /^\P{Letter}$/u;
+
+/**
+ * Returns the (US layout) letter of the physical key pressed,
+ * if the logical key is a non-Latin letter.
+ *
+ * With <Shift>, some non-Latin layouts (e.g. Arabic) produce symbols on letter
+ * keys. As a symbol does not reveal the layout, we additionally require the
+ * legacy `KeyboardEvent#keyCode` to agree: the operating system maps it to the
+ * US letter on non-Latin layouts only, but not on Latin ones (e.g. Dvorak).
+ *
+ * @param {KeyboardEvent} event
+ *
+ * @return {string|null}
+ */
+function getPhysicalLetter(event) {
+  var key = event.key,
+      match = /^Key([A-Z])$/.exec(event.code || '');
+
+  if (!match || typeof key !== 'string') {
+    return null;
+  }
+
+  var letter = match[1];
+
+  if (NON_LATIN_LETTER.test(key)) {
+    return event.shiftKey ? letter : letter.toLowerCase();
+  }
+
+  if (event.shiftKey && NON_LETTER.test(key) && event.keyCode === letter.charCodeAt(0)) {
+    return letter;
+  }
+
+  return null;
 }
 
 /**
@@ -38413,15 +38200,18 @@ function isRedo(event) {
 var round$6 = Math.round;
 
 /**
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../util/Types.js').Point} Point
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../selection/Selection').default} Selection
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../selection/Selection.js').default} Selection
  */
 
 var DRAG_ACTIVE_CLS = 'djs-drag-active';
+
+// run after default listeners, i.e. only if the error is not handled
+var LOW_PRIORITY$d = 500;
 
 
 function preventDefault(event) {
@@ -38556,7 +38346,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
     dragContext = dragContext || context;
 
     var event = eventBus.createEvent(
-      assign$6(
+      assign$2(
         {},
         dragContext.payload,
         dragContext.data,
@@ -38601,7 +38391,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
       // fire start event with original
       // starting coordinates
 
-      assign$6(payload, {
+      assign$2(payload, {
         x: round$6(localStart.x + displacement.x),
         y: round$6(localStart.y + displacement.y),
         dx: 0,
@@ -38624,7 +38414,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
 
       // allow custom cursor
       if (context.cursor) {
-        set$2(context.cursor);
+        set$1(context.cursor);
       }
 
       // indicate dragging via marker on root element
@@ -38636,7 +38426,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
     if (context.active) {
 
       // update payload with actual coordinates
-      assign$6(payload, {
+      assign$2(payload, {
         x: round$6(localCurrent.x + displacement.x),
         y: round$6(localCurrent.y + displacement.y),
         dx: round$6(localDelta.x),
@@ -38679,6 +38469,12 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
     fire('ended', previousContext);
   }
 
+
+  // cancel on unhandled errors, to not report them on every move
+
+  function cancelOnError() {
+    cancel();
+  }
 
   // cancel active drag operation if the user presses
   // the ESC key on the keyboard
@@ -38755,11 +38551,17 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
 
     var wasActive = context.active;
 
-    if (wasActive) {
-      fire('cancel');
-    }
+    // detach, so that errors thrown by cancel listeners
+    // do not re-enter
+    eventBus.off('error', cancelOnError);
 
-    previousContext = cleanup(restore);
+    try {
+      if (wasActive) {
+        fire('cancel');
+      }
+    } finally {
+      previousContext = cleanup(restore);
+    }
 
     if (wasActive) {
 
@@ -38770,10 +38572,24 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
   }
 
   function cleanup(restore) {
+    var previousContext;
+
+    // detach before firing, so that a failing cleanup listener
+    // does not re-enter cancel via cancelOnError
+    eventBus.off('error', cancelOnError);
+
+    try {
+      fire('cleanup');
+    } finally {
+      previousContext = finishCleanup(restore);
+    }
+
+    return previousContext;
+  }
+
+  function finishCleanup(restore) {
     var previousContext,
         endDrag;
-
-    fire('cleanup');
 
     // reset cursor
     unset$1();
@@ -38809,13 +38625,12 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
     // restore selection, unless it has changed
     var previousSelection = context.payload.previousSelection;
 
+    previousContext = context;
+    context = null;
+
     if (restore !== false && previousSelection && !selection.get().length) {
       restoreSelection(previousSelection);
     }
-
-    previousContext = context;
-
-    context = null;
 
     return previousContext;
   }
@@ -38844,7 +38659,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
       relativeTo = null;
     }
 
-    options = assign$6({}, defaultOptions, options || {});
+    options = assign$2({}, defaultOptions, options || {});
 
     var data = options.data || {},
         originalEvent,
@@ -38882,7 +38697,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
 
     isTouch = isTouchEvent(originalEvent);
 
-    context = assign$6({
+    context = assign$2({
       prefix: prefix,
       data: data,
       payload: {},
@@ -38891,6 +38706,8 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
       localStart: localStart,
       isTouch: isTouch
     }, options);
+
+    eventBus.once('error', LOW_PRIORITY$d, cancelOnError);
 
     // skip dom registration if trigger
     // is set to manual (during testing)
@@ -38922,7 +38739,10 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
       eventBus.on('element.out', out);
     }
 
-    fire('init');
+    if (fire('init') === false) {
+      cancel();
+      return false;
+    }
 
     if (options.autoActivate) {
       move(event$1, true);
@@ -38950,7 +38770,7 @@ function Dragging(eventBus, canvas, selection, elementRegistry) {
   };
 
   this.setOptions = function(options) {
-    assign$6(defaultOptions, options);
+    assign$2(defaultOptions, options);
   };
 }
 
@@ -39026,13 +38846,13 @@ IdGenerator.prototype.next = function() {
 };
 
 /**
- * @typedef {import('../../core/Types').ElementLike} Element
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../draw/Styles').default} Styles
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../draw/Styles.js').default} Styles
  */
 
 const cloneIds = new IdGenerator('ps');
@@ -39107,14 +38927,10 @@ PreviewSupport.prototype.addDragger = function(element, group, gfx, className = 
   gfx = gfx || this.getGfx(element);
 
   var dragger = clone(gfx);
-  var bbox = gfx.getBoundingClientRect();
 
   this._cloneMarkers(getVisual(dragger), className);
 
-  attr$1(dragger, this._styles.cls(className, [], {
-    x: bbox.top,
-    y: bbox.left
-  }));
+  attr$1(dragger, this._styles.cls(className, []));
 
   append(group, dragger);
 
@@ -39283,16 +39099,16 @@ var MARKER_OK = 'drop-ok',
     MARKER_NEW_PARENT = 'new-parent';
 
 /**
- * @typedef {import('../../core/Types').ElementLike} Element
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../util/Types.js').Point} Point
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../dragging/Dragging').default} Dragging
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../modeling/Modeling').default} Modeling
- * @typedef {import('../rules/Rules').default} Rules
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../dragging/Dragging.js').default} Dragging
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
+ * @typedef {import('../rules/Rules.js').default} Rules
  */
 
 var PREFIX = 'create';
@@ -39335,13 +39151,13 @@ function Create(
     }
 
     // ignore child elements and external labels
-    elements = filter$2(elements, function(element) {
+    elements = filter(elements, function(element) {
       var labelTarget = element.labelTarget;
 
       return !element.parent && !(isLabel(element) && elements.indexOf(labelTarget) !== -1);
     });
 
-    var shape = find$3(elements, function(element) {
+    var shape = find(elements, function(element) {
       return !isConnection(element);
     });
 
@@ -39491,23 +39307,23 @@ function Create(
         connectionTarget: hints.connectionTarget
       });
     } else {
-      elements = modeling.createElements(elements, position, target, assign$6({}, hints, {
+      elements = modeling.createElements(elements, position, target, assign$2({}, hints, {
         attach: attach
       }));
 
       // update shape
-      shape = find$3(elements, function(element) {
+      shape = find(elements, function(element) {
         return !isConnection(element);
       });
     }
 
     // update elements and shape
-    assign$6(context, {
+    assign$2(context, {
       elements: elements,
       shape: shape
     });
 
-    assign$6(event, {
+    assign$2(event, {
       elements: elements,
       shape: shape
     });
@@ -39538,11 +39354,11 @@ function Create(
    * @param {any} [context={}]
    */
   this.start = function(event, elements, context) {
-    if (!isArray$8(elements)) {
+    if (!isArray$3(elements)) {
       elements = [ elements ];
     }
 
-    var shape = find$3(elements, function(element) {
+    var shape = find(elements, function(element) {
       return !isConnection(element);
     });
 
@@ -39552,33 +39368,33 @@ function Create(
       return;
     }
 
-    context = assign$6({
+    context = assign$2({
       elements: elements,
       hints: {},
       shape: shape
     }, context || {});
 
     // make sure each element has x and y
-    forEach$6(elements, function(element) {
-      if (!isNumber$1(element.x)) {
+    forEach$1(elements, function(element) {
+      if (!isNumber(element.x)) {
         element.x = 0;
       }
 
-      if (!isNumber$1(element.y)) {
+      if (!isNumber(element.y)) {
         element.y = 0;
       }
     });
 
-    var visibleElements = filter$2(elements, function(element) {
+    var visibleElements = filter(elements, function(element) {
       return !element.hidden;
     });
 
     var bbox = getBBox(visibleElements);
 
     // center elements around cursor
-    forEach$6(elements, function(element) {
+    forEach$1(elements, function(element) {
       if (isConnection(element)) {
-        element.waypoints = map$2(element.waypoints, function(waypoint) {
+        element.waypoints = map$1(element.waypoints, function(waypoint) {
           return {
             x: waypoint.x - bbox.x - bbox.width / 2,
             y: waypoint.y - bbox.y - bbox.height / 2
@@ -39586,7 +39402,7 @@ function Create(
         });
       }
 
-      assign$6(element, {
+      assign$2(element, {
         x: element.x - bbox.x - bbox.width / 2,
         y: element.y - bbox.y - bbox.height / 2
       });
@@ -39689,11 +39505,11 @@ function rotate(gfx, angle) {
 }
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../core/GraphicsFactory').default} GraphicsFactory
- * @typedef {import('../preview-support/PreviewSupport').default} PreviewSupport
- * @typedef {import('../../draw/Styles').default} Styles
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../core/GraphicsFactory.js').default} GraphicsFactory
+ * @typedef {import('../preview-support/PreviewSupport.js').default} PreviewSupport
+ * @typedef {import('../../draw/Styles.js').default} Styles
  */
 
 var LOW_PRIORITY$c = 750;
@@ -39811,7 +39627,7 @@ var CreateModule = {
 };
 
 /**
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -39887,19 +39703,19 @@ var MouseModule = {
 };
 
 /**
- * @typedef {import('../../core/Types').ElementLike} Element
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../util/Types.js').Point} Point
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../clipboard/Clipboard').default} Clipboard
- * @typedef {import('../create/Create').default} Create
- * @typedef {import('../../core/ElementFactory').default} ElementFactory
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../modeling/Modeling').default} Modeling
- * @typedef {import('../mouse/Mouse').default} Mouse
- * @typedef {import('../rules/Rules').default} Rules
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../clipboard/Clipboard.js').default} Clipboard
+ * @typedef {import('../create/Create.js').default} Create
+ * @typedef {import('../../core/ElementFactory.js').default} ElementFactory
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
+ * @typedef {import('../mouse/Mouse.js').default} Mouse
+ * @typedef {import('../rules/Rules.js').default} Rules
  */
 
 /**
@@ -39987,19 +39803,15 @@ function CopyPaste(
   eventBus.on('copyPaste.copyElement', function(context) {
     var descriptor = context.descriptor,
         element = context.element,
-        elements = context.elements;
+        elementsSet = context.elementsSet;
 
     // default priority (priority = 1)
     descriptor.priority = 1;
 
     descriptor.id = element.id;
 
-    var parentCopied = find$3(elements, function(e) {
-      return e === element.parent;
-    });
-
     // do NOT reference parent if parent wasn't copied
-    if (parentCopied) {
+    if (elementsSet.has(element.parent)) {
       descriptor.parent = element.parent.id;
     }
 
@@ -40027,8 +39839,8 @@ function CopyPaste(
       descriptor.labelTarget = element.labelTarget.id;
     }
 
-    forEach$6([ 'x', 'y', 'width', 'height' ], function(property) {
-      if (isNumber$1(element[ property ])) {
+    forEach$1([ 'x', 'y', 'width', 'height' ], function(property) {
+      if (isNumber(element[ property ])) {
         descriptor[ property ] = element[ property ];
       }
     });
@@ -40057,7 +39869,7 @@ function CopyPaste(
   eventBus.on('copyPaste.pasteElements', function(context) {
     var hints = context.hints;
 
-    assign$6(hints, {
+    assign$2(hints, {
       createElementsBehavior: false
     });
   });
@@ -40088,7 +39900,7 @@ CopyPaste.prototype.copy = function(elements, hints = {}) {
   var allowed,
       tree;
 
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = elements ? [ elements ] : [];
   }
 
@@ -40099,7 +39911,7 @@ CopyPaste.prototype.copy = function(elements, hints = {}) {
   if (allowed === false) {
     tree = {};
   } else {
-    tree = this.createTree(isArray$8(allowed) ? allowed : elements);
+    tree = this.createTree(isArray$3(allowed) ? allowed : elements);
   }
 
   this._eventBus.fire('copyPaste.elementsCopied', {
@@ -40202,8 +40014,8 @@ CopyPaste.prototype.cut = function(elements) {
 CopyPaste.prototype._getElementIdsFromTree = function(tree) {
   var elementIds = {};
 
-  forEach$6(tree, function(branch) {
-    forEach$6(branch, function(descriptor) {
+  forEach$1(tree, function(branch) {
+    forEach$1(branch, function(descriptor) {
       if (descriptor.id) {
         elementIds[descriptor.id] = true;
       }
@@ -40226,12 +40038,12 @@ CopyPaste.prototype._getElementIdsFromTree = function(tree) {
 CopyPaste.prototype._paste = function(elements, target, position, hints) {
 
   // make sure each element has x and y
-  forEach$6(elements, function(element) {
-    if (!isNumber$1(element.x)) {
+  forEach$1(elements, function(element) {
+    if (!isNumber(element.x)) {
       element.x = 0;
     }
 
-    if (!isNumber$1(element.y)) {
+    if (!isNumber(element.y)) {
       element.y = 0;
     }
   });
@@ -40239,9 +40051,9 @@ CopyPaste.prototype._paste = function(elements, target, position, hints) {
   var bbox = getBBox(elements);
 
   // center elements around cursor
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     if (isConnection(element)) {
-      element.waypoints = map$2(element.waypoints, function(waypoint) {
+      element.waypoints = map$1(element.waypoints, function(waypoint) {
         return {
           x: waypoint.x - bbox.x - bbox.width / 2,
           y: waypoint.y - bbox.y - bbox.height / 2
@@ -40249,13 +40061,13 @@ CopyPaste.prototype._paste = function(elements, target, position, hints) {
       });
     }
 
-    assign$6(element, {
+    assign$2(element, {
       x: element.x - bbox.x - bbox.width / 2,
       y: element.y - bbox.y - bbox.height / 2
     });
   });
 
-  return this._modeling.createElements(elements, position, target, assign$6({}, hints));
+  return this._modeling.createElements(elements, position, target, assign$2({}, hints));
 };
 
 /**
@@ -40274,15 +40086,15 @@ CopyPaste.prototype._createElements = function(tree) {
 
   var elements = [];
 
-  forEach$6(tree, function(branch, depth) {
+  forEach$1(tree, function(branch, depth) {
 
     // sort by priority
-    branch = sortBy$1(branch, 'priority');
+    branch = sortBy(branch, 'priority');
 
-    forEach$6(branch, function(descriptor) {
+    forEach$1(branch, function(descriptor) {
 
       // remove priority
-      var attrs = assign$6({}, omit$1(descriptor, [ 'priority' ]));
+      var attrs = assign$2({}, omit(descriptor, [ 'priority' ]));
 
       if (cache[ descriptor.parent ]) {
         attrs.parent = cache[ descriptor.parent ];
@@ -40333,49 +40145,47 @@ CopyPaste.prototype._createElements = function(tree) {
 };
 
 CopyPaste.prototype.createConnection = function(attrs) {
-  var connection = this._elementFactory.createConnection(omit$1(attrs, [ 'id' ]));
+  var connection = this._elementFactory.createConnection(omit(attrs, [ 'id' ]));
 
   return connection;
 };
 
 CopyPaste.prototype.createLabel = function(attrs) {
-  var label = this._elementFactory.createLabel(omit$1(attrs, [ 'id' ]));
+  var label = this._elementFactory.createLabel(omit(attrs, [ 'id' ]));
 
   return label;
 };
 
 CopyPaste.prototype.createShape = function(attrs) {
-  var shape = this._elementFactory.createShape(omit$1(attrs, [ 'id' ]));
+  var shape = this._elementFactory.createShape(omit(attrs, [ 'id' ]));
 
   return shape;
 };
 
 /**
- * Check wether element has relations to other elements e.g. attachers, labels and connections.
+ * Check whether element has relations to other elements e.g. attachers, labels and connections.
  *
  * @param {Object} element
  * @param {Element[]} elements
+ * @param {Set<Element>} [elementsSet] pre-computed set of `elements`; pass it
+ * to avoid a linear scan per invocation
  *
  * @return {boolean}
  */
-CopyPaste.prototype.hasRelations = function(element, elements) {
-  var labelTarget,
-      source,
-      target;
+CopyPaste.prototype.hasRelations = function(element, elements, elementsSet) {
+
+  if (!elementsSet) {
+    elementsSet = new Set(elements);
+  }
 
   if (isConnection(element)) {
-    source = find$3(elements, matchPattern$2({ id: element.source.id }));
-    target = find$3(elements, matchPattern$2({ id: element.target.id }));
-
-    if (!source || !target) {
+    if (!elementsSet.has(element.source) || !elementsSet.has(element.target)) {
       return false;
     }
   }
 
   if (isLabel(element)) {
-    labelTarget = find$3(elements, matchPattern$2({ id: element.labelTarget.id }));
-
-    if (!labelTarget) {
+    if (!elementsSet.has(element.labelTarget)) {
       return false;
     }
   }
@@ -40414,6 +40224,9 @@ CopyPaste.prototype.createTree = function(elements) {
   var tree = {},
       elementsData = [];
 
+  // O(1) lookup of already added element data during the add phase
+  var elementsDataMap = new Map();
+
   var parents = getParents$1(elements);
 
   function canCopy(element, elements) {
@@ -40425,17 +40238,18 @@ CopyPaste.prototype.createTree = function(elements) {
 
   function addElementData(element, depth) {
 
-    // (1) check wether element has already been added
-    var foundElementData = find$3(elementsData, function(elementsData) {
-      return element === elementsData.element;
-    });
+    // (1) check whether element has already been added
+    var foundElementData = elementsDataMap.get(element);
 
     // (2) add element if not already added
     if (!foundElementData) {
-      elementsData.push({
+      var elementData = {
         element: element,
         depth: depth
-      });
+      };
+
+      elementsData.push(elementData);
+      elementsDataMap.set(element, elementData);
 
       return;
     }
@@ -40444,10 +40258,13 @@ CopyPaste.prototype.createTree = function(elements) {
     if (foundElementData.depth < depth) {
       elementsData = removeElementData(foundElementData, elementsData);
 
-      elementsData.push({
+      var updatedElementData = {
         element: foundElementData.element,
         depth: depth
-      });
+      };
+
+      elementsData.push(updatedElementData);
+      elementsDataMap.set(element, updatedElementData);
     }
   }
 
@@ -40470,15 +40287,15 @@ CopyPaste.prototype.createTree = function(elements) {
     }
 
     // always copy external labels
-    forEach$6(element.labels, function(label) {
+    forEach$1(element.labels, function(label) {
       addElementData(label, depth);
     });
 
     function addRelatedElements(elements) {
-      elements && elements.length && forEach$6(elements, function(element) {
+      elements && elements.length && forEach$1(elements, function(element) {
 
         // add external labels
-        forEach$6(element.labels, function(label) {
+        forEach$1(element.labels, function(label) {
           addElementData(label, depth);
         });
 
@@ -40486,7 +40303,7 @@ CopyPaste.prototype.createTree = function(elements) {
       });
     }
 
-    forEach$6([ element.attachers, element.incoming, element.outgoing ], addRelatedElements);
+    forEach$1([ element.attachers, element.incoming, element.outgoing ], addRelatedElements);
 
     addElementData(element, depth);
 
@@ -40505,44 +40322,53 @@ CopyPaste.prototype.createTree = function(elements) {
     return children;
   });
 
-  elements = map$2(elementsData, function(elementData) {
+  elements = map$1(elementsData, function(elementData) {
     return elementData.element;
   });
 
   // (2) copy elements
-  elementsData = map$2(elementsData, function(elementData) {
+  //
+  // build a Set of copied elements, kept in sync as unrelated elements are
+  // pruned below, so both the `copyPaste.copyElement` listener and relation
+  // checks resolve membership in O(1)
+  var elementsSet = new Set(elements);
+
+  elementsData = map$1(elementsData, function(elementData) {
     elementData.descriptor = {};
 
     self._eventBus.fire('copyPaste.copyElement', {
       descriptor: elementData.descriptor,
       element: elementData.element,
-      elements: elements
+      elements: elements,
+      elementsSet: elementsSet
     });
 
     return elementData;
   });
 
   // (3) sort elements by priority
-  elementsData = sortBy$1(elementsData, function(elementData) {
+  elementsData = sortBy(elementsData, function(elementData) {
     return elementData.descriptor.priority;
   });
 
-  elements = map$2(elementsData, function(elementData) {
+  elements = map$1(elementsData, function(elementData) {
     return elementData.element;
   });
 
   // (4) create tree
-  forEach$6(elementsData, function(elementData) {
+  forEach$1(elementsData, function(elementData) {
     var depth = elementData.depth;
 
-    if (!self.hasRelations(elementData.element, elements)) {
+    if (!self.hasRelations(elementData.element, elements, elementsSet)) {
       removeElement(elementData.element, elements);
+      elementsSet.delete(elementData.element);
 
       return;
     }
 
     if (!canCopy(elementData.element, elements)) {
       removeElement(elementData.element, elements);
+      elementsSet.delete(elementData.element);
 
       return;
     }
@@ -40564,7 +40390,7 @@ function isAttacher$2(element) {
 }
 
 function copyWaypoints$1(element) {
-  return map$2(element.waypoints, function(waypoint) {
+  return map$1(element.waypoints, function(waypoint) {
 
     waypoint = copyWaypoint$1(waypoint);
 
@@ -40577,7 +40403,7 @@ function copyWaypoints$1(element) {
 }
 
 function copyWaypoint$1(waypoint) {
-  return assign$6({}, waypoint);
+  return assign$2({}, waypoint);
 }
 
 function removeElement(element, elements) {
@@ -40611,12 +40437,12 @@ var CopyPasteModule$1 = {
  */
 
 function copyProperties$1(source, target, properties) {
-  if (!isArray$6(properties)) {
+  if (!isArray$3(properties)) {
     properties = [ properties ];
   }
 
-  forEach$5(properties, function(property) {
-    if (!isUndefined$7(source[property])) {
+  forEach$1(properties, function(property) {
+    if (!isUndefined$3(source[property])) {
       target[property] = source[property];
     }
   });
@@ -40693,7 +40519,7 @@ function BpmnCopyPaste(bpmnFactory, eventBus, moddleCopy) {
       getBusinessObject(descriptor).attachedToRef = getBusinessObject(cache[ descriptor.host ]);
     }
 
-    return omit(references, reduce$1(references, function(array, reference, key) {
+    return omit(references, reduce(references, function(array, reference, key) {
       var element = reference.element,
           property = reference.property;
 
@@ -40770,7 +40596,7 @@ function BpmnCopyPaste(bpmnFactory, eventBus, moddleCopy) {
 
     // add TextAnnotations to copy the closure,
     // since by default they are children of a global process, not subprocess
-    forEach$5(collectElementsAnnotations(children), (entry) => {
+    forEach$1(collectElementsAnnotations(children), (entry) => {
       children.push(entry.annotation);
     });
   });
@@ -40858,7 +40684,7 @@ function ModdleCopy(eventBus, bpmnFactory, moddle) {
       propertyName
     } = context;
 
-    const parentDescriptor = isObject$3(parent) && parent.$descriptor;
+    const parentDescriptor = isObject$1(parent) && parent.$descriptor;
 
     if (propertyName && ALLOWED_REFERENCES.includes(propertyName)) {
 
@@ -40874,7 +40700,7 @@ function ModdleCopy(eventBus, bpmnFactory, moddle) {
 
     if (propertyName &&
       parentDescriptor &&
-      !find$2(parentDescriptor.properties, matchPattern$1({ name: propertyName }))) {
+      !find(parentDescriptor.properties, matchPattern({ name: propertyName }))) {
 
       // disallow copying property
       return false;
@@ -40910,7 +40736,7 @@ ModdleCopy.$inject = [
  * @return {ModdleElement}
  */
 ModdleCopy.prototype.copyElement = function(sourceElement, targetElement, propertyNames, clone = false) {
-  if (propertyNames && !isArray$6(propertyNames)) {
+  if (propertyNames && !isArray$3(propertyNames)) {
     propertyNames = [ propertyNames ];
   }
 
@@ -40927,21 +40753,21 @@ ModdleCopy.prototype.copyElement = function(sourceElement, targetElement, proper
     return targetElement;
   }
 
-  if (isArray$6(canCopyProperties)) {
+  if (isArray$3(canCopyProperties)) {
     propertyNames = canCopyProperties;
   }
 
   // copy properties
-  forEach$5(propertyNames, (propertyName) => {
+  forEach$1(propertyNames, (propertyName) => {
     let sourceProperty;
 
-    if (has$5(sourceElement, propertyName)) {
+    if (has$2(sourceElement, propertyName)) {
       sourceProperty = sourceElement.get(propertyName);
     }
 
     const copiedProperty = this.copyProperty(sourceProperty, targetElement, propertyName, clone);
 
-    if (!isDefined$2(copiedProperty)) {
+    if (!isDefined(copiedProperty)) {
       return;
     }
 
@@ -40989,7 +40815,7 @@ ModdleCopy.prototype.copyProperty = function(property, parent, propertyName, clo
   }
 
   if (copiedProperty) {
-    if (isObject$3(copiedProperty) && copiedProperty.$type && !copiedProperty.$parent) {
+    if (isObject$1(copiedProperty) && copiedProperty.$type && !copiedProperty.$parent) {
       copiedProperty.$parent = parent;
     }
 
@@ -41009,8 +40835,8 @@ ModdleCopy.prototype.copyProperty = function(property, parent, propertyName, clo
   }
 
   // copy arrays
-  if (isArray$6(property)) {
-    return reduce$1(property, (childProperties, childProperty) => {
+  if (isArray$3(property)) {
+    return reduce(property, (childProperties, childProperty) => {
 
       // recursion
       const copiedProperty = this.copyProperty(childProperty, parent, propertyName, clone);
@@ -41025,7 +40851,7 @@ ModdleCopy.prototype.copyProperty = function(property, parent, propertyName, clo
   }
 
   // copy model elements
-  if (isObject$3(property) && property.$type) {
+  if (isObject$1(property) && property.$type) {
     if (this._moddle.getElementDescriptor(property).isGeneric) {
       return;
     }
@@ -41062,7 +40888,7 @@ ModdleCopy.prototype._copyId = function(id, element, clone = false) {
 // helpers //////////
 
 function getPropertyNames(descriptor, keepDefaultProperties) {
-  return reduce$1(descriptor.properties, (properties, property) => {
+  return reduce(descriptor.properties, (properties, property) => {
 
     if (keepDefaultProperties && property.default) {
       return properties;
@@ -41083,9 +40909,9 @@ var CopyPasteModule = {
 
 /**
  * @typedef {import('diagram-js/lib/core/EventBus').default} EventBus
- * @typedef {import('../modeling/Modeling').default} Modeling
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
  *
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  */
 
 var round$5 = Math.round;
@@ -41145,7 +40971,7 @@ Replace.prototype.replaceElement = function(oldElement, attrs, hints) {
 
   var newElement = modeling.replaceShape(
     oldElement,
-    assign$6(
+    assign$2(
       {},
       attrs,
       {
@@ -41227,12 +41053,12 @@ var ReplaceModule$1 = {
  */
 
 function copyProperties(source, target, properties) {
-  if (!isArray$6(properties)) {
+  if (!isArray$3(properties)) {
     properties = [ properties ];
   }
 
-  forEach$5(properties, function(property) {
-    if (!isUndefined$7(source[property])) {
+  forEach$1(properties, function(property) {
+    if (!isUndefined$3(source[property])) {
       target[property] = source[property];
     }
   });
@@ -41253,16 +41079,16 @@ var CUSTOM_PROPERTIES = [
 function shouldToggleCollapsed(element, targetElement) {
 
   var oldCollapsed = (
-    element && has$5(element, 'collapsed') ? element.collapsed : !isExpanded(element)
+    element && has$2(element, 'collapsed') ? element.collapsed : !isExpanded(element)
   );
 
   var targetCollapsed;
 
-  if (targetElement && (has$5(targetElement, 'collapsed') || has$5(targetElement, 'isExpanded'))) {
+  if (targetElement && (has$2(targetElement, 'collapsed') || has$2(targetElement, 'isExpanded'))) {
 
     // property is explicitly set so use it
     targetCollapsed = (
-      has$5(targetElement, 'collapsed') ? targetElement.collapsed : !targetElement.isExpanded
+      has$2(targetElement, 'collapsed') ? targetElement.collapsed : !targetElement.isExpanded
     );
   } else {
 
@@ -41351,9 +41177,9 @@ function BpmnReplace(
         copyProps = intersection(elementProps, newElementProps);
 
     // initialize special properties defined in target definition
-    assign$5(newBusinessObject, pick$1(targetElement, CUSTOM_PROPERTIES));
+    assign$2(newBusinessObject, pick(targetElement, CUSTOM_PROPERTIES));
 
-    var properties = filter$1(copyProps, function(propertyName) {
+    var properties = filter(copyProps, function(propertyName) {
 
       // copying event definitions, unless we replace
       if (propertyName === 'eventDefinitions') {
@@ -41367,7 +41193,7 @@ function BpmnReplace(
       }
 
       // so the applied properties from 'target' don't get lost
-      if (has$5(newBusinessObject, propertyName)) {
+      if (has$2(newBusinessObject, propertyName)) {
         return false;
       }
 
@@ -41413,7 +41239,7 @@ function BpmnReplace(
       }
 
       // else if property is explicitly set, use it
-      else if (targetElement && has$5(targetElement, 'isExpanded')) {
+      else if (targetElement && has$2(targetElement, 'isExpanded')) {
         newElement.isExpanded = targetElement.isExpanded;
 
         // assign default size of new expanded element
@@ -41569,9 +41395,9 @@ var ReplaceModule = {
 };
 
 /**
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../core/EventBus').Event} Event
+ * @typedef {import('../../core/EventBus.js').Event} Event
  */
 
 var LOW_PRIORITY$a = 250;
@@ -41648,7 +41474,7 @@ ToolManager.prototype.bindEvents = function(name, events) {
   }, this);
 
   // TODO: add test cases
-  forEach$6(events, function(event) {
+  forEach$1(events, function(event) {
     eventsToRegister.push(event + '.ended');
     eventsToRegister.push(event + '.canceled');
   });
@@ -41699,13 +41525,13 @@ var ToolManagerModule = {
 };
 
 /**
- * @typedef {import('../../core/Types').ConnectionLike} Connection
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../util/Types').Axis} Axis
- * @typedef {import('../../util/Types').Direction} Direction
- * @typedef {import('../../util/Types').Point} Point
- * @typedef {import('../../util/Types').Rect} Rect
+ * @typedef {import('../../util/Types.js').Axis} Axis
+ * @typedef {import('../../util/Types.js').Direction} Direction
+ * @typedef {import('../../util/Types.js').Point} Point
+ * @typedef {import('../../util/Types.js').Rect} Rect
  */
 
 
@@ -41754,20 +41580,27 @@ function getDirection(axis, delta) {
 function getWaypointsUpdatingConnections(movingShapes, resizingShapes) {
   var waypointsUpdatingConnections = [];
 
-  forEach$6(movingShapes.concat(resizingShapes), function(shape) {
+  var adjustedShapes = new Set(movingShapes);
+
+  forEach$1(resizingShapes, function(shape) {
+    adjustedShapes.add(shape);
+  });
+
+  var seenConnections = new Set();
+
+  adjustedShapes.forEach(function(shape) {
     var incoming = shape.incoming,
         outgoing = shape.outgoing;
 
-    forEach$6(incoming.concat(outgoing), function(connection) {
+    forEach$1(incoming.concat(outgoing), function(connection) {
       var source = connection.source,
           target = connection.target;
 
-      if (includes$3(movingShapes, source) ||
-        includes$3(movingShapes, target) ||
-        includes$3(resizingShapes, source) ||
-        includes$3(resizingShapes, target)) {
+      if (adjustedShapes.has(source) || adjustedShapes.has(target)) {
 
-        if (!includes$3(waypointsUpdatingConnections, connection)) {
+        if (!seenConnections.has(connection)) {
+          seenConnections.add(connection);
+
           waypointsUpdatingConnections.push(connection);
         }
       }
@@ -41775,10 +41608,6 @@ function getWaypointsUpdatingConnections(movingShapes, resizingShapes) {
   });
 
   return waypointsUpdatingConnections;
-}
-
-function includes$3(array, item) {
-  return array.indexOf(item) !== -1;
 }
 
 /**
@@ -41833,19 +41662,21 @@ function resizeBounds(bounds, direction, delta) {
 }
 
 /**
- * @typedef {import('../../core/Types').ShapeLike} Shape
+ * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../dragging/Dragging').default} Dragging
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../modeling/Modeling').default} Modeling
- * @typedef {import('../mouse/Mouse').default} Mouse
- * @typedef {import('../rules/Rules').default} Rules
- * @typedef {import('../tool-manager/ToolManager').default} ToolManager
+ * @typedef {import('../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../util/Types').Axis} Axis
- * @typedef {import('../../util/Types').Direction} Direction
- * @typedef {import('../../util/Types').Point} Point
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../dragging/Dragging.js').default} Dragging
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
+ * @typedef {import('../mouse/Mouse.js').default} Mouse
+ * @typedef {import('../rules/Rules.js').default} Rules
+ * @typedef {import('../tool-manager/ToolManager.js').default} ToolManager
+ *
+ * @typedef {import('../../util/Types.js').Axis} Axis
+ * @typedef {import('../../util/Types.js').Direction} Direction
+ * @typedef {import('../../util/Types.js').Point} Point
  */
 
 var abs = Math.abs,
@@ -42052,7 +41883,7 @@ SpaceTool.prototype.init = function(event, context) {
   }
 
   var children = [
-    ...selfAndAllChildren(root, true),
+    ...selfAndAllChildren(root),
     ...(root.attachers || [])
   ];
 
@@ -42067,7 +41898,7 @@ SpaceTool.prototype.init = function(event, context) {
 
   var spaceToolConstraints = getSpaceToolConstraints(elements, axis, direction, start, minDimensions);
 
-  assign$6(
+  assign$2(
     context,
     elements,
     {
@@ -42078,7 +41909,7 @@ SpaceTool.prototype.init = function(event, context) {
     }
   );
 
-  set$2('resize-' + (axis === 'x' ? 'ew' : 'ns'));
+  set$1('resize-' + (axis === 'x' ? 'ew' : 'ns'));
 
   return true;
 };
@@ -42099,29 +41930,35 @@ SpaceTool.prototype.calculateAdjustments = function(elements, axis, delta, start
   var movingShapes = [],
       resizingShapes = [];
 
+  var movingShapesSet = new Set(),
+      resizingShapesSet = new Set();
+
   var attachers = [],
       connections = [];
 
   function moveShape(shape) {
-    if (!movingShapes.includes(shape)) {
+    if (!movingShapesSet.has(shape)) {
+      movingShapesSet.add(shape);
       movingShapes.push(shape);
     }
 
     var label = shape.label;
 
     // move external label if its label target is moving
-    if (label && !movingShapes.includes(label)) {
+    if (label && !movingShapesSet.has(label)) {
+      movingShapesSet.add(label);
       movingShapes.push(label);
     }
   }
 
   function resizeShape(shape) {
-    if (!resizingShapes.includes(shape)) {
+    if (!resizingShapesSet.has(shape)) {
+      resizingShapesSet.add(shape);
       resizingShapes.push(shape);
     }
   }
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     if (!element.parent || isLabel(element)) {
       return;
     }
@@ -42165,37 +42002,33 @@ SpaceTool.prototype.calculateAdjustments = function(elements, axis, delta, start
   });
 
   // move attacher if its host is moving
-  forEach$6(movingShapes, function(shape) {
+  forEach$1(movingShapes, function(shape) {
     var attachers = shape.attachers;
 
     if (attachers) {
-      forEach$6(attachers, function(attacher) {
+      forEach$1(attachers, function(attacher) {
         moveShape(attacher);
       });
     }
   });
 
-  var allShapes = movingShapes.concat(resizingShapes);
-
   // move attacher if its mid is after space tool and its host is moving or resizing
-  forEach$6(attachers, function(attacher) {
+  forEach$1(attachers, function(attacher) {
     var host = attacher.host;
 
-    if (includes$2(allShapes, host)) {
+    if (movingShapesSet.has(host) || resizingShapesSet.has(host)) {
       moveShape(attacher);
     }
   });
 
-  allShapes = movingShapes.concat(resizingShapes);
-
   // move external label if its label target's (connection) source and target are moving
-  forEach$6(connections, function(connection) {
+  forEach$1(connections, function(connection) {
     var source = connection.source,
         target = connection.target,
         label = connection.label;
 
-    if (includes$2(allShapes, source)
-      && includes$2(allShapes, target)
+    if ((movingShapesSet.has(source) || resizingShapesSet.has(source))
+      && (movingShapesSet.has(target) || resizingShapesSet.has(target))
       && label) {
       moveShape(label);
     }
@@ -42249,28 +42082,28 @@ function ensureConstraints(event) {
 
   var x, y;
 
-  if (isNumber$1(spaceToolConstraints.left)) {
+  if (isNumber(spaceToolConstraints.left)) {
     x = Math.max(event.x, spaceToolConstraints.left);
 
     event.dx = event.dx + x - event.x;
     event.x = x;
   }
 
-  if (isNumber$1(spaceToolConstraints.right)) {
+  if (isNumber(spaceToolConstraints.right)) {
     x = Math.min(event.x, spaceToolConstraints.right);
 
     event.dx = event.dx + x - event.x;
     event.x = x;
   }
 
-  if (isNumber$1(spaceToolConstraints.top)) {
+  if (isNumber(spaceToolConstraints.top)) {
     y = Math.max(event.y, spaceToolConstraints.top);
 
     event.dy = event.dy + y - event.y;
     event.y = y;
   }
 
-  if (isNumber$1(spaceToolConstraints.bottom)) {
+  if (isNumber(spaceToolConstraints.bottom)) {
     y = Math.min(event.y, spaceToolConstraints.bottom);
 
     event.dy = event.dy + y - event.y;
@@ -42290,23 +42123,26 @@ function getSpaceToolConstraints(elements, axis, direction, start, minDimensions
       min,
       max;
 
-  forEach$6(resizingShapes, function(resizingShape) {
+  var movingShapesSet = new Set(movingShapes),
+      resizingShapesSet = new Set(resizingShapes);
+
+  forEach$1(resizingShapes, function(resizingShape) {
     var attachers = resizingShape.attachers,
         children = resizingShape.children;
 
     var resizingShapeBBox = asTRBL(resizingShape);
 
     // find children that are not moving or resizing
-    var nonMovingResizingChildren = filter$2(children, function(child) {
+    var nonMovingResizingChildren = filter(children, function(child) {
       return !isConnection(child) &&
         !isLabel(child) &&
-        !includes$2(movingShapes, child) &&
-        !includes$2(resizingShapes, child);
+        !movingShapesSet.has(child) &&
+        !resizingShapesSet.has(child);
     });
 
     // find children that are moving
-    var movingChildren = filter$2(children, function(child) {
-      return !isConnection(child) && !isLabel(child) && includes$2(movingShapes, child);
+    var movingChildren = filter(children, function(child) {
+      return !isConnection(child) && !isLabel(child) && movingShapesSet.has(child);
     });
 
     var minOrMax,
@@ -42327,13 +42163,13 @@ function getSpaceToolConstraints(elements, axis, direction, start, minDimensions
         nonMovingResizingChildrenBBox[ DIRECTION_TO_TRBL[ direction ] ];
 
       if (direction === 'n') {
-        spaceToolConstraints.bottom = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.bottom = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 'w') {
-        spaceToolConstraints.right = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.right = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 's') {
-        spaceToolConstraints.top = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.top = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       } else if (direction === 'e') {
-        spaceToolConstraints.left = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.left = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       }
     }
 
@@ -42345,19 +42181,19 @@ function getSpaceToolConstraints(elements, axis, direction, start, minDimensions
         resizingShapeBBox[ DIRECTION_TO_TRBL[ DIRECTION_TO_OPPOSITE[ direction ] ] ];
 
       if (direction === 'n') {
-        spaceToolConstraints.bottom = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.bottom = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 'w') {
-        spaceToolConstraints.right = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.right = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 's') {
-        spaceToolConstraints.top = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.top = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       } else if (direction === 'e') {
-        spaceToolConstraints.left = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.left = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       }
     }
 
     if (attachers && attachers.length) {
       attachers.forEach(function(attacher) {
-        if (includes$2(movingShapes, attacher)) {
+        if (movingShapesSet.has(attacher)) {
           movingAttachers.push(attacher);
         } else {
           nonMovingAttachers.push(attacher);
@@ -42381,19 +42217,19 @@ function getSpaceToolConstraints(elements, axis, direction, start, minDimensions
       if (direction === 'n') {
         minOrMax = Math.min(movingAttachersConstraint || Infinity, nonMovingAttachersConstraint || Infinity);
 
-        spaceToolConstraints.bottom = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.bottom = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 'w') {
         minOrMax = Math.min(movingAttachersConstraint || Infinity, nonMovingAttachersConstraint || Infinity);
 
-        spaceToolConstraints.right = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.right = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 's') {
         minOrMax = Math.max(movingAttachersConstraint || -Infinity, nonMovingAttachersConstraint || -Infinity);
 
-        spaceToolConstraints.top = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.top = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       } else if (direction === 'e') {
         minOrMax = Math.max(movingAttachersConstraint || -Infinity, nonMovingAttachersConstraint || -Infinity);
 
-        spaceToolConstraints.left = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.left = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       }
     }
 
@@ -42406,34 +42242,30 @@ function getSpaceToolConstraints(elements, axis, direction, start, minDimensions
           resizingShape[ AXIS_TO_DIMENSION [ axis ] ] -
           resizingShapeMinDimensions[ AXIS_TO_DIMENSION[ axis ] ];
 
-        spaceToolConstraints.bottom = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.bottom = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 'w') {
         minOrMax = start +
           resizingShape[ AXIS_TO_DIMENSION [ axis ] ] -
           resizingShapeMinDimensions[ AXIS_TO_DIMENSION[ axis ] ];
 
-        spaceToolConstraints.right = max = isNumber$1(max) ? Math.min(max, minOrMax) : minOrMax;
+        spaceToolConstraints.right = max = isNumber(max) ? Math.min(max, minOrMax) : minOrMax;
       } else if (direction === 's') {
         minOrMax = start -
           resizingShape[ AXIS_TO_DIMENSION [ axis ] ] +
           resizingShapeMinDimensions[ AXIS_TO_DIMENSION[ axis ] ];
 
-        spaceToolConstraints.top = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.top = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       } else if (direction === 'e') {
         minOrMax = start -
           resizingShape[ AXIS_TO_DIMENSION [ axis ] ] +
           resizingShapeMinDimensions[ AXIS_TO_DIMENSION[ axis ] ];
 
-        spaceToolConstraints.left = min = isNumber$1(min) ? Math.max(min, minOrMax) : minOrMax;
+        spaceToolConstraints.left = min = isNumber(min) ? Math.max(min, minOrMax) : minOrMax;
       }
     }
   });
 
   return spaceToolConstraints;
-}
-
-function includes$2(array, item) {
-  return array.indexOf(item) !== -1;
 }
 
 function isAttacher$1(element) {
@@ -42446,10 +42278,10 @@ var MARKER_DRAGGING = 'djs-dragging',
 var LOW_PRIORITY$9 = 250;
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../draw/Styles').default} Styles
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../draw/Styles.js').default} Styles
  */
 
 var max = Math.max;
@@ -42468,7 +42300,7 @@ function SpaceToolPreview(
     styles, previewSupport) {
 
   function addPreviewGfx(collection, dragGroup) {
-    forEach$6(collection, function(element) {
+    forEach$1(collection, function(element) {
       previewSupport.addDragger(element, dragGroup);
 
       canvas.addMarker(element, MARKER_DRAGGING);
@@ -42556,53 +42388,30 @@ function SpaceToolPreview(
       // shapes
       addPreviewGfx(movingShapes, dragGroup);
 
-      // connections
-      var movingConnections = context.movingConnections = elementRegistry.filter(function(element) {
-        var sourceIsMoving = false;
+      // connections whose source *and* target are moving or resizing
+      var adjustedShapes = new Set(movingShapes);
 
-        forEach$6(movingShapes, function(shape) {
-          forEach$6(shape.outgoing, function(connection) {
-            if (element === connection) {
-              sourceIsMoving = true;
-            }
-          });
-        });
-
-        var targetIsMoving = false;
-
-        forEach$6(movingShapes, function(shape) {
-          forEach$6(shape.incoming, function(connection) {
-            if (element === connection) {
-              targetIsMoving = true;
-            }
-          });
-        });
-
-        var sourceIsResizing = false;
-
-        forEach$6(resizingShapes, function(shape) {
-          forEach$6(shape.outgoing, function(connection) {
-            if (element === connection) {
-              sourceIsResizing = true;
-            }
-          });
-        });
-
-        var targetIsResizing = false;
-
-        forEach$6(resizingShapes, function(shape) {
-          forEach$6(shape.incoming, function(connection) {
-            if (element === connection) {
-              targetIsResizing = true;
-            }
-          });
-        });
-
-        return isConnection(element)
-          && (sourceIsMoving || sourceIsResizing)
-          && (targetIsMoving || targetIsResizing);
+      forEach$1(resizingShapes, function(shape) {
+        adjustedShapes.add(shape);
       });
 
+      var seenConnections = new Set();
+
+      var movingConnections = context.movingConnections = [];
+
+      adjustedShapes.forEach(function(shape) {
+        forEach$1(shape.outgoing, function(connection) {
+          if (seenConnections.has(connection)
+            || !isConnection(connection)
+            || !adjustedShapes.has(connection.target)) {
+            return;
+          }
+
+          seenConnections.add(connection);
+
+          movingConnections.push(connection);
+        });
+      });
 
       addPreviewGfx(movingConnections, dragGroup);
 
@@ -42617,7 +42426,7 @@ function SpaceToolPreview(
 
       var frames = [];
 
-      forEach$6(resizingShapes, function(shape) {
+      forEach$1(resizingShapes, function(shape) {
         var frame = previewSupport.addFrame(shape, frameGroup);
 
         var initialBounds = frame.getBBox();
@@ -42649,7 +42458,7 @@ function SpaceToolPreview(
     translate$1(context.dragGroup, delta.x, delta.y);
 
     // update resize previews
-    forEach$6(context.frames, function(frame) {
+    forEach$1(context.frames, function(frame) {
       var element = frame.element,
           initialBounds = frame.initialBounds,
           width,
@@ -42696,12 +42505,12 @@ function SpaceToolPreview(
         frameGroup = context.frameGroup;
 
     // moving shapes
-    forEach$6(movingShapes, function(shape) {
+    forEach$1(movingShapes, function(shape) {
       canvas.removeMarker(shape, MARKER_DRAGGING);
     });
 
     // moving connections
-    forEach$6(movingConnections, function(connection) {
+    forEach$1(movingConnections, function(connection) {
       canvas.removeMarker(connection, MARKER_DRAGGING);
     });
 
@@ -42710,7 +42519,7 @@ function SpaceToolPreview(
       remove(dragGroup);
     }
 
-    forEach$6(resizingShapes, function(shape) {
+    forEach$1(resizingShapes, function(shape) {
       canvas.removeMarker(shape, MARKER_RESIZING);
     });
 
@@ -42839,10 +42648,10 @@ var SpaceToolModule = {
 /**
  * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../core/Types').ElementLike} ElementLike
+ * @typedef {import('../core/Types.js').ElementLike} ElementLike
  *
- * @typedef {import('../core/EventBus').default} EventBus
- * @typedef {import('./CommandHandler').default} CommandHandler
+ * @typedef {import('../core/EventBus.js').default} EventBus
+ * @typedef {import('./CommandHandler.js').default} CommandHandler
  *
  * @typedef { any } CommandContext
  * @typedef { {
@@ -43351,7 +43160,7 @@ CommandStack.prototype._markDirty = function(elements) {
     return;
   }
 
-  elements = isArray$8(elements) ? elements : [ elements ];
+  elements = isArray$3(elements) ? elements : [ elements ];
 
   execution.dirty = execution.dirty.concat(elements);
 };
@@ -43405,7 +43214,7 @@ var CommandModule = {
  * may touch, i.e. remove multiple elements in the collection
  * at a time.
  *
- * @param {Object[]} [collection]
+ * @param {Object[]|undefined} collection
  * @param {(element: Object) => void} removeFn
  *
  * @return {Object[]} the cleared collection
@@ -43417,7 +43226,7 @@ function saveClear(collection, removeFn) {
   }
 
   if (!collection) {
-    return;
+    return [];
   }
 
   var e;
@@ -43433,12 +43242,12 @@ var LOW_PRIORITY$8 = 250,
     HIGH_PRIORITY$6 = 1400;
 
 /**
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
  * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../modeling/Modeling').default} Modeling
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
  */
 
 /**
@@ -43471,28 +43280,26 @@ function LabelSupport(injector, eventBus, modeling) {
   movePreview && eventBus.on('shape.move.start', LOW_PRIORITY$8, function(e) {
 
     var context = e.context,
-        shapes = context.shapes;
+        shapeSet = new Set(context.shapes),
+        labelSet = new Set();
 
-    var labels = [];
+    for (const shape of shapeSet) {
 
-    forEach$6(shapes, function(element) {
+      for (const label of shape.labels) {
 
-      forEach$6(element.labels, function(label) {
-
-        if (!label.hidden && context.shapes.indexOf(label) === -1) {
-          labels.push(label);
+        if (!label.hidden && !shapeSet.has(label)) {
+          labelSet.add(label);
         }
 
-        if (element.labelTarget) {
-          labels.push(element);
+        if (shape.labelTarget) {
+          labelSet.add(shape);
         }
-      });
-    });
+      }
+    }
 
-    forEach$6(labels, function(label) {
+    for (const label of labelSet) {
       movePreview.makeDraggable(context, label, true);
-    });
-
+    }
   });
 
   // add all labels to move closure
@@ -43505,8 +43312,8 @@ function LabelSupport(injector, eventBus, modeling) {
 
     // find labels that are not part of
     // move closure yet and add them
-    forEach$6(enclosedElements, function(element) {
-      forEach$6(element.labels, function(label) {
+    forEach$1(enclosedElements, function(element) {
+      forEach$1(element.labels, function(label) {
 
         if (!enclosedElements[label.id]) {
           enclosedLabels.push(label);
@@ -43583,12 +43390,13 @@ LabelSupport.$inject = [
  * @return {Element[]} filtered
  */
 function removeLabels(elements) {
+  var elementsSet = new Set(elements);
 
-  return filter$2(elements, function(element) {
+  return filter(elements, function(element) {
 
     // filter out labels that are move together
     // with their label targets
-    return elements.indexOf(element.labelTarget) === -1;
+    return !elementsSet.has(element.labelTarget);
   });
 }
 
@@ -43603,12 +43411,12 @@ var LabelSupportModule = {
 /**
  * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../rules/Rules').default} Rules
- * @typedef {import('../modeling/Modeling').default} Modeling
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../rules/Rules.js').default} Rules
+ * @typedef {import('../modeling/Modeling.js').default} Modeling
  */
 
 var LOW_PRIORITY$7 = 251,
@@ -43659,10 +43467,10 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
         shapes = context.shapes,
         attachers = getAttachers(shapes);
 
-    forEach$6(attachers, function(attacher) {
+    forEach$1(attachers, function(attacher) {
       movePreview.makeDraggable(context, attacher, true);
 
-      forEach$6(attacher.labels, function(label) {
+      forEach$1(attacher.labels, function(label) {
         movePreview.makeDraggable(context, label, true);
       });
     });
@@ -43700,7 +43508,7 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
         shapes = context.shapes,
         attachers = getAttachers(shapes);
 
-    forEach$6(attachers, function(attacher) {
+    forEach$1(attachers, function(attacher) {
       closure.add(attacher, closure.topLevel[attacher.host.id]);
     });
   });
@@ -43724,14 +43532,14 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
     } else {
 
       // find attachers moved without host
-      attachers = filter$2(shapes, function(shape) {
+      attachers = filter(shapes, function(shape) {
         var host = shape.host;
 
-        return isAttacher(shape) && !includes$1(shapes, host);
+        return isAttacher(shape) && !includes(shapes, host);
       });
     }
 
-    forEach$6(attachers, function(attacher) {
+    forEach$1(attachers, function(attacher) {
       modeling.updateAttachment(attacher, newHost);
     });
   });
@@ -43741,12 +43549,12 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
 
     var shapes = e.context.shapes;
 
-    forEach$6(shapes, function(shape) {
+    forEach$1(shapes, function(shape) {
 
-      forEach$6(shape.attachers, function(attacher) {
+      forEach$1(shape.attachers, function(attacher) {
 
         // remove invalid outgoing connections
-        forEach$6(attacher.outgoing.slice(), function(connection) {
+        forEach$1(attacher.outgoing.slice(), function(connection) {
           var allowed = rules.allowed('connection.reconnect', {
             connection: connection,
             source: connection.source,
@@ -43759,7 +43567,7 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
         });
 
         // remove invalid incoming connections
-        forEach$6(attacher.incoming.slice(), function(connection) {
+        forEach$1(attacher.incoming.slice(), function(connection) {
           var allowed = rules.allowed('connection.reconnect', {
             connection: connection,
             source: connection.source,
@@ -43808,7 +43616,7 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
     // move attachers if new host has different size
     if (newShape.attachers.length) {
 
-      forEach$6(newShape.attachers, function(attacher) {
+      forEach$1(newShape.attachers, function(attacher) {
         var delta = getNewAttachShapeDelta(attacher, oldShape, newShape);
         modeling.moveShape(attacher, delta, attacher.parent);
       });
@@ -43829,12 +43637,12 @@ function AttachSupport(injector, eventBus, canvas, rules, modeling) {
       return;
     }
 
-    forEach$6(attachers, function(attacher) {
+    forEach$1(attachers, function(attacher) {
       var delta = getNewAttachShapeDelta(attacher, oldBounds, newBounds);
 
       modeling.moveShape(attacher, delta, attacher.parent);
 
-      forEach$6(attacher.labels, function(label) {
+      forEach$1(attacher.labels, function(label) {
         modeling.moveShape(label, delta, label.parent);
       });
     });
@@ -43873,7 +43681,7 @@ AttachSupport.$inject = [
  * @return {Element[]}
  */
 function getAttachers(shapes) {
-  return flatten(map$2(shapes, function(s) {
+  return flatten(map$1(shapes, function(s) {
     return s.attachers || [];
   }));
 }
@@ -43904,7 +43712,7 @@ function removeAttached(elements) {
 
   var ids = groupBy(elements, 'id');
 
-  return filter$2(elements, function(element) {
+  return filter(elements, function(element) {
     while (element) {
 
       // host in selection
@@ -43923,7 +43731,7 @@ function isAttacher(shape) {
   return !!shape.host;
 }
 
-function includes$1(array, item) {
+function includes(array, item) {
   return array.indexOf(item) !== -1;
 }
 
@@ -43939,10 +43747,10 @@ var AttachSupportModule = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
- * @typedef {import('../../core/GraphicsFactory').default} GraphicsFactory
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
+ * @typedef {import('../../core/GraphicsFactory.js').default} GraphicsFactory
  */
 
 /**
@@ -44124,7 +43932,7 @@ BpmnFactory.prototype.createDiLabel = function() {
  * @return {ModdleElement}
  */
 BpmnFactory.prototype.createDiShape = function(semantic, attrs) {
-  return this.create('bpmndi:BPMNShape', assign$5({
+  return this.create('bpmndi:BPMNShape', assign$2({
     bpmnElement: semantic,
     bounds: this.createDiBounds()
   }, attrs));
@@ -44156,7 +43964,7 @@ BpmnFactory.prototype.createDiWaypoints = function(waypoints) {
  * @return {ModdleElement}
  */
 BpmnFactory.prototype.createDiWaypoint = function(point) {
-  return this.create('dc:Point', pick$1(point, [ 'x', 'y' ]));
+  return this.create('dc:Point', pick(point, [ 'x', 'y' ]));
 };
 
 /**
@@ -44166,7 +43974,7 @@ BpmnFactory.prototype.createDiWaypoint = function(point) {
  * @return {ModdleElement}
  */
 BpmnFactory.prototype.createDiEdge = function(semantic, attrs) {
-  return this.create('bpmndi:BPMNEdge', assign$5({
+  return this.create('bpmndi:BPMNEdge', assign$2({
     bpmnElement: semantic,
     waypoint: this.createDiWaypoints([])
   }, attrs));
@@ -44179,7 +43987,7 @@ BpmnFactory.prototype.createDiEdge = function(semantic, attrs) {
  * @return {ModdleElement}
  */
 BpmnFactory.prototype.createDiPlane = function(semantic, attrs) {
-  return this.create('bpmndi:BPMNPlane', assign$5({
+  return this.create('bpmndi:BPMNPlane', assign$2({
     bpmnElement: semantic
   }, attrs));
 };
@@ -44295,7 +44103,7 @@ function BpmnUpdater(
         oldRoot = context.oldRoot,
         children = oldRoot.children;
 
-    forEach$5(children, function(child) {
+    forEach$1(children, function(child) {
       if (is$1(child, 'bpmn:BaseElement')) {
         self.updateParent(child);
       }
@@ -44464,6 +44272,33 @@ function BpmnUpdater(
       di.set('label', undefined);
     }
   }
+
+  // remove BPMNLabel on external label removal
+  this.executed('shape.delete', ifBpmn(function(event) {
+    const context = event.context,
+          labelTarget = context.labelTarget,
+          di = labelTarget && getDi(labelTarget),
+          diLabel = di && di.get('label');
+
+    if (!diLabel) {
+      return;
+    }
+
+    context.oldDiLabel = diLabel;
+
+    di.set('label', undefined);
+  }));
+
+  this.reverted('shape.delete', ifBpmn(function(event) {
+    const {
+      labelTarget,
+      oldDiLabel
+    } = event.context;
+
+    if (oldDiLabel) {
+      getDi(labelTarget).set('label', oldDiLabel);
+    }
+  }));
 }
 
 e(BpmnUpdater, CommandInterceptor);
@@ -44558,7 +44393,7 @@ BpmnUpdater.prototype.updateBounds = function(shape) {
   if (embeddedLabelBounds) {
     var embeddedLabelBoundsDelta = delta(embeddedLabelBounds, di.get('bounds'));
 
-    assign$5(embeddedLabelBounds, {
+    assign$2(embeddedLabelBounds, {
       x: shape.x + embeddedLabelBoundsDelta.x,
       y: shape.y + embeddedLabelBoundsDelta.y
     });
@@ -44573,7 +44408,7 @@ BpmnUpdater.prototype.updateBounds = function(shape) {
     target.set('bounds', bounds);
   }
 
-  assign$5(bounds, {
+  assign$2(bounds, {
     x: shape.x,
     y: shape.y,
     width: shape.width,
@@ -45239,11 +45074,11 @@ var parentRefs = new Refs({ name: 'children', enumerable: true, collection: true
     incomingRefs = new Refs({ name: 'incoming', collection: true }, { name: 'target' });
 
 /**
- * @typedef {import('./Types').Element} Element
- * @typedef {import('./Types').Shape} Shape
- * @typedef {import('./Types').Root} Root
- * @typedef {import('./Types').Label} Label
- * @typedef {import('./Types').Connection} Connection
+ * @typedef {import('./Types.js').Element} Element
+ * @typedef {import('./Types.js').Shape} Shape
+ * @typedef {import('./Types.js').Root} Root
+ * @typedef {import('./Types.js').Label} Label
+ * @typedef {import('./Types.js').Connection} Connection
  */
 
 /**
@@ -45547,7 +45382,7 @@ function create$1(type, attrs) {
   if (!Type) {
     throw new Error('unknown type: <' + type + '>');
   }
-  return assign$6(new Type(), attrs);
+  return assign$2(new Type(), attrs);
 }
 
 /**
@@ -45562,11 +45397,11 @@ function isModelElement(obj) {
 }
 
 /**
- * @typedef {import('../model/Types').Element} Element
- * @typedef {import('../model/Types').Connection} Connection
- * @typedef {import('../model/Types').Label} Label
- * @typedef {import('../model/Types').Root} Root
- * @typedef {import('../model/Types').Shape} Shape
+ * @typedef {import('../model/Types.js').Element} Element
+ * @typedef {import('../model/Types.js').Connection} Connection
+ * @typedef {import('../model/Types.js').Label} Label
+ * @typedef {import('../model/Types.js').Root} Root
+ * @typedef {import('../model/Types.js').Shape} Shape
  */
 
 /**
@@ -45658,7 +45493,7 @@ ElementFactory$1.prototype.createConnection = function(attrs) {
  */
 ElementFactory$1.prototype.create = function(type, attrs) {
 
-  attrs = assign$6({}, attrs || {});
+  attrs = assign$2({}, attrs || {});
 
   if (!attrs.id) {
     attrs.id = type + '_' + (this._uid++);
@@ -45668,30 +45503,179 @@ ElementFactory$1.prototype.create = function(type, attrs) {
 };
 
 /**
+ * @typedef {import('diagram-js/lib/util/Types').Dimensions} Dimensions
+ *
+ * @typedef {import('../model/Types').Element} Element
  * @typedef {import('../model/Types').ModdleElement} ModdleElement
  */
 
-
-// TODO(nikku): remove with future bpmn-js version
-
-var DI_ERROR_MESSAGE = 'Tried to access di from the businessObject. The di is available through the diagram element only. For more information, see https://github.com/bpmn-io/bpmn-js/issues/1472';
+/**
+ * Default size of elements without an explicit default.
+ *
+ * @type {Dimensions}
+ */
+const DEFAULT_SIZE = { width: 100, height: 80 };
 
 /**
- * @private
- *
- * @param {ModdleElement} businessObject
+ * @type {Dimensions}
  */
-function ensureCompatDiRef(businessObject) {
+const DEFAULT_TASK_SIZE = { width: 100, height: 80 };
 
-  // bpmnElement can have multiple independent DIs
-  if (!has$5(businessObject, 'di')) {
-    Object.defineProperty(businessObject, 'di', {
-      enumerable: false,
-      get: function() {
-        throw new Error(DI_ERROR_MESSAGE);
-      }
-    });
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_GATEWAY_SIZE = { width: 50, height: 50 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_EVENT_SIZE = { width: 36, height: 36 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_SUB_PROCESS_SIZE = { width: 350, height: 200 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_COLLAPSED_SUB_PROCESS_SIZE = { width: 100, height: 80 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_PARTICIPANT_SIZE = { width: 600, height: 250 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_VERTICAL_PARTICIPANT_SIZE = { width: 250, height: 600 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_COLLAPSED_PARTICIPANT_SIZE = { width: 400, height: 60 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_VERTICAL_COLLAPSED_PARTICIPANT_SIZE = { width: 60, height: 400 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_LANE_SIZE = { width: 400, height: 100 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_DATA_OBJECT_REFERENCE_SIZE = { width: 36, height: 50 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_DATA_STORE_REFERENCE_SIZE = { width: 50, height: 50 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_TEXT_ANNOTATION_SIZE = { width: 100, height: 40 };
+
+/**
+ * @type {Dimensions}
+ */
+const DEFAULT_GROUP_SIZE = { width: 300, height: 300 };
+
+
+/**
+ * Get the default size of a BPMN element.
+ *
+ * Elements without an explicit default, e.g. `bpmn:CallActivity`, fall back to
+ * `DEFAULT_SIZE`.
+ *
+ * @overlord
+ * @param {Element} element The element.
+ * @param {ModdleElement} [di] The DI; defaults to the DI of the element.
+ *
+ * @return {Dimensions} Default width and height of the element.
+ */
+
+/**
+ * Get the default size of a BPMN element.
+ *
+ * Elements without an explicit default, e.g. `bpmn:CallActivity`, fall back to
+ * `DEFAULT_SIZE`.
+ *
+ * @param {ModdleElement} element The element.
+ * @param {ModdleElement} di The DI.
+ *
+ * @return {Dimensions} Default width and height of the element.
+ */
+function getDefaultSize(element, di) {
+
+  const bo = getBusinessObject(element);
+
+  di = di || getDi(element);
+
+  if (is$1(bo, 'bpmn:SubProcess')) {
+    if (isExpanded(bo, di)) {
+      return { ...DEFAULT_SUB_PROCESS_SIZE };
+    } else {
+      return { ...DEFAULT_COLLAPSED_SUB_PROCESS_SIZE };
+    }
   }
+
+  if (is$1(bo, 'bpmn:Task')) {
+    return { ...DEFAULT_TASK_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:Gateway')) {
+    return { ...DEFAULT_GATEWAY_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:Event')) {
+    return { ...DEFAULT_EVENT_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:Participant')) {
+    const isHorizontalPool = !di || di.isHorizontal === undefined || di.isHorizontal === true;
+
+    if (isExpanded(bo, di)) {
+      if (isHorizontalPool) {
+        return { ...DEFAULT_PARTICIPANT_SIZE };
+      }
+
+      return { ...DEFAULT_VERTICAL_PARTICIPANT_SIZE };
+    } else {
+      if (isHorizontalPool) {
+        return { ...DEFAULT_COLLAPSED_PARTICIPANT_SIZE };
+      }
+
+      return { ...DEFAULT_VERTICAL_COLLAPSED_PARTICIPANT_SIZE };
+    }
+  }
+
+  if (is$1(bo, 'bpmn:Lane')) {
+    return { ...DEFAULT_LANE_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:DataObjectReference')) {
+    return { ...DEFAULT_DATA_OBJECT_REFERENCE_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:DataStoreReference')) {
+    return { ...DEFAULT_DATA_STORE_REFERENCE_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:TextAnnotation')) {
+    return { ...DEFAULT_TEXT_ANNOTATION_SIZE };
+  }
+
+  if (is$1(bo, 'bpmn:Group')) {
+    return { ...DEFAULT_GROUP_SIZE };
+  }
+
+  return { ...DEFAULT_SIZE };
 }
 
 /**
@@ -45779,7 +45763,7 @@ ElementFactory.prototype.create = function(elementType, attrs) {
   // and wired via attrs
   if (elementType === 'label') {
     var di = attrs.di || this._bpmnFactory.createDiLabel();
-    return this._baseCreate(elementType, assign$5({ type: 'label', di: di }, DEFAULT_LABEL_SIZE$1, attrs));
+    return this._baseCreate(elementType, assign$2({ type: 'label', di: di }, DEFAULT_LABEL_SIZE$1, attrs));
   }
 
   return this.createElement(elementType, attrs);
@@ -45812,7 +45796,7 @@ ElementFactory.prototype.create = function(elementType, attrs) {
  */
 ElementFactory.prototype.createElement = function(elementType, attrs) {
 
-  attrs = assign$5({}, attrs || {});
+  attrs = assign$2({}, attrs || {});
 
   var size;
 
@@ -45825,12 +45809,10 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
     }
 
     businessObject = this._bpmnFactory.create(attrs.type);
-
-    ensureCompatDiRef(businessObject);
   }
 
   if (!isModdleDi(di)) {
-    var diAttrs = assign$5(
+    var diAttrs = assign$2(
       {},
       di || {},
       { id: businessObject.id + '_di' }
@@ -45846,7 +45828,7 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
   }
 
   if (is$1(businessObject, 'bpmn:Group')) {
-    attrs = assign$5({
+    attrs = assign$2({
       isFrame: true
     }, attrs);
   }
@@ -45871,7 +45853,7 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
   }
 
   if (is$1(businessObject, 'bpmn:ExclusiveGateway')) {
-    if (has$5(di, 'isMarkerVisible')) {
+    if (has$2(di, 'isMarkerVisible')) {
       if (di.isMarkerVisible === undefined) {
         di.isMarkerVisible = false;
       }
@@ -45880,12 +45862,12 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
     }
   }
 
-  if (isDefined$2(attrs.triggeredByEvent)) {
+  if (isDefined(attrs.triggeredByEvent)) {
     businessObject.triggeredByEvent = attrs.triggeredByEvent;
     delete attrs.triggeredByEvent;
   }
 
-  if (isDefined$2(attrs.cancelActivity)) {
+  if (isDefined(attrs.cancelActivity)) {
     businessObject.cancelActivity = attrs.cancelActivity;
     delete attrs.cancelActivity;
   }
@@ -45911,7 +45893,7 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
 
   size = this.getDefaultSize(businessObject, di);
 
-  attrs = assign$5({
+  attrs = assign$2({
     id: businessObject.id
   }, size, attrs, {
     businessObject: businessObject,
@@ -45925,71 +45907,12 @@ ElementFactory.prototype.createElement = function(elementType, attrs) {
  * Get the default size of a diagram element.
  *
  * @param {Element} element The element.
- * @param {ModdleElement} di The DI.
+ * @param {ModdleElement} [di] The DI.
  *
  * @return {Dimensions} Default width and height of the element.
  */
 ElementFactory.prototype.getDefaultSize = function(element, di) {
-
-  var bo = getBusinessObject(element);
-  di = di || getDi(element);
-
-  if (is$1(bo, 'bpmn:SubProcess')) {
-    if (isExpanded(bo, di)) {
-      return { width: 350, height: 200 };
-    } else {
-      return { width: 100, height: 80 };
-    }
-  }
-
-  if (is$1(bo, 'bpmn:Task')) {
-    return { width: 100, height: 80 };
-  }
-
-  if (is$1(bo, 'bpmn:Gateway')) {
-    return { width: 50, height: 50 };
-  }
-
-  if (is$1(bo, 'bpmn:Event')) {
-    return { width: 36, height: 36 };
-  }
-
-  if (is$1(bo, 'bpmn:Participant')) {
-    var isHorizontalPool = di.isHorizontal === undefined || di.isHorizontal === true;
-    if (isExpanded(bo, di)) {
-      if (isHorizontalPool) {
-        return { width: 600, height: 250 };
-      }
-      return { width: 250, height: 600 };
-    } else {
-      if (isHorizontalPool) {
-        return { width: 400, height: 60 };
-      }
-      return { width: 60, height: 400 };
-    }
-  }
-
-  if (is$1(bo, 'bpmn:Lane')) {
-    return { width: 400, height: 100 };
-  }
-
-  if (is$1(bo, 'bpmn:DataObjectReference')) {
-    return { width: 36, height: 50 };
-  }
-
-  if (is$1(bo, 'bpmn:DataStoreReference')) {
-    return { width: 50, height: 50 };
-  }
-
-  if (is$1(bo, 'bpmn:TextAnnotation')) {
-    return { width: 100, height: 40 };
-  }
-
-  if (is$1(bo, 'bpmn:Group')) {
-    return { width: 300, height: 300 };
-  }
-
-  return { width: 100, height: 80 };
+  return getDefaultSize(element, di);
 };
 
 
@@ -46003,11 +45926,11 @@ ElementFactory.prototype.getDefaultSize = function(element, di) {
  */
 ElementFactory.prototype.createParticipantShape = function(attrs) {
 
-  if (!isObject$3(attrs)) {
+  if (!isObject$1(attrs)) {
     attrs = { isExpanded: attrs };
   }
 
-  attrs = assign$5({ type: 'bpmn:Participant' }, attrs || {});
+  attrs = assign$2({ type: 'bpmn:Participant' }, attrs || {});
 
   // participants are expanded by default
   if (attrs.isExpanded !== false) {
@@ -46032,7 +45955,7 @@ ElementFactory.prototype.createParticipantShape = function(attrs) {
  */
 function applyAttributes(element, attrs, attributeNames) {
 
-  forEach$5(attributeNames, function(property) {
+  forEach$1(attributeNames, function(property) {
     attrs = applyAttribute(element, attrs, property);
   });
 
@@ -46073,8 +45996,8 @@ function isModdleDi(element) {
 }
 
 /**
- * @typedef {import('../../../core/Canvas').default} Canvas
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46098,28 +46021,28 @@ AlignElements.prototype.preExecute = function(context) {
       alignment = context.alignment;
 
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     var delta = {
       x: 0,
       y: 0
     };
 
-    if (isDefined$3(alignment.left)) {
+    if (isDefined(alignment.left)) {
       delta.x = alignment.left - element.x;
 
-    } else if (isDefined$3(alignment.right)) {
+    } else if (isDefined(alignment.right)) {
       delta.x = (alignment.right - element.width) - element.x;
 
-    } else if (isDefined$3(alignment.center)) {
+    } else if (isDefined(alignment.center)) {
       delta.x = (alignment.center - Math.round(element.width / 2)) - element.x;
 
-    } else if (isDefined$3(alignment.top)) {
+    } else if (isDefined(alignment.top)) {
       delta.y = alignment.top - element.y;
 
-    } else if (isDefined$3(alignment.bottom)) {
+    } else if (isDefined(alignment.bottom)) {
       delta.y = (alignment.bottom - element.height) - element.y;
 
-    } else if (isDefined$3(alignment.middle)) {
+    } else if (isDefined(alignment.middle)) {
       delta.y = (alignment.middle - Math.round(element.height / 2)) - element.y;
     }
 
@@ -46132,13 +46055,13 @@ AlignElements.prototype.postExecute = function(context) {
 };
 
 /**
- * @typedef {import('../../../model/Types').Element} Element
- * @typedef {import('../../../model/Types').Parent} Parent
- * @typedef {import('../../../model/Types').Shape} Shape
+ * @typedef {import('../../../model/Types.js').Element} Element
+ * @typedef {import('../../../model/Types.js').Parent} Parent
+ * @typedef {import('../../../model/Types.js').Shape} Shape
  *
- * @typedef {import('../../../util/Types').Point} Point
+ * @typedef {import('../../../util/Types.js').Point} Point
  *
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46203,21 +46126,21 @@ AppendShapeHandler.prototype.postExecute = function(context) {
 
 
 function existsConnection(source, target) {
-  return some$2(source.outgoing, function(c) {
+  return some(source.outgoing, function(c) {
     return c.target === target;
   });
 }
 
 /**
- * @typedef {import('../../../model/Types').Element} Element
- * @typedef {import('../../../model/Types').Shape} Shape
+ * @typedef {import('../../../model/Types.js').Element} Element
+ * @typedef {import('../../../model/Types.js').Shape} Shape
  *
- * @typedef {import('../../../util/Types').Point} Point
+ * @typedef {import('../../../util/Types.js').Point} Point
  *
- * @typedef {import('../Modeling').ModelingHints} ModelingHints
+ * @typedef {import('../Modeling.js').ModelingHints} ModelingHints
  *
- * @typedef {import('../../../core/Canvas').default} Canvas
- * @typedef {import('../../../layout/BaseLayouter').default} Layouter
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../../layout/BaseLayouter.js').default} Layouter
  */
 
 /**
@@ -46288,7 +46211,7 @@ CreateConnectionHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 var round$3 = Math.round;
@@ -46314,26 +46237,26 @@ CreateElementsHandler.prototype.preExecute = function(context) {
   var modeling = this._modeling;
 
   // make sure each element has x and y
-  forEach$6(elements, function(element) {
-    if (!isNumber$1(element.x)) {
+  forEach$1(elements, function(element) {
+    if (!isNumber(element.x)) {
       element.x = 0;
     }
 
-    if (!isNumber$1(element.y)) {
+    if (!isNumber(element.y)) {
       element.y = 0;
     }
   });
 
-  var visibleElements = filter$2(elements, function(element) {
+  var visibleElements = filter(elements, function(element) {
     return !element.hidden;
   });
 
   var bbox = getBBox(visibleElements);
 
   // center elements around position
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     if (isConnection(element)) {
-      element.waypoints = map$2(element.waypoints, function(waypoint) {
+      element.waypoints = map$1(element.waypoints, function(waypoint) {
         return {
           x: round$3(waypoint.x - bbox.x - bbox.width / 2 + position.x),
           y: round$3(waypoint.y - bbox.y - bbox.height / 2 + position.y)
@@ -46341,19 +46264,19 @@ CreateElementsHandler.prototype.preExecute = function(context) {
       });
     }
 
-    assign$6(element, {
+    assign$2(element, {
       x: round$3(element.x - bbox.x - bbox.width / 2 + position.x),
       y: round$3(element.y - bbox.y - bbox.height / 2 + position.y)
     });
   });
 
-  var parents = getParents$1(elements);
+  var parentsSet = new Set(getParents$1(elements));
 
   var cache = {};
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     if (isConnection(element)) {
-      cache[ element.id ] = isNumber$1(parentIndex) ?
+      cache[ element.id ] = isNumber(parentIndex) ?
         modeling.createConnection(
           cache[ element.source.id ],
           cache[ element.target.id ],
@@ -46373,40 +46296,40 @@ CreateElementsHandler.prototype.preExecute = function(context) {
       return;
     }
 
-    var createShapeHints = assign$6({}, hints);
+    var createShapeHints = assign$2({}, hints);
 
-    if (parents.indexOf(element) === -1) {
+    if (!parentsSet.has(element)) {
       createShapeHints.autoResize = false;
     }
 
     if (isLabel(element)) {
-      createShapeHints = omit$1(createShapeHints, [ 'attach' ]);
+      createShapeHints = omit(createShapeHints, [ 'attach' ]);
     }
 
-    cache[ element.id ] = isNumber$1(parentIndex) ?
+    cache[ element.id ] = isNumber(parentIndex) ?
       modeling.createShape(
         element,
-        pick$2(element, [ 'x', 'y', 'width', 'height' ]),
+        pick(element, [ 'x', 'y', 'width', 'height' ]),
         element.parent || parent,
         parentIndex,
         createShapeHints
       ) :
       modeling.createShape(
         element,
-        pick$2(element, [ 'x', 'y', 'width', 'height' ]),
+        pick(element, [ 'x', 'y', 'width', 'height' ]),
         element.parent || parent,
         createShapeHints
       );
   });
 
-  context.elements = values$1(cache);
+  context.elements = values(cache);
 };
 
 /**
- * @typedef {import('../../../model/Types').Element} Element
- * @typedef {import('../../../util/Types').Point} Point
+ * @typedef {import('../../../model/Types.js').Element} Element
+ * @typedef {import('../../../util/Types.js').Point} Point
  *
- * @typedef {import('../../../core/Canvas').default} Canvas
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
  */
 
 var round$2 = Math.round;
@@ -46453,9 +46376,9 @@ CreateShapeHandler.prototype.execute = function(context) {
 
   // (1) add at event center position _or_ at given bounds
   if (positionOrBounds.width !== undefined) {
-    assign$6(shape, positionOrBounds);
+    assign$2(shape, positionOrBounds);
   } else {
-    assign$6(shape, {
+    assign$2(shape, {
       x: positionOrBounds.x - round$2(shape.width / 2),
       y: positionOrBounds.y - round$2(shape.height / 2)
     });
@@ -46482,12 +46405,12 @@ CreateShapeHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../../../core/Canvas').default} Canvas
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
  *
- * @typedef {import('../../../model/Types').Element} Element
- * @typedef {import('../../../model/Types').Parent} Parent
- * @typedef {import('../../../model/Types').Shape} Shape
- * @typedef {import('../../../util/Types').Point} Point
+ * @typedef {import('../../../model/Types.js').Element} Element
+ * @typedef {import('../../../model/Types.js').Parent} Parent
+ * @typedef {import('../../../model/Types.js').Shape} Shape
+ * @typedef {import('../../../util/Types.js').Point} Point
  */
 
 /**
@@ -46555,8 +46478,8 @@ function ensureValidDimensions(label) {
 }
 
 /**
- * @typedef {import('../../../core/Canvas').default} Canvas
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46639,8 +46562,8 @@ DeleteConnectionHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46664,7 +46587,7 @@ DeleteElementsHandler.prototype.postExecute = function(context) {
       elementRegistry = this._elementRegistry,
       elements = context.elements;
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
 
     // element may have been removed with previous
     // remove operations already (e.g. in case of nesting)
@@ -46681,8 +46604,8 @@ DeleteElementsHandler.prototype.postExecute = function(context) {
 };
 
 /**
- * @typedef {import('../../../core/Canvas').default} Canvas
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46772,7 +46695,7 @@ DeleteShapeHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -46836,7 +46759,7 @@ DistributeElements.prototype.preExecute = function(context) {
       spaceInBetween,
       groupsSize = 0; // the size of each range
 
-  forEach$6(groups, function(group, idx) {
+  forEach$1(groups, function(group, idx) {
     var sortedElements,
         refElem,
         refCenter;
@@ -46850,7 +46773,7 @@ DistributeElements.prototype.preExecute = function(context) {
       return;
     }
 
-    sortedElements = sortBy$1(group.elements, axis);
+    sortedElements = sortBy(group.elements, axis);
 
     refElem = sortedElements[0];
 
@@ -46863,7 +46786,7 @@ DistributeElements.prototype.preExecute = function(context) {
     // wanna update the ranges after the shapes have been centered
     group.range = null;
 
-    forEach$6(sortedElements, function(element) {
+    forEach$1(sortedElements, function(element) {
 
       centerElement(refCenter, element);
 
@@ -46893,7 +46816,7 @@ DistributeElements.prototype.preExecute = function(context) {
     return;
   }
 
-  forEach$6(groups, function(group, groupIdx) {
+  forEach$1(groups, function(group, groupIdx) {
     var delta = {},
         prevGroup;
 
@@ -46905,7 +46828,7 @@ DistributeElements.prototype.preExecute = function(context) {
 
     group.range.max = 0;
 
-    forEach$6(group.elements, function(element, idx) {
+    forEach$1(group.elements, function(element, idx) {
       delta[OFF_AXIS[axis]] = 0;
       delta[axis] = (prevGroup.range.max - element[axis]) + margin;
 
@@ -46927,8 +46850,8 @@ DistributeElements.prototype.postExecute = function(context) {
 };
 
 /**
- * @typedef {import('../../../core/Canvas').default} Canvas
- * @typedef {import('../../../layout/BaseLayouter').default} Layouter
+ * @typedef {import('../../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../../layout/BaseLayouter.js').default} Layouter
  */
 
 /**
@@ -46950,7 +46873,7 @@ LayoutConnectionHandler.prototype.execute = function(context) {
 
   var oldWaypoints = connection.waypoints;
 
-  assign$6(context, {
+  assign$2(context, {
     oldWaypoints: oldWaypoints
   });
 
@@ -46997,7 +46920,7 @@ MoveConnectionHandler.prototype.execute = function(context) {
   connection.parent = newParent;
 
   // update waypoint positions
-  forEach$6(connection.waypoints, function(p) {
+  forEach$1(connection.waypoints, function(p) {
     p.x += delta.x;
     p.y += delta.y;
 
@@ -47028,7 +46951,7 @@ MoveConnectionHandler.prototype.revert = function(context) {
   connection.parent = oldParent;
 
   // revert to old waypoint positions
-  forEach$6(connection.waypoints, function(p) {
+  forEach$1(connection.waypoints, function(p) {
     p.x -= delta.x;
     p.y -= delta.y;
 
@@ -47042,9 +46965,9 @@ MoveConnectionHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../../../../model/Types').Connection} Connection
- * @typedef {import('../../../../model/Types').Element} Element
- * @typedef {import('../../../../model/Types').Shape} Shape
+ * @typedef {import('../../../../model/Types.js').Connection} Connection
+ * @typedef {import('../../../../model/Types.js').Element} Element
+ * @typedef {import('../../../../model/Types.js').Shape} Shape
  */
 
 function MoveClosure() {
@@ -47095,18 +47018,18 @@ MoveClosure.prototype.addAll = function(elements, isTopLevel) {
 
   var newClosure = getClosure(elements, !!isTopLevel, this);
 
-  assign$6(this, newClosure);
+  assign$2(this, newClosure);
 
   return this;
 };
 
 /**
- * @typedef {import('../../../../core/Types').ElementLike} Element
- * @typedef {import('../../../../core/Types').ShapeLike} Shape
+ * @typedef {import('../../../../core/Types.js').ElementLike} Element
+ * @typedef {import('../../../../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../../../../util/Types').Point} Point
+ * @typedef {import('../../../../util/Types.js').Point} Point
  *
- * @typedef {import('../../Modeling').default} Modeling
+ * @typedef {import('../../Modeling.js').default} Modeling
  */
 
 /**
@@ -47163,7 +47086,7 @@ MoveHelper.prototype.moveClosure = function(closure, delta, newParent, newHost, 
   }
 
   // move all shapes
-  forEach$6(allShapes, function(shape) {
+  forEach$1(allShapes, function(shape) {
 
     // move the element according to the given delta
     modeling.moveShape(shape, delta, topLevel[shape.id] && !keepParent && newParent, {
@@ -47173,7 +47096,7 @@ MoveHelper.prototype.moveClosure = function(closure, delta, newParent, newHost, 
   });
 
   // move all child connections / layout external connections
-  forEach$6(allConnections, function(c) {
+  forEach$1(allConnections, function(c) {
 
     var sourceMoved = !!allShapes[c.source.id],
         targetMoved = !!allShapes[c.target.id];
@@ -47201,7 +47124,7 @@ MoveHelper.prototype.getClosure = function(elements) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47239,7 +47162,7 @@ MoveElementsHandler.prototype.postExecute = function(context) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47264,7 +47187,7 @@ MoveShapeHandler.prototype.execute = function(context) {
       newParentIndex = context.newParentIndex,
       oldParent = shape.parent;
 
-  context.oldBounds = pick$2(shape, [ 'x', 'y', 'width', 'height' ]);
+  context.oldBounds = pick(shape, [ 'x', 'y', 'width', 'height' ]);
 
   // save old parent in context
   context.oldParent = oldParent;
@@ -47274,7 +47197,7 @@ MoveShapeHandler.prototype.execute = function(context) {
   add(newParent.children, shape, newParentIndex);
 
   // update shape parent + position
-  assign$6(shape, {
+  assign$2(shape, {
     parent: newParent,
     x: shape.x + delta.x,
     y: shape.y + delta.y
@@ -47293,13 +47216,13 @@ MoveShapeHandler.prototype.postExecute = function(context) {
 
   if (hints.layout !== false) {
 
-    forEach$6(shape.incoming, function(c) {
+    forEach$1(shape.incoming, function(c) {
       modeling.layoutConnection(c, {
         connectionEnd: getMovedTargetAnchor(c, shape, delta)
       });
     });
 
-    forEach$6(shape.outgoing, function(c) {
+    forEach$1(shape.outgoing, function(c) {
       modeling.layoutConnection(c, {
         connectionStart: getMovedSourceAnchor(c, shape, delta)
       });
@@ -47322,7 +47245,7 @@ MoveShapeHandler.prototype.revert = function(context) {
   add(oldParent.children, shape, oldParentIndex);
 
   // revert to old position and parent
-  assign$6(shape, {
+  assign$2(shape, {
     parent: oldParent,
     x: shape.x - delta.x,
     y: shape.y - delta.y
@@ -47344,7 +47267,7 @@ MoveShapeHandler.prototype.getNewParent = function(context) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47368,7 +47291,7 @@ ReconnectConnectionHandler.prototype.execute = function(context) {
     throw new Error('newSource or newTarget required');
   }
 
-  if (isArray$8(dockingOrPoints)) {
+  if (isArray$3(dockingOrPoints)) {
     context.oldWaypoints = connection.waypoints;
     connection.waypoints = dockingOrPoints;
   }
@@ -47409,12 +47332,12 @@ ReconnectConnectionHandler.prototype.postExecute = function(context) {
 
   if (newSource && (!newTarget || hints.docking === 'source')) {
     layoutConnectionHints.connectionStart = layoutConnectionHints.connectionStart
-      || getDocking(isArray$8(dockingOrPoints) ? dockingOrPoints[ 0 ] : dockingOrPoints);
+      || getDocking(isArray$3(dockingOrPoints) ? dockingOrPoints[ 0 ] : dockingOrPoints);
   }
 
   if (newTarget && (!newSource || hints.docking === 'target')) {
     layoutConnectionHints.connectionEnd = layoutConnectionHints.connectionEnd
-      || getDocking(isArray$8(dockingOrPoints) ? dockingOrPoints[ dockingOrPoints.length - 1 ] : dockingOrPoints);
+      || getDocking(isArray$3(dockingOrPoints) ? dockingOrPoints[ dockingOrPoints.length - 1 ] : dockingOrPoints);
   }
 
   if (hints.newWaypoints) {
@@ -47454,10 +47377,10 @@ function getDocking(point) {
 }
 
 /**
- * @typedef {import('../../model/Types').Shape} Shape
+ * @typedef {import('../../../model/Types.js').Shape} Shape
  *
- * @typedef {import('../Modeling').default} Modeling
- * @typedef {import('../../rules/Rules').default} Rules
+ * @typedef {import('../Modeling.js').default} Modeling
+ * @typedef {import('../../rules/Rules.js').default} Rules
  */
 
 /**
@@ -47542,7 +47465,7 @@ ReplaceShapeHandler.prototype.preExecute = function(context) {
   var incoming = oldShape.incoming.slice(),
       outgoing = oldShape.outgoing.slice();
 
-  forEach$6(incoming, function(connection) {
+  forEach$1(incoming, function(connection) {
     var source = connection.source,
         allowed = canReconnect(source, newShape, connection);
 
@@ -47555,7 +47478,7 @@ ReplaceShapeHandler.prototype.preExecute = function(context) {
     }
   });
 
-  forEach$6(outgoing, function(connection) {
+  forEach$1(outgoing, function(connection) {
     var target = connection.target,
         allowed = canReconnect(newShape, target, connection);
 
@@ -47601,7 +47524,7 @@ ReplaceShapeHandler.prototype.reconnectEnd = function(connection, newTarget, doc
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47654,7 +47577,7 @@ ResizeShapeHandler.prototype.execute = function(context) {
   };
 
   // update shape
-  assign$6(shape, {
+  assign$2(shape, {
     width:  newBounds.width,
     height: newBounds.height,
     x:      newBounds.x,
@@ -47675,13 +47598,13 @@ ResizeShapeHandler.prototype.postExecute = function(context) {
     return;
   }
 
-  forEach$6(shape.incoming, function(c) {
+  forEach$1(shape.incoming, function(c) {
     modeling.layoutConnection(c, {
       connectionEnd: getResizedTargetAnchor(c, shape, oldBounds)
     });
   });
 
-  forEach$6(shape.outgoing, function(c) {
+  forEach$1(shape.outgoing, function(c) {
     modeling.layoutConnection(c, {
       connectionStart: getResizedSourceAnchor(c, shape, oldBounds)
     });
@@ -47695,7 +47618,7 @@ ResizeShapeHandler.prototype.revert = function(context) {
       oldBounds = context.oldBounds;
 
   // restore previous bbox
-  assign$6(shape, {
+  assign$2(shape, {
     width:  oldBounds.width,
     height: oldBounds.height,
     x:      oldBounds.x,
@@ -47706,7 +47629,7 @@ ResizeShapeHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47732,7 +47655,7 @@ SpaceToolHandler.prototype.preExecute = function(context) {
   this.moveShapes(movingShapes, delta);
 
   // (2a) save old bounds of resized shapes
-  forEach$6(resizingShapes, function(shape) {
+  forEach$1(resizingShapes, function(shape) {
     oldBounds[shape.id] = getBounds$1(shape);
   });
 
@@ -47757,7 +47680,7 @@ SpaceToolHandler.prototype.revert = function() {};
 SpaceToolHandler.prototype.moveShapes = function(shapes, delta) {
   var self = this;
 
-  forEach$6(shapes, function(element) {
+  forEach$1(shapes, function(element) {
     self._modeling.moveShape(element, delta, null, {
       autoResize: false,
       layout: false,
@@ -47769,7 +47692,7 @@ SpaceToolHandler.prototype.moveShapes = function(shapes, delta) {
 SpaceToolHandler.prototype.resizeShapes = function(shapes, delta, direction) {
   var self = this;
 
-  forEach$6(shapes, function(shape) {
+  forEach$1(shapes, function(shape) {
     var newBounds = resizeBounds(shape, direction, delta);
 
     self._modeling.resizeShape(shape, newBounds, null, {
@@ -47795,19 +47718,23 @@ SpaceToolHandler.prototype.updateConnectionWaypoints = function(
     oldBounds
 ) {
   var self = this,
-      affectedShapes = movingShapes.concat(resizingShapes);
+      movingShapesSet = new Set(movingShapes),
+      resizingShapesSet = new Set(resizingShapes);
 
-  forEach$6(connections, function(connection) {
+  forEach$1(connections, function(connection) {
     var source = connection.source,
         target = connection.target,
         waypoints = copyWaypoints(connection),
         axis = getAxisFromDirection(direction),
         layoutHints = {};
 
-    if (includes(affectedShapes, source) && includes(affectedShapes, target)) {
+    var sourceAffected = movingShapesSet.has(source) || resizingShapesSet.has(source),
+        targetAffected = movingShapesSet.has(target) || resizingShapesSet.has(target);
+
+    if (sourceAffected && targetAffected) {
 
       // move waypoints
-      waypoints = map$2(waypoints, function(waypoint) {
+      waypoints = map$1(waypoints, function(waypoint) {
         if (shouldMoveWaypoint(waypoint, start, direction)) {
 
           // move waypoint
@@ -47826,18 +47753,18 @@ SpaceToolHandler.prototype.updateConnectionWaypoints = function(
       self._modeling.updateWaypoints(connection, waypoints, {
         labelBehavior: false
       });
-    } else if (includes(affectedShapes, source) || includes(affectedShapes, target)) {
+    } else if (sourceAffected || targetAffected) {
 
       // re-layout connection with moved start/end
-      if (includes(movingShapes, source)) {
+      if (movingShapesSet.has(source)) {
         layoutHints.connectionStart = getMovedSourceAnchor(connection, source, delta);
-      } else if (includes(movingShapes, target)) {
+      } else if (movingShapesSet.has(target)) {
         layoutHints.connectionEnd = getMovedTargetAnchor(connection, target, delta);
-      } else if (includes(resizingShapes, source)) {
+      } else if (resizingShapesSet.has(source)) {
         layoutHints.connectionStart = getResizedSourceAnchor(
           connection, source, oldBounds[source.id]
         );
-      } else if (includes(resizingShapes, target)) {
+      } else if (resizingShapesSet.has(target)) {
         layoutHints.connectionEnd = getResizedTargetAnchor(
           connection, target, oldBounds[target.id]
         );
@@ -47852,11 +47779,11 @@ SpaceToolHandler.prototype.updateConnectionWaypoints = function(
 // helpers //////////
 
 function copyWaypoint(waypoint) {
-  return assign$6({}, waypoint);
+  return assign$2({}, waypoint);
 }
 
 function copyWaypoints(connection) {
-  return map$2(connection.waypoints, function(waypoint) {
+  return map$1(connection.waypoints, function(waypoint) {
 
     waypoint = copyWaypoint(waypoint);
 
@@ -47891,10 +47818,6 @@ function shouldMoveWaypoint(waypoint, start, direction) {
   }
 }
 
-function includes(array, item) {
-  return array.indexOf(item) !== -1;
-}
-
 function getBounds$1(shape) {
   return {
     x: shape.x,
@@ -47905,9 +47828,9 @@ function getBounds$1(shape) {
 }
 
 /**
- * @typedef {import('../../model/Types').Shape} Shape
+ * @typedef {import('../../../model/Types.js').Shape} Shape
  *
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -47971,11 +47894,11 @@ function getElementsVisibilityRecursive(elements) {
 
   var result = {};
 
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     result[element.id] = element.hidden;
 
     if (element.children) {
-      result = assign$6({}, result, getElementsVisibilityRecursive(element.children));
+      result = assign$2({}, result, getElementsVisibilityRecursive(element.children));
     }
   });
 
@@ -47985,7 +47908,7 @@ function getElementsVisibilityRecursive(elements) {
 
 function setHiddenRecursive(elements, newHidden) {
   var result = [];
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     element.hidden = newHidden;
 
     result = result.concat(element);
@@ -48000,7 +47923,7 @@ function setHiddenRecursive(elements, newHidden) {
 
 function restoreVisibilityRecursive(elements, lastState) {
   var result = [];
-  forEach$6(elements, function(element) {
+  forEach$1(elements, function(element) {
     element.hidden = lastState[element.id];
 
     result = result.concat(element);
@@ -48014,7 +47937,7 @@ function restoreVisibilityRecursive(elements, lastState) {
 }
 
 /**
- * @typedef {import('../Modeling').default} Modeling
+ * @typedef {import('../Modeling.js').default} Modeling
  */
 
 /**
@@ -48112,22 +48035,22 @@ UpdateWaypointsHandler.prototype.revert = function(context) {
 };
 
 /**
- * @typedef {import('../../model/Types').Element} Element
- * @typedef {import('../../model/Types').Connection} Connection
- * @typedef {import('../../model/Types').Parent} Parent
- * @typedef {import('../../model/Types').Shape} Shape
- * @typedef {import('../../model/Types').Label} Label
+ * @typedef {import('../../model/Types.js').Element} Element
+ * @typedef {import('../../model/Types.js').Connection} Connection
+ * @typedef {import('../../model/Types.js').Parent} Parent
+ * @typedef {import('../../model/Types.js').Shape} Shape
+ * @typedef {import('../../model/Types.js').Label} Label
  *
- * @typedef {import('../../command/CommandStack').default} CommandStack
- * @typedef {import('../../core/ElementFactory').default} ElementFactory
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../command/CommandStack.js').default} CommandStack
+ * @typedef {import('../../core/ElementFactory.js').default} ElementFactory
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../command/CommandStack').CommandHandlerConstructor} CommandHandlerConstructor
+ * @typedef {import('../../command/CommandStack.js').CommandHandlerConstructor} CommandHandlerConstructor
  *
- * @typedef {import('../../util/Types').Dimensions} Dimensions
- * @typedef {import('../../util/Types').Direction} Direction
- * @typedef {import('../../util/Types').Point} Point
- * @typedef {import('../../util/Types').Rect} Rect
+ * @typedef {import('../../util/Types.js').Dimensions} Dimensions
+ * @typedef {import('../../util/Types.js').Direction} Direction
+ * @typedef {import('../../util/Types.js').Point} Point
+ * @typedef {import('../../util/Types.js').Rect} Rect
  *
  * @typedef { 'x' | 'y' } ModelingDistributeAxis
  *
@@ -48241,7 +48164,7 @@ Modeling$1.prototype.getHandlers = function() {
  * @param {CommandStack} commandStack
  */
 Modeling$1.prototype.registerHandlers = function(commandStack) {
-  forEach$6(this.getHandlers(), function(handler, id) {
+  forEach$1(this.getHandlers(), function(handler, id) {
     commandStack.registerHandler(id, handler);
   });
 };
@@ -48381,7 +48304,6 @@ Modeling$1.prototype.layoutConnection = function(connection, hints) {
  *
  * @return {T}
  */
-
 /**
  * Create a connection.
  *
@@ -48492,7 +48414,7 @@ Modeling$1.prototype.createShape = function(shape, position, target, parentIndex
  * @return {U[]}
  */
 Modeling$1.prototype.createElements = function(elements, position, parent, parentIndex, hints) {
-  if (!isArray$8(elements)) {
+  if (!isArray$3(elements)) {
     elements = [ elements ];
   }
 
@@ -48762,7 +48684,7 @@ Modeling$1.prototype.reconnectStart = function(connection, newSource, dockingOrP
     hints = {};
   }
 
-  this.reconnect(connection, newSource, connection.target, dockingOrPoints, assign$6(hints, {
+  this.reconnect(connection, newSource, connection.target, dockingOrPoints, assign$2(hints, {
     docking: 'source'
   }));
 };
@@ -48780,7 +48702,7 @@ Modeling$1.prototype.reconnectEnd = function(connection, newTarget, dockingOrPoi
     hints = {};
   }
 
-  this.reconnect(connection, connection.source, newTarget, dockingOrPoints, assign$6(hints, {
+  this.reconnect(connection, connection.source, newTarget, dockingOrPoints, assign$2(hints, {
     docking: 'target'
   }));
 };
@@ -48898,14 +48820,14 @@ UpdateModdlePropertiesHandler.prototype._getVisualReferences = function(moddleEl
 // helpers /////////////////
 
 function getModdleProperties(moddleElement, propertyNames) {
-  return reduce$1(propertyNames, function(result, key) {
+  return reduce(propertyNames, function(result, key) {
     result[key] = moddleElement.get(key);
     return result;
   }, {});
 }
 
 function setModdleProperties(moddleElement, properties) {
-  forEach$5(properties, function(value, key) {
+  forEach$1(properties, function(value, key) {
     moddleElement.set(key, value);
   });
 }
@@ -49096,7 +49018,7 @@ function getProperties(element, properties) {
       businessObject = element.businessObject,
       di = getDi(element);
 
-  return reduce$1(propertyNames, function(result, key) {
+  return reduce(propertyNames, function(result, key) {
 
     // handle DI separately
     if (key !== DI) {
@@ -49112,7 +49034,7 @@ function getProperties(element, properties) {
 
 
 function getDiProperties(di, propertyNames) {
-  return reduce$1(propertyNames, function(result, key) {
+  return reduce(propertyNames, function(result, key) {
     result[key] = di && di.get(key);
 
     return result;
@@ -49124,7 +49046,7 @@ function setProperties(element, properties) {
   var businessObject = element.businessObject,
       di = getDi(element);
 
-  forEach$5(properties, function(value, key) {
+  forEach$1(properties, function(value, key) {
 
     if (key !== DI) {
       businessObject.set(key, value);
@@ -49140,7 +49062,7 @@ function setProperties(element, properties) {
 
 
 function setDiProperties(di, properties) {
-  forEach$5(properties, function(value, key) {
+  forEach$1(properties, function(value, key) {
     di.set(key, value);
   });
 }
@@ -49158,7 +49080,7 @@ var referencePropertyNames = [ 'default' ];
  */
 function unwrapBusinessObjects(properties) {
 
-  var unwrappedProps = assign$5({}, properties);
+  var unwrappedProps = assign$2({}, properties);
 
   referencePropertyNames.forEach(function(name) {
     if (name in properties) {
@@ -49361,7 +49283,7 @@ AddLaneHandler.prototype.preExecute = function(context) {
       return [];
     }
 
-    return filter$1(element.children, function(c) {
+    return filter(element.children, function(c) {
       return c !== shape;
     });
   });
@@ -49656,8 +49578,6 @@ ResizeLaneHandler.prototype.resizeSpace = function(shape, newBounds) {
 /**
  * @typedef {import('diagram-js/lib/command/CommandHandler').default} CommandHandler
  *
- * @typedef {import('diagram-js/lib/core/ElementRegistry').default} ElementRegistry
- *
  * @typedef {import('../../../model/Types').Shape} Shape
  */
 
@@ -49670,15 +49590,9 @@ var FLOW_NODE_REFS_ATTR = 'flowNodeRef',
  *
  * @implements {CommandHandler}
  *
- * @param {ElementRegistry} elementRegistry
  */
-function UpdateFlowNodeRefsHandler(elementRegistry) {
-  this._elementRegistry = elementRegistry;
-}
+function UpdateFlowNodeRefsHandler() {}
 
-UpdateFlowNodeRefsHandler.$inject = [
-  'elementRegistry'
-];
 
 /**
  * @param {Shape} flowNodeShapes
@@ -49856,6 +49770,409 @@ UpdateFlowNodeRefsHandler.prototype.revert = function(context) {
 
 /**
  * @typedef {import('diagram-js/lib/command/CommandHandler').default} CommandHandler
+ * @typedef {import('diagram-js/lib/core/ElementRegistry').default} ElementRegistry
+ * @typedef {import('../BpmnFactory').default} BpmnFactory
+ *
+ * @typedef {import('../../../model/Types').Element} Element
+ * @typedef {import('../../../model/Types').ModdleElement} ModdleElement
+ *
+ * @typedef { {
+ *   categoryValue: ModdleElement;
+ *   root?: Element;
+ * } } CategoryGroupEntry
+ */
+
+var CATEGORY_VALUE_REFS_ATTR = 'categoryValueRef';
+
+
+/**
+ * Updates category value references for flow elements visually enclosed by groups.
+ *
+ * A flow element is grouped only when it shares the group's diagram root and
+ * is geometrically enclosed by the group. Consequently, visible children of an
+ * expanded subprocess are grouped, while children of a collapsed subprocess
+ * are not.
+ *
+ * Groups without a category value are auto-healed: if such a group visually
+ * encloses an affected flow element a category value is created for it on the
+ * fly, so that legacy diagrams (groups modeled without a category value) start
+ * to categorize their contents as soon as they are interacted with.
+ *
+ * @implements {CommandHandler}
+ *
+ * @param {BpmnFactory} bpmnFactory
+ * @param {ElementRegistry} elementRegistry
+ */
+function UpdateCategoryValueRefsHandler(bpmnFactory, elementRegistry) {
+  this._bpmnFactory = bpmnFactory;
+  this._elementRegistry = elementRegistry;
+}
+
+UpdateCategoryValueRefsHandler.$inject = [
+  'bpmnFactory',
+  'elementRegistry'
+];
+
+
+/**
+ * @param { Element[] } affectedFlowElements
+ * @param { {
+ *   categoryValue: ModdleElement;
+ *   groupShape: Element;
+ * }[] } affectedGroupEntries
+ *
+ * @return { {
+ *   flowElements: {
+ *     businessObject: ModdleElement;
+ *     categoryValuesToAdd: ModdleElement[];
+ *     categoryValuesToRemove: ModdleElement[];
+ *   }[];
+ *   groups: {
+ *     groupShape: Element;
+ *     categoryValue: ModdleElement;
+ *     category: ModdleElement;
+ *   }[];
+ * } }
+ */
+UpdateCategoryValueRefsHandler.prototype._computeUpdates = function(affectedFlowElements, affectedGroupEntries) {
+  var elementRegistry = this._elementRegistry,
+      bpmnFactory = this._bpmnFactory;
+
+  /** @type {Map<Element, ModdleElement>} */
+  var flowElementBusinessObjects = new Map();
+
+  var groupUpdates = [];
+
+  /**
+   * @type {Map<Element, {
+   *   present?: CategoryGroupEntry;
+   *   past?: CategoryGroupEntry;
+   * }>}
+   */
+  var categoryGroups = new Map();
+
+  /**
+   * Adds a group to the list of groups to consider for category value updates.
+   *
+   * @param {Element} groupShape
+   * @param {ModdleElement} categoryValue
+   * @param {boolean} isPresent
+   */
+  function addGroup(groupShape, categoryValue, isPresent) {
+    if (!categoryValue) {
+      return;
+    }
+
+    var categoryGroup = categoryGroups.get(groupShape);
+
+    if (!categoryGroup) {
+      categoryGroup = {};
+      categoryGroups.set(groupShape, categoryGroup);
+    }
+
+    if (isPresent && categoryGroup.present) {
+      return;
+    }
+
+    if (!isPresent && categoryGroup.past) {
+      return;
+    }
+
+    if (isPresent) {
+      categoryGroup.present = {
+        categoryValue: categoryValue,
+        root: getRoot(groupShape)
+      };
+    } else {
+      categoryGroup.past = {
+        categoryValue: categoryValue
+      };
+    }
+  }
+
+  /**
+   * Adds a flow element to the list of flow elements to consider for category
+   * value updates.
+   *
+   * @param {Element} flowElement
+   */
+  function addFlowElement(flowElement) {
+    flowElementBusinessObjects.set(
+      flowElement,
+      getBusinessObject(flowElement)
+    );
+  }
+
+  /**
+   * Adds all flow elements on the diagram to the list of flow elements to
+   * consider; skips root elements (e.g. sub process planes) which share a
+   * business object with their collapsed shape but carry no diagram position.
+   */
+  function addAllFlowElements() {
+    elementRegistry.filter(function(element) {
+      return is$1(element, 'bpmn:FlowElement') && !isLabel(element) && element.parent;
+    }).forEach(addFlowElement);
+  }
+
+  /**
+   * Returns a group's category value, creating one on the fly for
+   * legacy groups modeled without one. Retrieving the value in order to
+   * reference it materializes it; the fresh value is recorded as a heal so
+   * CategoryRootElementReferenceBehavior can maintain its root element.
+   *
+   * @param {Element} groupShape
+   *
+   * @return {ModdleElement}
+   */
+  function getCategoryValue(groupShape) {
+    var groupBo = getBusinessObject(groupShape),
+        categoryValue = groupBo.get('categoryValueRef');
+
+    if (!categoryValue) {
+      categoryValue = getOrCreateCategoryValueForGroup(bpmnFactory, groupBo);
+
+      groupUpdates.push(createGroupUpdate(groupShape, categoryValue));
+    }
+
+    return categoryValue;
+  }
+
+  function getElementsByRoot(elements) {
+    return elements.reduce(function(elementsByRoot, element) {
+      var root = getRoot(element),
+          elementsInRoot = elementsByRoot.get(root);
+
+      if (!elementsInRoot) {
+        elementsInRoot = [];
+        elementsByRoot.set(root, elementsInRoot);
+      }
+
+      elementsInRoot.push(element);
+
+      return elementsByRoot;
+    }, new Map());
+  }
+
+  affectedFlowElements = Array.from(affectedFlowElements || []);
+
+  var affectedFlowElementsByRoot = getElementsByRoot(affectedFlowElements);
+
+  // when a group is moved, resized, added or removed, the category value
+  // references of all flow elements must be rechecked
+  if (affectedGroupEntries.length) {
+    addAllFlowElements();
+  }
+
+  // flow elements that were genuinely moved or created; unrelated groups
+  // will not be touched
+  affectedFlowElements.forEach(addFlowElement);
+
+  // add all present groups to the list of groups to consider for category
+  // value updates, auto-healing legacy groups only when an affected flow
+  // element moves into them
+  elementRegistry.filter(function(element) {
+    return is$1(element, 'bpmn:Group') && !isLabel(element) && element.parent;
+  }).forEach(function(groupShape) {
+    var categoryValue = getBusinessObject(groupShape).get('categoryValueRef');
+
+    if (!categoryValue) {
+      var groupRoot = getRoot(groupShape),
+          affectedFlowElementsInRoot = affectedFlowElementsByRoot.get(groupRoot) || [],
+          enclosedAffectedFlowElements = getEnclosedElements(
+            affectedFlowElementsInRoot,
+            groupShape
+          ),
+          enclosesAffectedFlowElement = Object.keys(enclosedAffectedFlowElements).length > 0;
+
+      if (enclosesAffectedFlowElement) {
+        categoryValue = getCategoryValue(groupShape);
+      }
+    }
+
+    addGroup(groupShape, categoryValue, true);
+  });
+
+  affectedGroupEntries.forEach(function(groupEntry) {
+    addGroup(groupEntry.groupShape, groupEntry.categoryValue, false);
+  });
+
+  // a healed group receives a fresh category value; recheck all flow elements
+  // so that everything it visually encloses is tagged consistently, not just
+  // the flow element that triggered the healing
+  if (groupUpdates.length) {
+    addAllFlowElements();
+  }
+
+  var flowElements = Array.from(flowElementBusinessObjects.keys());
+
+  var managedCategoryValues = Array.from(categoryGroups.values()).reduce(function(set, group) {
+    if (group.present) {
+      set.add(group.present.categoryValue);
+    }
+
+    if (group.past) {
+      set.add(group.past.categoryValue);
+    }
+
+    return set;
+  }, new Set());
+
+  var categoryValuesByFlowElement = new Map(),
+      flowElementsByRoot = getElementsByRoot(flowElements);
+
+  // Containment is calculated once per group and diagram root. This avoids
+  // allocating an enclosure result for every flow element / group pair.
+  categoryGroups.forEach(function(categoryGroup, groupShape) {
+    var presentGroup = categoryGroup.present;
+
+    if (!presentGroup) {
+      return;
+    }
+
+    var flowElementsInRoot = flowElementsByRoot.get(presentGroup.root) || [],
+        enclosedFlowElements = getEnclosedElements(flowElementsInRoot, groupShape);
+
+    flowElementsInRoot.forEach(function(flowElement) {
+      if (!enclosedFlowElements[flowElement.id]) {
+        return;
+      }
+
+      var categoryValues = categoryValuesByFlowElement.get(flowElement);
+
+      if (!categoryValues) {
+        categoryValues = new Set();
+        categoryValuesByFlowElement.set(flowElement, categoryValues);
+      }
+
+      categoryValues.add(presentGroup.categoryValue);
+    });
+  });
+
+  // compute updates for all flow elements based on the groups they are inside
+  var flowElementUpdates = flowElements.reduce(function(flowElementUpdates, flowElement) {
+    var flowElementBo = flowElementBusinessObjects.get(flowElement),
+        categoryValueRefs = flowElementBo.get(CATEGORY_VALUE_REFS_ATTR),
+        categoryValueRefSet = new Set(categoryValueRefs),
+        enclosingCategoryValues = categoryValuesByFlowElement.get(flowElement) || new Set(),
+        categoryValuesToAdd = Array.from(enclosingCategoryValues).filter(function(categoryValue) {
+          return !categoryValueRefSet.has(categoryValue);
+        }),
+        categoryValuesToRemove = categoryValueRefs.filter(function(categoryValue) {
+          return managedCategoryValues.has(categoryValue) &&
+            !enclosingCategoryValues.has(categoryValue);
+        });
+
+    if (categoryValuesToAdd.length || categoryValuesToRemove.length) {
+      flowElementUpdates.push({
+        businessObject: flowElementBo,
+        categoryValuesToAdd,
+        categoryValuesToRemove
+      });
+    }
+
+    return flowElementUpdates;
+  }, []);
+
+  return {
+    flowElements: flowElementUpdates,
+    groups: groupUpdates
+  };
+};
+
+
+UpdateCategoryValueRefsHandler.prototype.execute = function(context) {
+  var updates = context.updates;
+
+  if (!updates) {
+    updates = context.updates = this._computeUpdates(
+      context.affectedFlowElements,
+      context.affectedGroupEntries
+    );
+  }
+
+  // set auto-healed category values first so that flow element updates can
+  // reference them; root element linking is handled by
+  // CategoryRootElementReferenceBehavior
+  applyGroupUpdates(updates.groups);
+
+  applyFlowElementUpdates(updates.flowElements);
+
+  return [];
+};
+
+
+UpdateCategoryValueRefsHandler.prototype.revert = function(context) {
+  var updates = context.updates;
+
+  revertFlowElementUpdates(updates.flowElements);
+
+  revertGroupUpdates(updates.groups);
+
+  return [];
+};
+
+
+function createGroupUpdate(groupShape, categoryValue) {
+  return {
+    groupShape: groupShape,
+    categoryValue: categoryValue,
+    category: categoryValue.$parent
+  };
+}
+
+function applyGroupUpdates(groupUpdates) {
+  groupUpdates.forEach(function(groupUpdate) {
+    getBusinessObject(groupUpdate.groupShape).categoryValueRef = groupUpdate.categoryValue;
+    groupUpdate.categoryValue.$parent = groupUpdate.category;
+  });
+}
+
+function revertGroupUpdates(groupUpdates) {
+  groupUpdates.forEach(function(groupUpdate) {
+    getBusinessObject(groupUpdate.groupShape).categoryValueRef = null;
+  });
+}
+
+function applyFlowElementUpdates(flowElementUpdates) {
+  flowElementUpdates.forEach(function(flowElementUpdate) {
+    var businessObject = flowElementUpdate.businessObject,
+        categoryValueRefs = businessObject.get(CATEGORY_VALUE_REFS_ATTR);
+
+    flowElementUpdate.categoryValuesToRemove.forEach(function(categoryValue) {
+      remove$2(categoryValueRefs, categoryValue);
+    });
+
+    flowElementUpdate.categoryValuesToAdd.forEach(function(categoryValue) {
+      add(categoryValueRefs, categoryValue, true);
+    });
+  });
+}
+
+function revertFlowElementUpdates(flowElementUpdates) {
+  flowElementUpdates.forEach(function(flowElementUpdate) {
+    var businessObject = flowElementUpdate.businessObject,
+        categoryValueRefs = businessObject.get(CATEGORY_VALUE_REFS_ATTR);
+
+    flowElementUpdate.categoryValuesToAdd.forEach(function(categoryValue) {
+      remove$2(categoryValueRefs, categoryValue);
+    });
+
+    flowElementUpdate.categoryValuesToRemove.forEach(function(categoryValue) {
+      add(categoryValueRefs, categoryValue, true);
+    });
+  });
+}
+
+function getRoot(element) {
+  while (element.parent) {
+    element = element.parent;
+  }
+
+  return element;
+}
+
+/**
+ * @typedef {import('diagram-js/lib/command/CommandHandler').default} CommandHandler
  *
  * @typedef {import('../../../model/Types').Moddle} Moddle
  */
@@ -49933,7 +50250,7 @@ function SetColorHandler(commandStack) {
       return undefined;
     }
 
-    if (isString$4(color)) {
+    if (isString$1(color)) {
       var hexColor = colorToHex(color);
 
       if (hexColor) {
@@ -49959,19 +50276,19 @@ SetColorHandler.prototype.postExecute = function(context) {
   var di = {};
 
   if ('fill' in colors) {
-    assign$5(di, {
+    assign$2(di, {
       'background-color': this._normalizeColor(colors.fill)
     });
   }
 
   if ('stroke' in colors) {
-    assign$5(di, {
+    assign$2(di, {
       'border-color': this._normalizeColor(colors.stroke)
     });
   }
 
-  forEach$5(elements, function(element) {
-    var assignedDi = isConnection(element) ? pick$1(di, [ 'border-color' ]) : di,
+  forEach$1(elements, function(element) {
+    var assignedDi = isConnection(element) ? pick(di, [ 'border-color' ]) : di,
         elementDi = getDi(element);
 
     // TODO @barmac: remove once we drop bpmn.io properties
@@ -50214,6 +50531,11 @@ function isEmptyText(label) {
  * @typedef { {
  *   removeShape?: boolean;
  * } } UpdateLabelHints
+ *
+ * @typedef { {
+ *   categoryValue?: ModdleElement;
+ *   groupShape: Shape;
+ * } } GroupEntry
  */
 
 /**
@@ -50264,6 +50586,7 @@ Modeling.prototype.getHandlers = function() {
   handlers['lane.resize'] = ResizeLaneHandler;
   handlers['lane.split'] = SplitLaneHandler;
   handlers['lane.updateRefs'] = UpdateFlowNodeRefsHandler;
+  handlers['group.updateRefs'] = UpdateCategoryValueRefsHandler;
   handlers['id.updateClaim'] = IdClaimHandler;
   handlers['element.setColor'] = SetColorHandler;
   handlers['element.updateLabel'] = UpdateLabelHandler;
@@ -50442,6 +50765,20 @@ Modeling.prototype.updateLaneRefs = function(flowNodeShapes, laneShapes) {
 };
 
 /**
+ * Update the referenced category values of each flow element.
+ *
+ * @param {Element[]} affectedFlowElements The flow elements to update.
+ * @param {GroupEntry[]} affectedGroupEntries The groups to update.
+ */
+Modeling.prototype.updateCategoryValueRefs = function(affectedFlowElements, affectedGroupEntries) {
+
+  this._commandStack.execute('group.updateRefs', {
+    affectedFlowElements: affectedFlowElements,
+    affectedGroupEntries: affectedGroupEntries
+  });
+};
+
+/**
  * Claim an ID.
  *
  * @param {string} id The ID to claim.
@@ -50486,10 +50823,10 @@ Modeling.prototype.setColor = function(elements, colors) {
 };
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
  *
- * @typedef {import('../util').Point} Point
+ * @typedef {import('../util/Types.js').Point} Point
  *
  * @typedef { {
  *   connectionStart?: Point;
@@ -50531,8 +50868,8 @@ BaseLayouter.prototype.layoutConnection = function(connection, hints) {
 };
 
 /**
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
+ * @typedef {import('../util/Types.js').Point} Point
+ * @typedef {import('../util/Types.js').Rect} Rect
  */
 
 var MIN_SEGMENT_LENGTH = 20,
@@ -50849,7 +51186,7 @@ function connectRectangles(source, target, start, end, hints) {
  */
 function repairConnection(source, target, start, end, waypoints, hints) {
 
-  if (isArray$8(start)) {
+  if (isArray$3(start)) {
     waypoints = start;
     hints = end;
 
@@ -50857,7 +51194,7 @@ function repairConnection(source, target, start, end, waypoints, hints) {
     end = getMid$2(target);
   }
 
-  hints = assign$6({ preferredLayouts: [] }, hints);
+  hints = assign$2({ preferredLayouts: [] }, hints);
   waypoints = waypoints || [];
 
   var preferredLayouts = hints.preferredLayouts,
@@ -51048,7 +51385,7 @@ function _tryRepairConnectionSide(moved, other, newDocking, points) {
 
     // relayout if two points overlap
     // this is most likely due to
-    return !!find$3(points, function(p, idx) {
+    return !!find(points, function(p, idx) {
       var q = points[idx - 1];
 
       return q && pointDistance(p, q) < 3;
@@ -51430,7 +51767,7 @@ BpmnLayouter.prototype.layoutConnection = function(connection, hints) {
   }
 
   if (manhattanOptions) {
-    manhattanOptions = assign$5(manhattanOptions, hints);
+    manhattanOptions = assign$2(manhattanOptions, hints);
 
     updatedWaypoints = withoutRedundantPoints(repairConnection(
       source,
@@ -51746,15 +52083,15 @@ function getBoundaryEventTargetLayout(attachOrientation, targetOrientation, atta
 BpmnLayouter.$inject = [ 'elementRegistry' ];
 
 /**
- * @typedef {import('../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../core/GraphicsFactory').default} GraphicsFactory
+ * @typedef {import('../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../core/GraphicsFactory.js').default} GraphicsFactory
  */
 
 function dockingToPoint(docking) {
 
   // use the dockings actual point and
   // retain the original docking
-  return assign$6({ original: docking.point.original || docking.point }, docking.actual);
+  return assign$2({ original: docking.point.original || docking.point }, docking.actual);
 }
 
 
@@ -51868,11 +52205,11 @@ var ModelingModule = {
 var DEFAULT_RENDER_PRIORITY$1 = 1000;
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
- * @typedef {import('../core/Types').ShapeLike} Shape
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../core/EventBus').default} EventBus
+ * @typedef {import('../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -51973,7 +52310,7 @@ var white = 'white';
  * @return {boolean}
  */
 function isTypedEvent(event, eventDefinitionType) {
-  return some$1(event.eventDefinitions, function(definition) {
+  return some(event.eventDefinitions, function(definition) {
     return definition.$type === eventDefinitionType;
   });
 }
@@ -52171,7 +52508,7 @@ function getBounds(bounds, overrides = {}) {
  * @returns {number}
  */
 function getWidth(bounds, overrides = {}) {
-  return has$5(overrides, 'width') ? overrides.width : bounds.width;
+  return has$2(overrides, 'width') ? overrides.width : bounds.width;
 }
 
 /**
@@ -52183,7 +52520,7 @@ function getWidth(bounds, overrides = {}) {
  * @returns {number}
  */
 function getHeight(bounds, overrides = {}) {
-  return has$5(overrides, 'height') ? overrides.height : bounds.height;
+  return has$2(overrides, 'height') ? overrides.height : bounds.height;
 }
 
 function getDefaultExportFromCjs (x) {
@@ -52364,6 +52701,7 @@ Ids.prototype.clear = function() {
 var markerIds = new Ids();
 
 var ELEMENT_LABEL_DISTANCE = 10,
+    MESSAGE_FLOW_MARKER_HEIGHT = 14,
     INNER_OUTER_DIST = 3,
     PARTICIPANT_STROKE_WIDTH = 1.5,
     TASK_BORDER_RADIUS = 10,
@@ -52620,7 +52958,7 @@ function BpmnRenderer(
 
   function drawCircle(parentGfx, width, height, offset, attrs = {}) {
 
-    if (isObject$3(offset)) {
+    if (isObject$1(offset)) {
       attrs = offset;
       offset = 0;
     }
@@ -52646,7 +52984,7 @@ function BpmnRenderer(
 
   function drawRect(parentGfx, width, height, r, offset, attrs) {
 
-    if (isObject$3(offset)) {
+    if (isObject$1(offset)) {
       attrs = offset;
       offset = 0;
     }
@@ -52741,7 +53079,7 @@ function BpmnRenderer(
   }
 
   function drawMarker(type, parentGfx, path, attrs) {
-    return drawPath(parentGfx, path, assign$5({ 'data-marker': type }, attrs));
+    return drawPath(parentGfx, path, assign$2({ 'data-marker': type }, attrs));
   }
 
   function renderer(type) {
@@ -53047,7 +53385,7 @@ function BpmnRenderer(
 
     if (semantic.get('eventDefinitions') && semantic.get('eventDefinitions').length > 1) {
       if (semantic.get('parallelMultiple')) {
-        return eventIconRenderers[ 'bpmn:ParallelMultipleEventDefinition' ](parentGfx, nodeElement, attrs, isThrowing);
+        return eventIconRenderers[ 'bpmn:ParallelMultipleEventDefinition' ](parentGfx, nodeElement, attrs);
       }
       else {
         return eventIconRenderers[ 'bpmn:MultipleEventDefinition' ](parentGfx, nodeElement, attrs, isThrowing);
@@ -53059,11 +53397,11 @@ function BpmnRenderer(
     }
 
     if (isTypedEvent(semantic, 'bpmn:TimerEventDefinition')) {
-      return eventIconRenderers[ 'bpmn:TimerEventDefinition' ](parentGfx, nodeElement, attrs, isThrowing);
+      return eventIconRenderers[ 'bpmn:TimerEventDefinition' ](parentGfx, nodeElement, attrs);
     }
 
     if (isTypedEvent(semantic, 'bpmn:ConditionalEventDefinition')) {
-      return eventIconRenderers[ 'bpmn:ConditionalEventDefinition' ](parentGfx, nodeElement, attrs, isThrowing);
+      return eventIconRenderers[ 'bpmn:ConditionalEventDefinition' ](parentGfx, nodeElement, attrs);
     }
 
     if (isTypedEvent(semantic, 'bpmn:SignalEventDefinition')) {
@@ -53091,7 +53429,7 @@ function BpmnRenderer(
     }
 
     if (isTypedEvent(semantic, 'bpmn:TerminateEventDefinition')) {
-      return eventIconRenderers[ 'bpmn:TerminateEventDefinition' ](parentGfx, nodeElement, attrs, isThrowing);
+      return eventIconRenderers[ 'bpmn:TerminateEventDefinition' ](parentGfx, nodeElement, attrs);
     }
 
     return null;
@@ -53288,7 +53626,7 @@ function BpmnRenderer(
       taskMarkers.push('AdhocMarker');
 
       if (!subprocess) {
-        assign$5(attrs, { compensation: attrs.compensation - 18 });
+        assign$2(attrs, { compensation: attrs.compensation - 18 });
       }
     }
 
@@ -53297,12 +53635,12 @@ function BpmnRenderer(
 
     if (loopCharacteristics) {
 
-      assign$5(attrs, {
+      assign$2(attrs, {
         compensation: attrs.compensation - 18,
       });
 
       if (taskMarkers.includes('AdhocMarker')) {
-        assign$5(attrs, {
+        assign$2(attrs, {
           seq: -23,
           loop: -18,
           parallel: -24
@@ -53323,18 +53661,18 @@ function BpmnRenderer(
     }
 
     if (taskMarkers.includes('CompensationMarker') && taskMarkers.length === 1) {
-      assign$5(attrs, {
+      assign$2(attrs, {
         compensation: -8
       });
     }
 
-    forEach$5(taskMarkers, function(marker) {
+    forEach$1(taskMarkers, function(marker) {
       renderTaskMarker(marker, parentGfx, element, attrs);
     });
   }
 
   function renderLabel(parentGfx, label, attrs = {}) {
-    attrs = assign$5({
+    attrs = assign$2({
       size: {
         width: 100
       }
@@ -53379,7 +53717,7 @@ function BpmnRenderer(
 
     return renderLabel(parentGfx, getLabel(element), {
       box: box,
-      style: assign$5(
+      style: assign$2(
         {},
         textRenderer.getExternalStyle(),
         {
@@ -54104,24 +54442,27 @@ function BpmnRenderer(
           messageAttrs.stroke = fill;
         }
 
-        var message = drawPath(parentGfx, markerPathData, messageAttrs);
+        drawPath(parentGfx, markerPathData, messageAttrs);
 
         var messageRef = semantic.get('messageRef'),
-            name = messageRef.get('name');
+            name = messageRef.get('name') || '';
 
-        var label = renderLabel(parentGfx, name, {
+        var labelAttrs = {
           align: 'center-top',
           fitBox: true,
           style: {
             fill: stroke
           }
-        });
+        };
 
-        var messageBounds = message.getBBox(),
-            labelBounds = label.getBBox();
+        var label = renderLabel(parentGfx, name, labelAttrs);
 
-        var translateX = midPoint.x - labelBounds.width / 2,
-            translateY = midPoint.y + messageBounds.height / 2 + ELEMENT_LABEL_DISTANCE;
+        // use text metrics rather than DOM bounds, which are
+        // not available if the graphics are not visible
+        var labelWidth = textRenderer.getDimensions(name, labelAttrs).width;
+
+        var translateX = midPoint.x - labelWidth / 2,
+            translateY = midPoint.y + MESSAGE_FLOW_MARKER_HEIGHT / 2 + ELEMENT_LABEL_DISTANCE;
 
         transform(label, translateX, translateY, 0);
       }
@@ -54712,7 +55053,7 @@ function pickAttrs(attrs, keys = []) {
 }
 
 /**
- * @typedef {import('../util/Types').Dimensions} Dimensions
+ * @typedef {import('./Types.js').Dimensions} Dimensions
  *
  * @typedef { {
  *   top: number;
@@ -54779,8 +55120,8 @@ function parseAlign(align) {
  */
 function parsePadding(padding) {
 
-  if (isObject$4(padding)) {
-    return assign$6({ top: 0, left: 0, right: 0, bottom: 0 }, padding);
+  if (isObject$1(padding)) {
+    return assign$2({ top: 0, left: 0, right: 0, bottom: 0 }, padding);
   } else {
     return {
       top: padding,
@@ -54862,7 +55203,7 @@ function buildLength(value) {
  * @param {string} text
  * @param {Record<string, number | string>} style
  *
- * @return {import('../util/Types').Dimensions}
+ * @return {import('./Types.js').Dimensions}
  */
 function getTextBBox(text, style) {
   var ctx = getCanvasContext();
@@ -54881,7 +55222,7 @@ function getTextBBox(text, style) {
 
   // strip trailing whitespace so measurement matches the browser's
   // native rendering used by direct editing
-  var measurable = emptyLine ? 'dummy' : text.replace(/\s+$/, '');
+  var measurable = emptyLine ? 'dummy' : text.trimEnd();
   var metrics = ctx.measureText(measurable);
 
   return {
@@ -54917,7 +55258,7 @@ function layoutNext(lines, maxWidth, style) {
     textBBox.width = fitLine ? textBBox.width : 0;
 
     // try to fit
-    if (fitLine === ' ' || fitLine === '' || textBBox.width < Math.round(maxWidth) || fitLine.length < 2) {
+    if (fitLine === ' ' || fitLine === '' || textBBox.width <= maxWidth || fitLine.length < 2) {
       return fit(lines, fitLine, originalLine, textBBox);
     }
 
@@ -55026,7 +55367,7 @@ function shortenLine(line, width, maxWidth) {
  */
 function Text(config) {
 
-  this._config = assign$6({}, {
+  this._config = assign$2({}, {
     size: DEFAULT_LABEL_SIZE,
     padding: DEFAULT_BOX_PADDING,
     style: {},
@@ -55070,8 +55411,8 @@ Text.prototype.getDimensions = function(text, options) {
  * } }
  */
 Text.prototype.layoutText = function(text, options) {
-  var box = assign$6({}, this._config.size, options.box),
-      style = assign$6({}, this._config.style, options.style),
+  var box = assign$2({}, this._config.size, options.box),
+      style = assign$2({}, this._config.style, options.style),
       align = parseAlign(options.align || this._config.align),
       padding = parsePadding(options.padding !== undefined ? options.padding : this._config.padding),
       fitBox = options.fitBox || false;
@@ -55093,11 +55434,11 @@ Text.prototype.layoutText = function(text, options) {
     padding.top = padding.bottom = 0;
   }
 
-  var totalHeight = reduce$2(layouted, function(sum, line, idx) {
+  var totalHeight = reduce(layouted, function(sum, line, idx) {
     return sum + (lineHeight || line.height);
   }, 0) + padding.top + padding.bottom;
 
-  var maxLineWidth = reduce$2(layouted, function(sum, line, idx) {
+  var maxLineWidth = reduce(layouted, function(sum, line, idx) {
     return line.width > sum ? line.width : sum;
   }, 0);
 
@@ -55118,7 +55459,7 @@ Text.prototype.layoutText = function(text, options) {
 
   // layout each line taking into account that parent
   // shape might resize to fit text size
-  forEach$6(layouted, function(line) {
+  forEach$1(layouted, function(line) {
 
     var x;
 
@@ -55198,7 +55539,7 @@ var MIN_TEXT_ANNOTATION_HEIGHT = 40;
  */
 function TextRenderer(config) {
 
-  var defaultStyle = assign$5({
+  var defaultStyle = assign$2({
     fontFamily: 'Arial, sans-serif',
     fontSize: DEFAULT_FONT_SIZE,
     fontWeight: 'normal',
@@ -55207,7 +55548,7 @@ function TextRenderer(config) {
 
   var fontSize = parseInt(defaultStyle.fontSize, 10) - 1;
 
-  var externalStyle = assign$5({}, defaultStyle, {
+  var externalStyle = assign$2({}, defaultStyle, {
     fontSize: fontSize
   }, config && config.externalStyle || {});
 
@@ -55290,7 +55631,7 @@ function TextRenderer(config) {
    * @return {import('diagram-js/lib/util/Types').Dimensions}
    */
   function getTextboxDimensions(text, box, layoutOptions) {
-    return textUtil.getDimensions(text, assign$5({ box: box }, layoutOptions));
+    return textUtil.getDimensions(text, assign$2({ box: box }, layoutOptions));
   }
 
   /**
@@ -55885,7 +56226,7 @@ function elementToString(e) {
  * @return {Object}
  */
 function elementData(semantic, di, attrs) {
-  return assign$5({
+  return assign$2({
     id: semantic.id,
     type: semantic.$type,
     businessObject: semantic,
@@ -56108,7 +56449,18 @@ BpmnImporter.prototype.addLabel = function(semantic, di, element) {
 
   text = getLabel(element);
 
-  if (text) {
+  if (text && di.label && di.label.bounds && bounds.width > 0) {
+
+    // keep the persisted width, it may have been set by the user
+    var dimensions = this._textRenderer.getDimensions(text, {
+      box: bounds,
+      style: this._textRenderer.getExternalStyle()
+    });
+
+    bounds = assign$2({}, bounds, {
+      height: Math.ceil(dimensions.height)
+    });
+  } else if (text) {
 
     // get corrected bounds from actual layouted text
     bounds = this._textRenderer.getExternalLabelBounds(bounds, text);
@@ -56221,11 +56573,11 @@ var ids$1 = new IdGenerator('ov');
 var LOW_PRIORITY$6 = 500;
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/ElementRegistry').default} ElementRegistry
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../model/Types').Element} Element
+ * @typedef {import('../../model/Types.js').Element} Element
  *
  * @typedef { {
  *   minZoom?: number,
@@ -56353,7 +56705,7 @@ function Overlays(config, eventBus, canvas, elementRegistry) {
   /**
    * @type {OverlaysConfigDefault}
    */
-  this._overlayDefaults = assign$6({
+  this._overlayDefaults = assign$2({
 
     // no show constraints
     show: null,
@@ -56415,11 +56767,11 @@ Overlays.$inject = [
  */
 Overlays.prototype.get = function(search) {
 
-  if (isString$5(search)) {
+  if (isString$1(search)) {
     search = { id: search };
   }
 
-  if (isString$5(search.element)) {
+  if (isString$1(search.element)) {
     search.element = this._elementRegistry.get(search.element);
   }
 
@@ -56428,12 +56780,12 @@ Overlays.prototype.get = function(search) {
 
     // return a list of overlays when searching by element (+type)
     if (container) {
-      return search.type ? filter$2(container.overlays, matchPattern$2({ type: search.type })) : container.overlays.slice();
+      return search.type ? filter(container.overlays, matchPattern({ type: search.type })) : container.overlays.slice();
     } else {
       return [];
     }
   } else if (search.type) {
-    return filter$2(this._overlays, matchPattern$2({ type: search.type }));
+    return filter(this._overlays, matchPattern({ type: search.type }));
   } else {
 
     // return single element when searching by id
@@ -56452,7 +56804,7 @@ Overlays.prototype.get = function(search) {
  */
 Overlays.prototype.add = function(element, type, overlay) {
 
-  if (isObject$4(type)) {
+  if (isObject$1(type)) {
     overlay = type;
     type = null;
   }
@@ -56475,7 +56827,7 @@ Overlays.prototype.add = function(element, type, overlay) {
 
   var id = this._ids.next();
 
-  overlay = assign$6({}, this._overlayDefaults, overlay, {
+  overlay = assign$2({}, this._overlayDefaults, overlay, {
     id: id,
     type: type,
     element: element,
@@ -56499,13 +56851,13 @@ Overlays.prototype.remove = function(filter) {
 
   var overlays = this.get(filter) || [];
 
-  if (!isArray$8(overlays)) {
+  if (!isArray$3(overlays)) {
     overlays = [ overlays ];
   }
 
   var self = this;
 
-  forEach$6(overlays, function(overlay) {
+  forEach$1(overlays, function(overlay) {
 
     var container = self._getOverlayContainer(overlay.element, true);
 
@@ -56631,7 +56983,7 @@ Overlays.prototype._updateOverlay = function(overlay) {
 
 Overlays.prototype._createOverlayContainer = function(element) {
   var html = domify('<div class="djs-overlays" />');
-  assign$4(html, { position: 'absolute' });
+  assign$1(html, { position: 'absolute' });
 
   this._overlayRoot.appendChild(html);
 
@@ -56668,7 +57020,7 @@ Overlays.prototype._updateRoot = function(viewbox) {
 
 
 Overlays.prototype._getOverlayContainer = function(element, raw) {
-  var container = find$3(this._overlayContainers, function(c) {
+  var container = find(this._overlayContainers, function(c) {
     return c.element === element;
   });
 
@@ -56696,14 +57048,14 @@ Overlays.prototype._addOverlay = function(overlay) {
 
   // create proper html elements from
   // overlay HTML strings
-  if (isString$5(html)) {
+  if (isString$1(html)) {
     html = domify(html);
   }
 
   overlayContainer = this._getOverlayContainer(element);
 
   htmlContainer = domify('<div class="djs-overlay" data-overlay-id="' + id + '">');
-  assign$4(htmlContainer, { position: 'absolute' });
+  assign$1(htmlContainer, { position: 'absolute' });
 
   htmlContainer.appendChild(html);
 
@@ -56741,8 +57093,8 @@ Overlays.prototype._updateOverlayVisibilty = function(overlay, viewbox) {
     visible = false;
   } else if (show) {
     if (
-      (isDefined$3(minZoom) && minZoom > viewbox.scale) ||
-      (isDefined$3(maxZoom) && maxZoom < viewbox.scale)
+      (isDefined(minZoom) && minZoom > viewbox.scale) ||
+      (isDefined(maxZoom) && maxZoom < viewbox.scale)
     ) {
       visible = false;
     }
@@ -56772,16 +57124,16 @@ Overlays.prototype._updateOverlayScale = function(overlay, viewbox) {
       maxScale = shouldScale.max;
     }
 
-    if (isDefined$3(minScale) && viewbox.scale < minScale) {
+    if (isDefined(minScale) && viewbox.scale < minScale) {
       scale = (1 / viewbox.scale || 1) * minScale;
     }
 
-    if (isDefined$3(maxScale) && viewbox.scale > maxScale) {
+    if (isDefined(maxScale) && viewbox.scale > maxScale) {
       scale = (1 / viewbox.scale || 1) * maxScale;
     }
   }
 
-  if (isDefined$3(scale)) {
+  if (isDefined(scale)) {
     transform = 'scale(' + scale + ',' + scale + ')';
   }
 
@@ -56793,7 +57145,7 @@ Overlays.prototype._updateOverlaysVisibilty = function(viewbox) {
 
   var self = this;
 
-  forEach$6(this._overlays, function(overlay) {
+  forEach$1(this._overlays, function(overlay) {
     self._updateOverlayVisibilty(overlay, viewbox);
   });
 };
@@ -56830,7 +57182,7 @@ Overlays.prototype._init = function() {
     var element = e.element;
     var overlays = self.get({ element: element });
 
-    forEach$6(overlays, function(o) {
+    forEach$1(overlays, function(o) {
       self.remove(o.id);
     });
 
@@ -56854,7 +57206,7 @@ Overlays.prototype._init = function() {
     var container = self._getOverlayContainer(element, true);
 
     if (container) {
-      forEach$6(container.overlays, function(overlay) {
+      forEach$1(container.overlays, function(overlay) {
         self._updateOverlay(overlay);
       });
 
@@ -56891,7 +57243,7 @@ function createRoot$1(parentNode) {
     '<div class="djs-overlay-container" />'
   );
 
-  assign$4(root, {
+  assign$1(root, {
     position: 'absolute',
     width: 0,
     height: 0
@@ -56903,7 +57255,7 @@ function createRoot$1(parentNode) {
 }
 
 function setPosition$1(el, x, y) {
-  assign$4(el, { left: x + 'px', top: y + 'px' });
+  assign$1(el, { left: x + 'px', top: y + 'px' });
 }
 
 /**
@@ -56936,7 +57288,7 @@ var OverlaysModule = {
 /**
  * @typedef {import('didi').Injector} Injector
  *
- * @typedef {import('../../core/Canvas').default} Canvas
+ * @typedef {import('../../core/Canvas.js').default} Canvas
  */
 
 /**
@@ -57040,7 +57392,7 @@ function DrilldownBreadcrumbs(eventBus, elementRegistry, canvas) {
     var shape = event.element,
         businessObject = getBusinessObject(shape);
 
-    var isPresent = find$2(businessObjectParents, function(element) {
+    var isPresent = find(businessObjectParents, function(element) {
       return element === businessObject;
     });
 
@@ -57084,14 +57436,7 @@ function DrilldownBreadcrumbs(eventBus, elementRegistry, canvas) {
         return [];
       }
 
-      var title = escapeHTML(parent.name || parent.id);
-      var link = domify('<li><span class="bjs-crumb"><a title="' + title + '">' + title + '</a></span></li>');
-
-      link.addEventListener('click', function() {
-        canvas.setRootElement(parentPlane);
-      });
-
-      return link;
+      return [ { parent: parent, parentPlane: parentPlane } ];
     });
 
     breadcrumbs.innerHTML = '';
@@ -57101,8 +57446,39 @@ function DrilldownBreadcrumbs(eventBus, elementRegistry, canvas) {
 
     containerClasses.toggle(OPEN_CLASS, visible);
 
-    path.forEach(function(element) {
-      breadcrumbs.appendChild(element);
+    path.forEach(function(entry, index) {
+      var parent = entry.parent,
+          parentPlane = entry.parentPlane,
+          title = escapeHTML(parent.name || parent.id);
+
+      // the last crumb represents the current plane; render it as
+      // plain, non-interactive text
+      var isCurrent = index === path.length - 1;
+
+      var crumb;
+
+      if (isCurrent) {
+        crumb = domify(
+          '<li><span class="bjs-crumb" title="' + title + '">' + title + '</span></li>'
+        );
+      } else {
+
+        // render navigable crumbs as local links so they are focusable
+        // and keyboard-operable
+        var href = '#' + escapeHTML(parent.id);
+
+        crumb = domify(
+          '<li><a class="bjs-crumb" href="' + href + '" title="' + title + '">' + title + '</a></li>'
+        );
+
+        crumb.addEventListener('click', function(event) {
+          event.preventDefault();
+
+          canvas.setRootElement(parentPlane);
+        });
+      }
+
+      breadcrumbs.appendChild(crumb);
     });
   }
 
@@ -57763,7 +58139,7 @@ function isClass(fn) {
  *
  * @return {boolean}
  */
-function isArray$4(obj) {
+function isArray$1(obj) {
   return Array.isArray(obj);
 }
 
@@ -57790,7 +58166,7 @@ function hasOwnProp(obj, prop) {
  */
 function annotate(...args) {
 
-  if (args.length === 1 && isArray$4(args[0])) {
+  if (args.length === 1 && isArray$1(args[0])) {
     args = args[0];
   }
 
@@ -57816,6 +58192,8 @@ function annotate(...args) {
 // - can't reliably auto-annotate constructor; we'll match the
 // first constructor(...) pattern found which may be the one
 // of a nested class, too.
+//
+// - can't parse default values containing "," or ")"
 
 const CONSTRUCTOR_ARGS = /constructor\s*[^(]*\(\s*([^)]*)\)/m;
 const FN_ARGS = /^(?:async\s+)?(?:function\s*[^(]*)?(?:\(\s*([^)]*)\)|(\w+))/m;
@@ -57843,7 +58221,11 @@ function parseAnnotations(fn) {
 
   return args && args.split(',').map(arg => {
     const argMatch = arg.match(FN_ARG);
-    return (argMatch && argMatch[1] || arg).trim();
+    const [ argName, defaultValue ] = arg.replace(FN_ARG, '').split('=');
+    const name = (argMatch && argMatch[1] || argName).trim();
+
+    // arguments with default values are optional, i.e. `a.b = 1` => `a.b?`
+    return defaultValue !== undefined && !name.endsWith('?') ? name + '?' : name;
   }) || [];
 }
 
@@ -57865,13 +58247,13 @@ function Injector(modules, _parent) {
 
   const parent = _parent || /** @type InjectorContext */ ({
     get: function(name, strict) {
+      if (strict === false) {
+        return undefined;
+      }
+
       currentlyResolving.push(name);
 
-      if (strict === false) {
-        return null;
-      } else {
-        throw error(`No provider for "${ name }"!`);
-      }
+      throw error(`No provider for "${ name }"!`);
     }
   });
 
@@ -57891,18 +58273,34 @@ function Injector(modules, _parent) {
    * Return a named service.
    *
    * @param {string} name
-   * @param {boolean} [strict=true] if false, resolve missing services to null
+   * @param {boolean} [strict=true] if false, resolve missing services to undefined
    *
    * @return {any}
    */
   function get(name, strict) {
+    const optionalIdx = name.lastIndexOf('?');
+
+    // optional chaining, i.e. `a.b?.c`
+    if (optionalIdx !== -1) {
+      const pivot = get(name.slice(0, optionalIdx), false);
+      const path = name.slice(optionalIdx + 2);
+
+      if (path && pivot == null) {
+        return undefined;
+      }
+
+      return path ? path.split('.').reduce((pivot, key) => pivot[key], pivot) : pivot;
+    }
+
     if (!providers[name] && name.includes('.')) {
 
       const parts = name.split('.');
-      let pivot = get(/** @type { string } */ (parts.shift()));
+      let pivot = get(/** @type { string } */ (parts.shift()), strict);
 
       while (parts.length) {
-        pivot = pivot[/** @type { string } */ (parts.shift())];
+        const key = /** @type { string } */ (parts.shift());
+
+        pivot = strict === false ? pivot?.[key] : pivot[key];
       }
 
       return pivot;
@@ -57935,7 +58333,7 @@ function Injector(modules, _parent) {
     }
 
     if (typeof fn !== 'function') {
-      if (isArray$4(fn)) {
+      if (isArray$1(fn)) {
         fn = annotate(fn.slice());
       } else {
         throw error(`Cannot invoke "${ fn }". Expected a function!`);
@@ -57947,11 +58345,9 @@ function Injector(modules, _parent) {
      */
     const inject = fn.$inject || parseAnnotations(fn);
     const dependencies = inject.map(dep => {
-      if (hasOwnProp(locals, dep)) {
-        return locals[dep];
-      } else {
-        return get(dep);
-      }
+      const local = dep.replace(/\?$/, '');
+
+      return hasOwnProp(locals, local) ? locals[local] : get(dep);
     });
 
     return {
@@ -58234,7 +58630,7 @@ function Injector(modules, _parent) {
 // helpers ///////////////
 
 function arrayUnwrap(type, value) {
-  if (type !== 'value' && isArray$4(value)) {
+  if (type !== 'value' && isArray$1(value)) {
     value = annotate(value.slice());
   }
 
@@ -58242,8 +58638,8 @@ function arrayUnwrap(type, value) {
 }
 
 /**
- * @typedef {import('../core/EventBus').default} EventBus
- * @typedef {import('./Styles').default} Styles
+ * @typedef {import('../core/EventBus.js').default} EventBus
+ * @typedef {import('./Styles.js').default} Styles
  */
 
 // apply default renderer with lowest possible priority
@@ -58289,9 +58685,9 @@ DefaultRenderer.prototype.drawShape = function drawShape(visuals, element, attrs
   });
 
   if (isFrameElement$1(element)) {
-    attr$1(rect, assign$6({}, this.FRAME_STYLE, attrs || {}));
+    attr$1(rect, assign$2({}, this.FRAME_STYLE, attrs || {}));
   } else {
-    attr$1(rect, assign$6({}, this.SHAPE_STYLE, attrs || {}));
+    attr$1(rect, assign$2({}, this.SHAPE_STYLE, attrs || {}));
   }
 
   append(visuals, rect);
@@ -58304,7 +58700,7 @@ DefaultRenderer.prototype.drawShape = function drawShape(visuals, element, attrs
  */
 DefaultRenderer.prototype.drawConnection = function drawConnection(visuals, connection, attrs) {
 
-  var line = createLine(connection.waypoints, assign$6({}, this.CONNECTION_STYLE, attrs || {}));
+  var line = createLine(connection.waypoints, assign$2({}, this.CONNECTION_STYLE, attrs || {}));
   append(visuals, line);
 
   return line;
@@ -58386,7 +58782,7 @@ function Styles() {
   this.cls = function(className, traits, additionalAttrs) {
     var attrs = this.style(traits, additionalAttrs);
 
-    return assign$6(attrs, { 'class': className });
+    return assign$2(attrs, { 'class': className });
   };
 
   /**
@@ -58400,16 +58796,16 @@ function Styles() {
    */
   this.style = function(traits, additionalAttrs) {
 
-    if (!isArray$8(traits) && !additionalAttrs) {
+    if (!isArray$3(traits) && !additionalAttrs) {
       additionalAttrs = traits;
       traits = [];
     }
 
-    var attrs = reduce$2(traits, function(attrs, t) {
-      return assign$6(attrs, defaultTraits[t] || {});
+    var attrs = reduce(traits, function(attrs, t) {
+      return assign$2(attrs, defaultTraits[t] || {});
     }, {});
 
-    return additionalAttrs ? assign$6(attrs, additionalAttrs) : attrs;
+    return additionalAttrs ? assign$2(attrs, additionalAttrs) : attrs;
   };
 
 
@@ -58424,12 +58820,12 @@ function Styles() {
    * @return {Object} the style definition
    */
   this.computeStyle = function(custom, traits, defaultStyles) {
-    if (!isArray$8(traits)) {
+    if (!isArray$3(traits)) {
       defaultStyles = traits;
       traits = [];
     }
 
-    return self.style(traits || [], assign$6({}, defaultStyles, custom || {}));
+    return self.style(traits || [], assign$2({}, defaultStyles, custom || {}));
   };
 }
 
@@ -58443,10 +58839,12 @@ var DrawModule = {
 };
 
 /**
- * @typedef {import('./Types').ConnectionLike} ConnectionLike
- * @typedef {import('./Types').RootLike} RootLike
- * @typedef {import('./Types').ParentLike } ParentLike
- * @typedef {import('./Types').ShapeLike} ShapeLike
+ * @typedef {import('./Types.js').ConnectionLike} ConnectionLike
+ * @typedef {import('./Types.js').RootLike} RootLike
+ * @typedef {import('./Types.js').ParentLike } ParentLike
+ * @typedef {import('./Types.js').ShapeLike} ShapeLike
+ *
+ * @typedef {ShapeLike|ConnectionLike|RootLike|string} ElementOrIdentifier
  *
  * @typedef { {
  *   container?: HTMLElement;
@@ -58473,15 +58871,15 @@ var DrawModule = {
  *   outer: Dimensions;
  * } & Rect } CanvasViewbox
  *
- * @typedef {import('./ElementRegistry').default} ElementRegistry
- * @typedef {import('./EventBus').default} EventBus
- * @typedef {import('./GraphicsFactory').default} GraphicsFactory
+ * @typedef {import('./ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('./EventBus.js').default} EventBus
+ * @typedef {import('./GraphicsFactory.js').default} GraphicsFactory
  *
- * @typedef {import('../util/Types').Dimensions} Dimensions
- * @typedef {import('../util/Types').Point} Point
- * @typedef {import('../util/Types').Rect} Rect
- * @typedef {import('../util/Types').RectTRBL} RectTRBL
- * @typedef {import('../util/Types').ScrollDelta} ScrollDelta
+ * @typedef {import('../util/Types.js').Dimensions} Dimensions
+ * @typedef {import('../util/Types.js').Point} Point
+ * @typedef {import('../util/Types.js').Rect} Rect
+ * @typedef {import('../util/Types.js').RectTRBL} RectTRBL
+ * @typedef {import('../util/Types.js').ScrollDelta} ScrollDelta
  */
 
 function round(number, resolution) {
@@ -58489,7 +58887,7 @@ function round(number, resolution) {
 }
 
 function ensurePx(number) {
-  return isNumber$1(number) ? number + 'px' : number;
+  return isNumber(number) ? number + 'px' : number;
 }
 
 function findRoot(element) {
@@ -58510,7 +58908,7 @@ function findRoot(element) {
  */
 function createContainer(options) {
 
-  options = assign$6({}, { width: '100%', height: '100%' }, options);
+  options = assign$2({}, { width: '100%', height: '100%' }, options);
 
   const container = options.container || document.body;
 
@@ -58518,9 +58916,9 @@ function createContainer(options) {
   // this way we can always get the correct container size
   // (this is impossible for <svg> elements at the moment)
   const parent = document.createElement('div');
-  parent.setAttribute('class', 'djs-container djs-parent');
+  parent.setAttribute('class', 'djs-container djs-parent bio-theme-parent');
 
-  assign$4(parent, {
+  assign$1(parent, {
     position: 'relative',
     overflow: 'hidden',
     width: ensurePx(options.width),
@@ -58671,8 +59069,15 @@ Canvas.prototype._init = function(config) {
   // debounce canvas.viewbox.changed events when deferUpdate is set
   // to help with potential performance issues
   if (config.deferUpdate) {
-    this._viewboxChanged = debounce(bind$2(this._viewboxChanged, this), 300);
+    this._viewboxChanged = debounce(this._viewboxChanged, 300);
   }
+
+  /**
+   * Schedule focus restoration.
+   *
+   * @type {import('min-dash').DebouncedFunction<typeof this.restoreFocus>}
+   */
+  this._restoreFocus = debounce(this._restoreFocus, 0);
 
   eventBus.on('diagram.init', () => {
 
@@ -58712,6 +59117,8 @@ Canvas.prototype._init = function(config) {
 };
 
 Canvas.prototype._destroy = function() {
+  this._restoreFocus.cancel();
+
   this._eventBus.fire('canvas.destroy', {
     svg: this._svg,
     viewport: this._viewport
@@ -58775,9 +59182,17 @@ Canvas.prototype.focus = function() {
 };
 
 /**
-* Sets focus on the canvas SVG element if `document.body` is currently focused.
-*/
+ * Restores focus on the canvas SVG element if `document.body` is
+ * currently focused.
+ *
+ * Safely executes on the next render cycle - never prevents pending
+ * (in flight) user clicks.
+ */
 Canvas.prototype.restoreFocus = function() {
+  this._restoreFocus();
+};
+
+Canvas.prototype._restoreFocus = function() {
   if (document.activeElement === document.body) {
     this.focus();
   }
@@ -58849,7 +59264,7 @@ Canvas.prototype.getLayer = function(name, index) {
  * @return {number}
  */
 Canvas.prototype._getChildIndex = function(index) {
-  return reduce$2(this._layers, function(childIndex, layer) {
+  return reduce(this._layers, function(childIndex, layer) {
     if (layer.visible && index >= layer.index) {
       childIndex++;
     }
@@ -58979,26 +59394,40 @@ Canvas.prototype.getActiveLayer = function() {
 
 
 /**
- * Returns the plane which contains the given element.
+ * Returns the plane which contains the given element(s).
  *
- * @param {ShapeLike|ConnectionLike|string} element The element or its ID.
+ * If multiple elements are passed, the shared plane is returned
+ * (or undefined if no shared plane exists).
+ *
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} element
  *
  * @return {RootLike|undefined} The root of the element.
  */
 Canvas.prototype.findRoot = function(element) {
-  if (typeof element === 'string') {
-    element = this._elementRegistry.get(element);
+
+  const elements = this._resolveElements(element);
+
+  let root;
+
+  for (const element of elements) {
+    const plane = this._findPlaneForRoot(
+      findRoot(element)
+    );
+
+    if (!plane) {
+      return;
+    }
+
+    if (root && plane.rootElement !== root) {
+
+      // no shared root
+      return undefined;
+    }
+
+    root = plane.rootElement;
   }
 
-  if (!element) {
-    return;
-  }
-
-  const plane = this._findPlaneForRoot(
-    findRoot(element)
-  ) || {};
-
-  return plane.rootElement;
+  return root;
 };
 
 /**
@@ -59013,11 +59442,38 @@ Canvas.prototype.getRootElements = function() {
 };
 
 Canvas.prototype._findPlaneForRoot = function(rootElement) {
-  return find$3(this._planes, function(plane) {
+  return find(this._planes, function(plane) {
     return plane.rootElement === rootElement;
   });
 };
 
+/**
+ * @param {ElementOrIdentifier} element
+ *
+ * @return {ShapeLike|ConnectionLike|RootLike|undefined}
+ */
+Canvas.prototype._resolveElement = function(element) {
+
+  if (typeof element === 'string') {
+    return this._elementRegistry.get(element);
+  }
+
+  return element;
+};
+
+/**
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} elements
+ *
+ * @return {Array<ShapeLike|ConnectionLike|RootLike>}
+ */
+Canvas.prototype._resolveElements = function(elements) {
+
+  if (!isArray$3(elements)) {
+    elements = [ elements ];
+  }
+
+  return elements.map(element => this._resolveElement(element)).filter(Boolean);
+};
 
 /**
  * Returns the html element that encloses the
@@ -59035,9 +59491,7 @@ Canvas.prototype.getContainer = function() {
 Canvas.prototype._updateMarker = function(element, marker, add) {
   let container;
 
-  if (!element.id) {
-    element = this._elementRegistry.get(element);
-  }
+  element = this._resolveElement(element);
 
   element.markers = element.markers || new Set();
 
@@ -59048,7 +59502,7 @@ Canvas.prototype._updateMarker = function(element, marker, add) {
     return;
   }
 
-  forEach$6([ container.gfx, container.secondaryGfx ], function(gfx) {
+  forEach$1([ container.gfx, container.secondaryGfx ], function(gfx) {
     if (gfx) {
 
       // invoke either addClass or removeClass based on mode
@@ -59120,9 +59574,7 @@ Canvas.prototype.removeMarker = function(element, marker) {
  * @param {string} marker The marker.
  */
 Canvas.prototype.hasMarker = function(element, marker) {
-  if (!element.id) {
-    element = this._elementRegistry.get(element);
-  }
+  element = this._resolveElement(element);
 
   if (!element.markers) {
     return false;
@@ -59219,9 +59671,7 @@ Canvas.prototype.addRootElement = function(rootElement) {
  */
 Canvas.prototype.removeRootElement = function(rootElement) {
 
-  if (typeof rootElement === 'string') {
-    rootElement = this._elementRegistry.get(rootElement);
-  }
+  rootElement = this._resolveElement(rootElement);
 
   const plane = this._findPlaneForRoot(rootElement);
 
@@ -59349,7 +59799,7 @@ Canvas.prototype._ensureValid = function(type, element) {
 
   const requiredAttrs = REQUIRED_MODEL_ATTRS[type];
 
-  const valid = every$2(requiredAttrs, function(attr) {
+  const valid = every(requiredAttrs, function(attr) {
     return typeof element[attr] !== 'undefined';
   });
 
@@ -59706,7 +60156,7 @@ Canvas.prototype.scroll = function(delta) {
 
   if (delta) {
     this._changeViewbox(function() {
-      delta = assign$6({ dx: 0, dy: 0 }, delta || {});
+      delta = assign$2({ dx: 0, dy: 0 }, delta || {});
 
       matrix = this._svg.createSVGMatrix().translate(delta.dx, delta.dy).multiply(matrix);
 
@@ -59718,34 +60168,44 @@ Canvas.prototype.scroll = function(delta) {
 };
 
 /**
- * Scrolls the viewbox to contain the given element.
+ * Scrolls the viewbox to contain the given element or elements.
  * Optionally specify a padding to be applied to the edges.
  *
- * @param {ShapeLike|ConnectionLike|string} element The element to scroll to or its ID.
+ * The canvas navigates to the shared root of the element(s). If no shared
+ * root can be found, no navigation is performed.
+ *
+ * @param {ElementOrIdentifier|ElementOrIdentifier[]} element The element(s) to scroll to or their ID(s).
  * @param {RectTRBL|number} [padding=100] The padding to be applied. Can also specify top, bottom, left and right.
  */
 Canvas.prototype.scrollToElement = function(element, padding) {
   let defaultPadding = 100;
 
-  if (typeof element === 'string') {
-    element = this._elementRegistry.get(element);
+  const elements = this._resolveElements(element);
+
+  if (!elements.length) {
+    return;
   }
 
-  // set to correct rootElement
-  const rootElement = this.findRoot(element);
+  const rootElement = this.findRoot(elements);
+
+  if (!rootElement) {
+    return;
+  }
 
   if (rootElement !== this.getRootElement()) {
     this.setRootElement(rootElement);
   }
 
-  // element is rootElement, do not change viewport
-  if (rootElement === element) {
+  const visibleElements = elements.filter(e => e != rootElement);
+
+  if (!visibleElements.length) {
     return;
   }
 
   if (!padding) {
     padding = {};
   }
+
   if (typeof padding === 'number') {
     defaultPadding = padding;
   }
@@ -59757,7 +60217,7 @@ Canvas.prototype.scrollToElement = function(element, padding) {
     left: padding.left || defaultPadding
   };
 
-  const elementBounds = getBBox(element),
+  const elementBounds = getBBox(visibleElements),
         elementTrbl = asTRBL(elementBounds),
         viewboxBounds = this.viewbox(),
         zoom = this.zoom();
@@ -59905,7 +60365,7 @@ Canvas.prototype._setZoom = function(scale, center) {
   const currentScale = currentMatrix.a;
 
   if (center) {
-    centerPoint = assign$6(point, center);
+    centerPoint = assign$2(point, center);
 
     // revert applied viewport transformations
     originalPoint = centerPoint.matrixTransform(currentMatrix.inverse());
@@ -59996,9 +60456,9 @@ Canvas.prototype.resized = function() {
 var ELEMENT_ID = 'data-element-id';
 
 /**
- * @typedef {import('./Types').ElementLike} ElementLike
+ * @typedef {import('./Types.js').ElementLike} ElementLike
  *
- * @typedef {import('./EventBus').default} EventBus
+ * @typedef {import('./EventBus.js').default} EventBus
  *
  * @typedef { (element: ElementLike, gfx: SVGElement) => boolean|any } ElementRegistryFilterCallback
  * @typedef { (element: ElementLike, gfx: SVGElement) => any } ElementRegistryForEachCallback
@@ -60411,11 +60871,11 @@ function EventBus() {
  *
  * Returning anything but `undefined` from a listener will stop the listener propagation.
  *
- * @template T
+ * @template {keyof EventMap} EventName
  *
- * @param {string|string[]} events to subscribe to
+ * @param {EventName} events to subscribe to
  * @param {number} [priority=1000] listen priority
- * @param {EventBusEventCallback<T>} callback
+ * @param {EventBusEventCallback<EventMap[EventName]>} callback
  * @param {any} [that] callback context
  */
 /**
@@ -60430,31 +60890,31 @@ function EventBus() {
  *
  * Returning anything but `undefined` from a listener will stop the listener propagation.
  *
- * @template {keyof EventMap} EventName
+ * @template T
  *
- * @param {EventName} events to subscribe to
+ * @param {string|string[]} events to subscribe to
  * @param {number} [priority=1000] listen priority
- * @param {EventBusEventCallback<EventMap[EventName]>} callback
+ * @param {EventBusEventCallback<T>} callback
  * @param {any} [that] callback context
  */
 EventBus.prototype.on = function(events, priority, callback, that) {
 
-  events = isArray$8(events) ? events : [ events ];
+  events = isArray$3(events) ? events : [ events ];
 
-  if (isFunction$4(priority)) {
+  if (isFunction$1(priority)) {
     that = callback;
     callback = priority;
     priority = DEFAULT_PRIORITY$1;
   }
 
-  if (!isNumber$1(priority)) {
+  if (!isNumber(priority)) {
     throw new Error('priority must be a number');
   }
 
   var actualCallback = callback;
 
   if (that) {
-    actualCallback = bind$2(callback, that);
+    actualCallback = bind$1(callback, that);
 
     // make sure we remember and are able to remove
     // bound callbacks via {@link #off} using the original
@@ -60478,16 +60938,6 @@ EventBus.prototype.on = function(events, priority, callback, that) {
  *
  * Register an event listener that is called only once.
  *
- * @template T
- *
- * @param {string|string[]} events to subscribe to
- * @param {number} [priority=1000] the listen priority
- * @param {EventBusEventCallback<T>} callback
- * @param {any} [that] callback context
- */
-/**
- * Register an event listener that is called only once.
- *
  * @template {keyof EventMap} EventName
  *
  * @param {EventName} events to subscribe to
@@ -60495,16 +60945,26 @@ EventBus.prototype.on = function(events, priority, callback, that) {
  * @param {EventBusEventCallback<EventMap[EventName]>} callback
  * @param {any} [that] callback context
  */
+/**
+ * Register an event listener that is called only once.
+ *
+ * @template T
+ *
+ * @param {string|string[]} events to subscribe to
+ * @param {number} [priority=1000] the listen priority
+ * @param {EventBusEventCallback<T>} callback
+ * @param {any} [that] callback context
+ */
 EventBus.prototype.once = function(events, priority, callback, that) {
   var self = this;
 
-  if (isFunction$4(priority)) {
+  if (isFunction$1(priority)) {
     that = callback;
     callback = priority;
     priority = DEFAULT_PRIORITY$1;
   }
 
-  if (!isNumber$1(priority)) {
+  if (!isNumber(priority)) {
     throw new Error('priority must be a number');
   }
 
@@ -60537,7 +60997,7 @@ EventBus.prototype.once = function(events, priority, callback, that) {
  */
 EventBus.prototype.off = function(events, callback) {
 
-  events = isArray$8(events) ? events : [ events ];
+  events = isArray$3(events) ? events : [ events ];
 
   var self = this;
 
@@ -60862,7 +61322,7 @@ InternalEvent.prototype.preventDefault = function() {
 };
 
 InternalEvent.prototype.init = function(data) {
-  assign$6(this, data || {});
+  assign$2(this, data || {});
 };
 
 
@@ -60879,12 +61339,12 @@ function invokeFunction(fn, args) {
 }
 
 /**
- * @typedef {import('./Types').ConnectionLike} ConnectionLike
- * @typedef {import('./Types').ElementLike} ElementLike
- * @typedef {import('./Types').ShapeLike} ShapeLike
+ * @typedef {import('./Types.js').ConnectionLike} ConnectionLike
+ * @typedef {import('./Types.js').ElementLike} ElementLike
+ * @typedef {import('./Types.js').ShapeLike} ShapeLike
  *
- * @typedef {import('./ElementRegistry').default} ElementRegistry
- * @typedef {import('./EventBus').default} EventBus
+ * @typedef {import('./ElementRegistry.js').default} ElementRegistry
+ * @typedef {import('./EventBus.js').default} EventBus
  */
 
 /**
@@ -61022,7 +61482,7 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
       elementRegistry = this._elementRegistry,
       parents;
 
-  parents = reduce$2(elements, function(map, e) {
+  parents = reduce(elements, function(map, e) {
 
     if (e.parent) {
       map[e.parent.id] = e.parent;
@@ -61033,7 +61493,7 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
 
   // update all parents of changed and reorganized their children
   // in the correct order (as indicated in our model)
-  forEach$6(parents, function(parent) {
+  forEach$1(parents, function(parent) {
 
     var children = parent.children;
 
@@ -61043,10 +61503,21 @@ GraphicsFactory.prototype.updateContainments = function(elements) {
 
     var childrenGfx = self._getChildrenContainer(parent);
 
-    forEach$6(children.slice().reverse(), function(child) {
-      var childGfx = elementRegistry.getGraphics(child);
+    // only (re-)insert children that are not already in their expected
+    // position; needlessly detaching and re-attaching siblings that did
+    // not move breaks in-progress pointer interactions (the browser drops
+    // the native `click` when the moused-down node is momentarily removed)
+    // and causes unnecessary DOM churn
+    var expected = childrenGfx.firstChild;
 
-      prependTo(childGfx.parentNode, childrenGfx);
+    forEach$1(children, function(child) {
+      var childGfx = elementRegistry.getGraphics(child).parentNode;
+
+      if (childGfx === expected) {
+        expected = expected.nextSibling;
+      } else {
+        childrenGfx.insertBefore(childGfx, expected);
+      }
     });
   });
 };
@@ -61160,7 +61631,7 @@ GraphicsFactory.prototype.remove = function(element) {
 function prependTo(newNode, parentNode, siblingNode) {
   var node = siblingNode || parentNode.firstChild;
 
-  // do not prepend node to itself to prevent IE from crashing
+  // do not prepend node to itself
   // https://github.com/bpmn-io/bpmn-js/issues/746
   if (newNode === node) {
     return;
@@ -61327,44 +61798,44 @@ function Diagram(options, injector) {
  *
  * Resolves a diagram service.
  *
- * @template T
- *
- * @param {string} name The name of the service to get.
- *
- * @return {T}
- */
-/**
- * @overlord
- *
- * Resolves a diagram service.
- *
- * @template T
- *
- * @param {string} name The name of the service to get.
- * @param {true} strict If false, resolve missing services to null.
- *
- * @return {T}
- */
-/**
- * @overlord
- *
- * Resolves a diagram service.
- *
- * @template T
- *
- * @param {string} name The name of the service to get.
- * @param {boolean} strict If false, resolve missing services to null.
- *
- * @return {T|null}
- */
-/**
- * Resolves a diagram service.
- *
  * @template {keyof ServiceMap} Name
  *
  * @param {Name} name The name of the service to get.
  *
  * @return {ServiceMap[Name]}
+ */
+/**
+ * @overlord
+ *
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ * @param {true} strict If true, throw if the service is missing.
+ *
+ * @return {T}
+ */
+/**
+ * @overlord
+ *
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ * @param {boolean} strict If false, resolve missing services to undefined.
+ *
+ * @return {T|undefined}
+ */
+/**
+ * Resolves a diagram service.
+ *
+ * @template T
+ *
+ * @param {string} name The name of the service to get.
+ *
+ * @return {T}
  */
 Diagram.prototype.get = function(name, strict) {
   return this._injector.get(name, strict);
@@ -61412,231 +61883,6 @@ Diagram.prototype.destroy = function() {
 Diagram.prototype.clear = function() {
   this.get('eventBus').fire('diagram.clear');
 };
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$4 = Object.prototype.toString;
-
-function isString$3(obj) {
-  return nativeToString$4.call(obj) === '[object String]';
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$3(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$3 = Object.prototype.toString;
-const nativeHasOwnProperty$3 = Object.prototype.hasOwnProperty;
-
-function isUndefined$5(obj) {
-  return obj === undefined;
-}
-
-function isDefined$1(obj) {
-  return obj !== undefined;
-}
-
-function isNil$2(obj) {
-  return obj == null;
-}
-
-function isArray$3(obj) {
-  return nativeToString$3.call(obj) === '[object Array]';
-}
-
-function isObject$2(obj) {
-  return nativeToString$3.call(obj) === '[object Object]';
-}
-
-function isString$2(obj) {
-  return nativeToString$3.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$3(target, key) {
-  return !isNil$2(target) && nativeHasOwnProperty$3.call(target, key);
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$3(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$5(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$3(collection) ? toNum$3 : identity$3;
-
-  for (let key in collection) {
-
-    if (has$3(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-function identity$3(arg) {
-  return arg;
-}
-
-function toNum$3(arg) {
-  return Number(arg);
-}
-
-/**
- * Bind function against target <this>.
- *
- * @param  {Function} fn
- * @param  {Object}   target
- *
- * @return {Function} bound function
- */
-function bind(fn, target) {
-  return fn.bind(target);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$2(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Sets a nested property of a given object to the specified value.
- *
- * This mutates the object and returns it.
- *
- * @template T
- *
- * @param {T} target The target of the set operation.
- * @param {(string|number)[]} path The path to the nested value.
- * @param {any} value The value to set.
- *
- * @return {T}
- */
-function set$1(target, path, value) {
-
-  let currentTarget = target;
-
-  forEach$3(path, function(key, idx) {
-
-    if (typeof key !== 'number' && typeof key !== 'string') {
-      throw new Error('illegal key type: ' + typeof key + '. Key should be of type number or string.');
-    }
-
-    if (key === 'constructor') {
-      throw new Error('illegal key: constructor');
-    }
-
-    if (key === '__proto__') {
-      throw new Error('illegal key: __proto__');
-    }
-
-    let nextKey = path[idx + 1];
-    let nextTarget = currentTarget[key];
-
-    if (isDefined$1(nextKey) && isNil$2(nextTarget)) {
-      nextTarget = currentTarget[key] = isNaN(+nextKey) ? {} : [];
-    }
-
-    if (isUndefined$5(nextKey)) {
-      if (isUndefined$5(value)) {
-        delete currentTarget[key];
-      } else {
-        currentTarget[key] = value;
-      }
-    } else {
-      currentTarget = nextTarget;
-    }
-  });
-
-  return target;
-}
-
-/**
- * Pick properties from the given target.
- *
- * @template T
- * @template {any[]} V
- *
- * @param {T} target
- * @param {V} properties
- *
- * @return Pick<T, V>
- */
-function pick(target, properties) {
-
-  let result = {};
-
-  let obj = Object(target);
-
-  forEach$3(properties, function(prop) {
-
-    if (prop in obj) {
-      result[prop] = target[prop];
-    }
-  });
-
-  return result;
-}
 
 /**
  * Moddle base element.
@@ -61778,7 +62024,7 @@ Factory.prototype.createType = function(descriptor) {
       prototype = Object.create(Base.prototype);
 
   // initialize default values
-  forEach$3(descriptor.properties, function(p) {
+  forEach$1(descriptor.properties, function(p) {
     if (!p.isMany && p.default !== undefined) {
       prototype[p.name] = p.default;
     }
@@ -61799,7 +62045,7 @@ Factory.prototype.createType = function(descriptor) {
     props.define(this, '$attrs', { value: {} });
     props.define(this, '$parent', { writable: true });
 
-    forEach$3(attrs, bind(function(val, key) {
+    forEach$1(attrs, bind$1(function(val, key) {
       this.set(key, val);
     }, this));
   }
@@ -61818,23 +62064,23 @@ Factory.prototype.createType = function(descriptor) {
 /**
  * Built-in moddle types
  */
-var BUILTINS = {
+var BUILTINS = assign$2(Object.create(null), {
   String: true,
   Boolean: true,
   Integer: true,
   Real: true,
   Element: true
-};
+});
 
 /**
  * Converters for built-in types from string representations
  */
-var TYPE_CONVERTERS = {
+var TYPE_CONVERTERS = assign$2(Object.create(null), {
   String: function(s) { return s; },
   Boolean: function(s) { return s === 'true'; },
   Integer: function(s) { return parseInt(s, 10); },
   Real: function(s) { return parseFloat(s); }
-};
+});
 
 /**
  * @typedef {'String'} StringType
@@ -62038,7 +62284,7 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, RegisteredTypeDef>}
    */
-  this.allTypesByName = {};
+  this.allTypesByName = Object.create(null);
 
   /**
    * @private
@@ -62050,7 +62296,7 @@ function DescriptorBuilder(nameNs) {
    * @private
    * @type {Record<string, PropertyDescriptor>}
    */
-  this.propertiesByName = {};
+  this.propertiesByName = Object.create(null);
 }
 
 /**
@@ -62284,7 +62530,7 @@ DescriptorBuilder.prototype.addTrait = function(t, inherited) {
     return;
   }
 
-  forEach$3(t.properties, bind(function(p) {
+  forEach$1(t.properties, bind$1(function(p) {
 
     // clone property to allow extensions
     p = assign$2({}, p, {
@@ -62364,12 +62610,12 @@ function Registry(packages, properties) {
    * @private
    * @type {Record<string, RegisteredPackage>} registered packages map
    */
-  this.packageMap = {};
+  this.packageMap = Object.create(null);
 
   /**
    * @type {Record<string,RegisteredTypeDef>}
    */
-  this.typeMap = {};
+  this.typeMap = Object.create(null);
 
   /**
    * @private
@@ -62383,7 +62629,7 @@ function Registry(packages, properties) {
    */
   this.properties = properties;
 
-  forEach$3(packages, bind(this.registerPackage, this));
+  forEach$1(packages, bind$1(this.registerPackage, this));
 }
 
 /**
@@ -62416,7 +62662,7 @@ Registry.prototype.registerPackage = function(pkg) {
   ensureAvailable(pkgMap, pkg, 'uri');
 
   // register types
-  forEach$3(pkg.types, bind(function(descriptor) {
+  forEach$1(pkg.types, bind$1(function(descriptor) {
     this.registerType(descriptor, pkg);
   }, this));
 
@@ -62435,15 +62681,15 @@ Registry.prototype.registerType = function(type, pkg) {
     superClass: (type.superClass || []).slice(),
     extends: (type.extends || []).slice(),
     properties: (type.properties || []).slice(),
-    meta: assign$2((type.meta || {}))
+    meta: assign$2({}, type.meta || {})
   });
 
   var ns = parseName(type.name, pkg.prefix),
       name = ns.name,
-      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = {};
+      /** @type {Record<string, RegisteredPropertyDef>} */ propertiesByName = Object.create(null);
 
   // parse properties
-  forEach$3(type.properties, bind(function(p) {
+  forEach$1(type.properties, bind$1(function(p) {
 
     // namespace property names
     var propertyNs = parseName(p.name, ns.prefix),
@@ -62469,7 +62715,7 @@ Registry.prototype.registerType = function(type, pkg) {
     propertiesByName: propertiesByName
   });
 
-  forEach$3(type.extends, bind(function(extendsName) {
+  forEach$1(type.extends, bind$1(function(extendsName) {
     var extendsNameNs = parseName(extendsName, ns.prefix);
 
     var extended = this.typeMap[extendsNameNs.name];
@@ -62540,12 +62786,12 @@ Registry.prototype.mapTypes = function(nsName, iterator, trait) {
     throw new Error('unknown type <' + nsName.name + '>');
   }
 
-  forEach$3(type.superClass, trait ? traverseTrait : traverseSuper);
+  forEach$1(type.superClass, trait ? traverseTrait : traverseSuper);
 
   // call iterator with (type, inherited=!trait)
   iterator(type, !trait);
 
-  forEach$3(type.traits, traverseTrait);
+  forEach$1(type.traits, traverseTrait);
 };
 
 /**
@@ -62626,7 +62872,7 @@ function Properties(model) {
  */
 Properties.prototype.set = function(target, name, value) {
 
-  if (!isString$2(name) || !name.length) {
+  if (!isString$1(name) || !name.length) {
     throw new TypeError('property name must be a non-empty string');
   }
 
@@ -62634,7 +62880,7 @@ Properties.prototype.set = function(target, name, value) {
 
   var propertyName = property && property.name;
 
-  if (isUndefined$4(value)) {
+  if (isUndefined$2(value)) {
 
     // unset the property, if the specified value is undefined;
     // delete from $attrs (for extensions) or the target itself
@@ -62768,7 +63014,7 @@ Properties.prototype.getProperty = function(target, name) {
   return null;
 };
 
-function isUndefined$4(val) {
+function isUndefined$2(val) {
   return typeof val === 'undefined';
 }
 
@@ -62900,7 +63146,7 @@ function Moddle(packages, config = {}) {
   /**
    * @type {Record<string,ModdleElementType>}
    */
-  this.typeCache = {};
+  this.typeCache = Object.create(null);
 
   /**
    * @type {Readonly<{readonly strict?: boolean}>}
@@ -62951,7 +63197,7 @@ Moddle.prototype.getType = function(descriptor) {
 
   var cache = this.typeCache;
 
-  var name = isString$2(descriptor) ? descriptor : descriptor.ns.name;
+  var name = isString$1(descriptor) ? descriptor : descriptor.ns.name;
 
   var type = cache[name];
 
@@ -63004,7 +63250,7 @@ Moddle.prototype.createAny = function(name, nsUri, properties) {
       return this[key];
     },
     set: function(key, value) {
-      set$1(this, [ key ], value);
+      set$2(this, [ key ], value);
     }
   };
 
@@ -63026,8 +63272,8 @@ Moddle.prototype.createAny = function(name, nsUri, properties) {
   this.properties.define(element, '$parent', { enumerable: false, writable: true });
   this.properties.define(element, '$instanceOf', { enumerable: false, writable: true });
 
-  forEach$3(properties, function(a, key) {
-    if (isObject$2(a) && a.value !== undefined) {
+  forEach$1(properties, function(a, key) {
+    if (isObject$1(a) && a.value !== undefined) {
       element[a.name] = a.value;
     } else {
       element[key] = a;
@@ -63107,264 +63353,6 @@ Moddle.prototype.getTypeDescriptor = function(type) {
   return this.registry.typeMap[type];
 };
 
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$2 = Object.prototype.toString;
-const nativeHasOwnProperty$2 = Object.prototype.hasOwnProperty;
-
-function isUndefined$3(obj) {
-  return obj === undefined;
-}
-
-function isNil$1(obj) {
-  return obj == null;
-}
-
-function isArray$2(obj) {
-  return nativeToString$2.call(obj) === '[object Array]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction$2(obj) {
-  const tag = nativeToString$2.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-function isString$1(obj) {
-  return nativeToString$2.call(obj) === '[object String]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$2(target, key) {
-  return !isNil$1(target) && nativeHasOwnProperty$2.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find$1(collection, matcher) {
-
-  const matchFn = toMatcher$1(matcher);
-
-  let match;
-
-  forEach$2(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Find element index in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {number | string | undefined}
- */
-function findIndex(collection, matcher) {
-
-  const matchFn = toMatcher$1(matcher);
-
-  let idx = isArray$2(collection) ? -1 : undefined;
-
-  forEach$2(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      idx = key;
-
-      return false;
-    }
-  });
-
-  return idx;
-}
-
-
-/**
- * Filter elements in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {T[]} result
- */
-function filter(collection, matcher) {
-
-  const matchFn = toMatcher$1(matcher);
-
-  let result = [];
-
-  forEach$2(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      result.push(val);
-    }
-  });
-
-  return result;
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$2(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$3(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$2(collection) ? toNum$2 : identity$2;
-
-  for (let key in collection) {
-
-    if (has$2(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher$1(matcher) {
-  return isFunction$2(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity$2(arg) {
-  return arg;
-}
-
-function toNum$2(arg) {
-  return Number(arg);
-}
-
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$1(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
 var fromCharCode = String.fromCharCode;
 
 var hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -63442,12 +63430,41 @@ function getter(getFn) {
   };
 }
 
-function cloneNsMatrix(nsMatrix) {
-  var clone = {}, key;
-  for (key in nsMatrix) {
-    clone[key] = nsMatrix[key];
+/**
+ * Set a namespace matrix entry, recording the previous
+ * value on the given change log for later restoration.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ * @param {string} key
+ * @param {string} value
+ */
+function setNsEntry(nsMatrix, changes, key, value) {
+  if (!(key in changes)) {
+    changes[key] = key in nsMatrix ? nsMatrix[key] : null;
   }
-  return clone;
+
+  nsMatrix[key] = value;
+}
+
+/**
+ * Restore a namespace matrix, applying the given change log.
+ *
+ * @param {Object} nsMatrix
+ * @param {Object<string, ?string>} changes
+ */
+function restoreNsMatrix(nsMatrix, changes) {
+  var key, value;
+
+  for (key in changes) {
+    value = changes[key];
+
+    if (value === null) {
+      delete nsMatrix[key];
+    } else {
+      nsMatrix[key] = value;
+    }
+  }
 }
 
 function uriPrefix(prefix) {
@@ -63455,7 +63472,7 @@ function uriPrefix(prefix) {
 }
 
 function buildNsMatrix(nsUriToPrefix) {
-  var nsMatrix = {},
+  var nsMatrix = Object.create(null),
       uri,
       prefix;
 
@@ -63504,6 +63521,33 @@ function Parser(options) {
   var getContext = noopGetContext;
 
   /**
+   * Are we currently consuming a chunked stream of XML,
+   * i.e. is a `write` call in progress that may be followed
+   * by more chunks?
+   *
+   * @type {boolean}
+   */
+  var streaming = false;
+
+  /**
+   * Did we already encounter the root tag?
+   *
+   * Persisted across `write` calls so we can detect a missing
+   * start tag once the stream ends.
+   *
+   * @type {boolean}
+   */
+  var rootTagFound = false;
+
+  /**
+   * Not yet parsed remainder of the previously written chunk,
+   * i.e. an incomplete token that awaits more input.
+   *
+   * @type {string}
+   */
+  var leftoverXml = '';
+
+  /**
    * Do we need to parse the current elements attributes for namespaces?
    *
    * @type {boolean}
@@ -63530,6 +63574,13 @@ function Parser(options) {
    * @type {boolean}
    */
   var parseStop = false;
+
+  /**
+   * Namespace + node state shared across (streamed) parse runs.
+   */
+  var nsChangesStack,
+      nsMatrix,
+      nodeStack;
 
   /**
    * A map of { uri: prefix } used by the parser.
@@ -63629,7 +63680,7 @@ function Parser(options) {
       throw error$1('required args <nsMap={}>');
     }
 
-    var _nsUriToPrefix = {}, k;
+    var _nsUriToPrefix = Object.create(null), k;
 
     for (k in nsMap) {
       _nsUriToPrefix[k] = nsMap[k];
@@ -63642,7 +63693,22 @@ function Parser(options) {
   };
 
   /**
-   * Parse xml string.
+   * Reset the parser state before a (streamed) parse run.
+   */
+  function resetState() {
+    nsChangesStack = isNamespace ? [] : null;
+    nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null;
+    nodeStack = [];
+
+    getContext = noopGetContext;
+    parseStop = false;
+    returnError = null;
+    rootTagFound = false;
+    leftoverXml = '';
+  }
+
+  /**
+   * Parse a complete xml string.
    *
    * @param  {string} xml
    *
@@ -63653,10 +63719,68 @@ function Parser(options) {
       throw error$1('required args <xml=string>');
     }
 
-    returnError = null;
+    if (streaming) {
+      throw error$1('parse during stream; call end() first');
+    }
+
+    resetState();
 
     parse(xml);
 
+    getContext = noopGetContext;
+    parseStop = false;
+
+    return returnError;
+  };
+
+  /**
+   * Write the next chunk of a streamed xml string.
+   *
+   * Parse events are emitted for all complete tokens; an
+   * incomplete trailing token is buffered until the next
+   * `write` or, ultimately, reported as an error on `end`.
+   *
+   * @param  {string} xml
+   *
+   * @return {Parser} self
+   */
+  this['write'] = function(xml) {
+    if (typeof xml !== 'string') {
+      throw error$1('required args <xml=string>');
+    }
+
+    if (!streaming) {
+      resetState();
+      streaming = true;
+    }
+
+    if (!returnError) {
+      leftoverXml = parse(leftoverXml + xml, true) || '';
+    }
+
+    return this;
+  };
+
+  /**
+   * Finish parsing a streamed xml string, i.e. signal that
+   * no more chunks will be written.
+   *
+   * @return {Error} returnError, if not thrown
+   */
+  this['end'] = function() {
+    if (!streaming) {
+      resetState();
+    }
+
+    // flush the buffered remainder, now treating an incomplete
+    // trailing token as a hard error
+    streaming = false;
+
+    if (!returnError) {
+      parse(leftoverXml);
+    }
+
+    leftoverXml = '';
     getContext = noopGetContext;
     parseStop = false;
 
@@ -63673,13 +63797,26 @@ function Parser(options) {
   /**
    * Parse string, invoking configured listeners on element.
    *
-   * @param  {string} xml
+   * Namespace and node stack state is shared across (streamed)
+   * invocations via the enclosing parser scope.
+   *
+   * Internal note: while `streaming`, an incomplete trailing token
+   * is not treated as an error but returned so `write` can buffer it
+   * and prepend it to the next chunk. This buffered remainder is an
+   * implementation detail of the streaming buffer, not a public API;
+   * outside of that case the return value is `undefined`.
+   *
+   * @param {string} xml
+   * @param {boolean} streaming
+   *
+   * @return {string|undefined} buffered remainder, streaming internal use only
    */
-  function parse(xml) {
-    var nsMatrixStack = isNamespace ? [] : null,
-        nsMatrix = isNamespace ? buildNsMatrix(nsUriToPrefix) : null,
-        _nsMatrix,
-        nodeStack = [],
+  function parse(xml, streaming = false) {
+
+    var elNameCache = null;
+
+    var nsChanges,
+        nsSnapshot,
         anonymousNsCount = 0,
         tagStart = false,
         tagEnd = false,
@@ -63697,6 +63834,36 @@ function Parser(options) {
         ;
 
     /**
+     * Normalize a namespaced attribute name against the current
+     * namespace matrix.
+     *
+     * @param {string} name
+     * @param {string|boolean} defaultAlias
+     *
+     * @return {string|null} normalized name, or `null` when the prefix
+     *                       has no namespace (a warning is emitted)
+     */
+    function normalizeAttrName(name, defaultAlias) {
+      var w = name.indexOf(':');
+
+      if (w === -1) {
+        return name;
+      }
+
+      // normalize ns attribute name
+      var nsName = nsMatrix[name.substring(0, w)];
+
+      if (!nsName) {
+        handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
+        return null;
+      }
+
+      return defaultAlias === nsName
+        ? name.substr(w + 1)
+        : nsName + name.substr(w);
+    }
+
+    /**
      * Parse attributes on demand and returns the parsed attributes.
      *
      * Return semantics: (1) `false` on attribute parse error,
@@ -63711,19 +63878,17 @@ function Parser(options) {
 
       var nsUri,
           nsUriPrefix,
-          nsName,
           defaultAlias = isNamespace && nsMatrix['xmlns'],
           attrList = isNamespace && maybeNS ? [] : null,
           i = attrsStart,
           s = attrsString,
           l = s.length,
-          hasNewMatrix,
           newalias,
           value,
           alias,
           name,
           attrs = {},
-          seenAttrs = {},
+          seenAttrs = new Set(),
           skipAttr,
           w,
           j;
@@ -63779,6 +63944,7 @@ function Parser(options) {
 
         name = s.substring(i, j);
 
+        // by definition bound to `xmlns`, must not be declared - https://www.w3.org/TR/xml-names/#ns-decl
         if (name === 'xmlns:xmlns') {
           handleWarning('illegal declaration of xmlns');
           skipAttr = true;
@@ -63836,6 +64002,11 @@ function Parser(options) {
           value = s.substring(i, j);
         }
 
+        // namespace fixed, must not be re-declared - https://www.w3.org/TR/xml-names/#ns-decl
+        if (name === 'xmlns:xml' && value !== 'http://www.w3.org/XML/1998/namespace') {
+          handleError('illegal value of xmlns:xml');
+        }
+
         i = j;
 
         // ensure SPACE follows attribute
@@ -63863,12 +64034,12 @@ function Parser(options) {
         }
 
         // check attribute re-declaration
-        if (name in seenAttrs) {
+        if (seenAttrs.has(name)) {
           handleWarning('attribute <' + name + '> already defined');
           continue;
         }
 
-        seenAttrs[name] = true;
+        seenAttrs.add(name);
 
         if (!isNamespace) {
           attrs[name] = value;
@@ -63912,18 +64083,25 @@ function Parser(options) {
             }
 
             if (nsMatrix[newalias] !== alias) {
-              if (!hasNewMatrix) {
-                nsMatrix = cloneNsMatrix(nsMatrix);
-                hasNewMatrix = true;
+
+              // mutate matrix in place, tracking changes
+              // for restoration once the element closes;
+              // null prototype guards against special keys
+              if (!nsChanges) {
+                nsChanges = Object.create(null);
               }
 
-              nsMatrix[newalias] = alias;
+              // invalidate cached element names + ns snapshot
+              elNameCache = null;
+              nsSnapshot = null;
+
+              setNsEntry(nsMatrix, nsChanges, newalias, alias);
               if (newalias === 'xmlns') {
-                nsMatrix[uriPrefix(alias)] = nsUri;
+                setNsEntry(nsMatrix, nsChanges, uriPrefix(alias), nsUri);
                 defaultAlias = alias;
               }
 
-              nsMatrix[nsUriPrefix] = nsUri;
+              setNsEntry(nsMatrix, nsChanges, nsUriPrefix, nsUri);
             }
 
             // expose xmlns(:asd)="..." in attributes
@@ -63940,23 +64118,11 @@ function Parser(options) {
 
         // handle attributes on element without
         // namespace declarations
-        w = name.indexOf(':');
-        if (w === -1) {
-          attrs[name] = value;
+        name = normalizeAttrName(name, defaultAlias);
+
+        if (name === null) {
           continue;
         }
-
-        // normalize ns attribute name
-        if (!(nsName = nsMatrix[name.substring(0, w)])) {
-          handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-          continue;
-        }
-
-        name = defaultAlias === nsName
-          ? name.substr(w + 1)
-          : nsName + name.substr(w);
-
-        // end: normalize ns attribute name
 
         attrs[name] = value;
       }
@@ -63968,24 +64134,11 @@ function Parser(options) {
         // normalize captured attributes
         for (i = 0, l = attrList.length; i < l; i++) {
 
-          name = attrList[i++];
+          name = normalizeAttrName(attrList[i++], defaultAlias);
           value = attrList[i];
 
-          w = name.indexOf(':');
-
-          if (w !== -1) {
-
-            // normalize ns attribute name
-            if (!(nsName = nsMatrix[name.substring(0, w)])) {
-              handleWarning(missingNamespaceForPrefix(name.substring(0, w)));
-              continue;
-            }
-
-            name = defaultAlias === nsName
-              ? name.substr(w + 1)
-              : nsName + name.substr(w);
-
-            // end: normalize ns attribute name
+          if (name === null) {
+            continue;
           }
 
           attrs[name] = value;
@@ -64071,7 +64224,14 @@ function Parser(options) {
         }),
         'attrs': getter(getAttrs),
         'ns': getter(function() {
-          return nsMatrix;
+
+          // expose a stable snapshot of the current namespace
+          // matrix, cached until the matrix changes
+          if (!nsSnapshot) {
+            nsSnapshot = Object.assign(Object.create(null), nsMatrix);
+          }
+
+          return nsSnapshot;
         })
       });
     }
@@ -64085,13 +64245,19 @@ function Parser(options) {
         i = xml.indexOf('<', j);
       }
 
-      // parse end
+      // no (more) tags found
       if (i === -1) {
+
+        // buffer the remainder for the next chunk
+        if (streaming) {
+          return xml.substring(j);
+        }
+
         if (nodeStack.length) {
           return handleError('unexpected end of file');
         }
 
-        if (j === 0) {
+        if (!rootTagFound) {
           return handleError('missing start tag');
         }
 
@@ -64102,6 +64268,11 @@ function Parser(options) {
         }
 
         return;
+      }
+
+      // remember that we saw the root tag
+      if (!rootTagFound) {
+        rootTagFound = true;
       }
 
       // parse text
@@ -64136,6 +64307,9 @@ function Parser(options) {
         if (q === 91 && xml.substr(i + 3, 6) === 'CDATA[') { // 91 == "["
           j = xml.indexOf(']]>', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed cdata');
           }
 
@@ -64154,6 +64328,9 @@ function Parser(options) {
         if (q === 45 && xml.charCodeAt(i + 3) === 45) { // 45 == "-"
           j = xml.indexOf('-->', i);
           if (j === -1) {
+            if (streaming) {
+              return xml.substring(i);
+            }
             return handleError('unclosed comment');
           }
 
@@ -64174,6 +64351,9 @@ function Parser(options) {
       if (w === 63) { // "?"
         j = xml.indexOf('?>', i);
         if (j === -1) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           return handleError('unclosed question');
         }
 
@@ -64194,6 +64374,9 @@ function Parser(options) {
       for (x = i + 1; ; x++) {
         v = xml.charCodeAt(x);
         if (isNaN(v)) {
+          if (streaming) {
+            return xml.substring(i);
+          }
           j = -1;
           return handleError('unclosed tag');
         }
@@ -64305,15 +64488,11 @@ function Parser(options) {
 
       if (isNamespace) {
 
-        _nsMatrix = nsMatrix;
-
         if (tagStart) {
 
-          // remember old namespace
-          // unless we're self-closing
-          if (!tagEnd) {
-            nsMatrixStack.push(_nsMatrix);
-          }
+          // track namespace changes on this element
+          // for later restoration
+          nsChanges = null;
 
           if (cachedAttrs === null) {
 
@@ -64329,34 +64508,56 @@ function Parser(options) {
               maybeNS = false;
             }
           }
+
+          // remember changes made by this element
+          // unless we're self-closing
+          if (!tagEnd) {
+            nsChangesStack.push(nsChanges);
+          }
         }
 
         _elementName = elementName;
 
-        w = elementName.indexOf(':');
-        if (w !== -1) {
-          xmlns = nsMatrix[elementName.substring(0, w)];
-
-          // prefix given; namespace must exist
-          if (!xmlns) {
-            return handleError('missing namespace on <' + _elementName + '>');
-          }
-
-          elementName = elementName.substr(w + 1);
-        } else {
-          xmlns = nsMatrix['xmlns'];
-
-          // if no default namespace is defined,
-          // we'll import the element as anonymous.
-          //
-          // it is up to users to correct that to the document defined
-          // targetNamespace, or whatever their undersanding of the
-          // XML spec mandates.
+        // memoize normalized names per namespace state; tag names
+        // typically repeat heavily and the matrix rarely changes.
+        // the cache is rebuilt whenever the matrix changed.
+        if (elNameCache === null) {
+          elNameCache = Object.create(null);
         }
 
-        // adjust namespace prefixs as configured
-        if (xmlns) {
-          elementName = xmlns + ':' + elementName;
+        var _cachedName = elNameCache[elementName];
+
+        if (_cachedName !== undefined) {
+          elementName = _cachedName;
+        } else {
+
+          w = elementName.indexOf(':');
+          if (w !== -1) {
+            xmlns = nsMatrix[elementName.substring(0, w)];
+
+            // prefix given; namespace must exist
+            if (!xmlns) {
+              return handleError('missing namespace on <' + _elementName + '>');
+            }
+
+            elementName = elementName.substr(w + 1);
+          } else {
+            xmlns = nsMatrix['xmlns'];
+
+            // if no default namespace is defined,
+            // we'll import the element as anonymous.
+            //
+            // it is up to users to correct that to the document defined
+            // targetNamespace, or whatever their undersanding of the
+            // XML spec mandates.
+          }
+
+          // adjust namespace prefixs as configured
+          if (xmlns) {
+            elementName = xmlns + ':' + elementName;
+          }
+
+          elNameCache[_elementName] = elementName;
         }
 
       }
@@ -64392,9 +64593,16 @@ function Parser(options) {
         // restore old namespace
         if (isNamespace) {
           if (!tagStart) {
-            nsMatrix = nsMatrixStack.pop();
-          } else {
-            nsMatrix = _nsMatrix;
+            nsChanges = nsChangesStack.pop();
+          }
+
+          if (nsChanges) {
+            restoreNsMatrix(nsMatrix, nsChanges);
+            nsChanges = null;
+
+            // invalidate cached element names + ns snapshot
+            elNameCache = null;
+            nsSnapshot = null;
           }
         }
       }
@@ -64511,9 +64719,9 @@ function Context(options) {
    * @property {Boolean} lax
    */
 
-  assign$1(this, options);
+  assign$2(this, options);
 
-  this.elementsById = {};
+  this.elementsById = Object.create(null);
   this.references = [];
   this.warnings = [];
 
@@ -64732,7 +64940,7 @@ ElementHandler.prototype.createElement = function(node) {
       model = this.model,
       propNameNs;
 
-  forEach$2(attributes, function(value, name) {
+  forEach$1(attributes, function(value, name) {
 
     var prop = descriptor.propertiesByName[name],
         values;
@@ -64750,7 +64958,7 @@ ElementHandler.prototype.createElement = function(node) {
         // IDREFS: parse references as whitespace-separated list
         values = value.split(' ');
 
-        forEach$2(values, function(v) {
+        forEach$1(values, function(v) {
           context.addReference({
             element: instance,
             property: prop.ns.name,
@@ -64819,7 +65027,7 @@ ElementHandler.prototype.getPropertyForNode = function(node) {
 
         const elementType = model.getType(normalizedTypeName);
 
-        return assign$1({}, property, {
+        return assign$2({}, property, {
           effectiveType: getModdleDescriptor(elementType).name
         });
       }
@@ -64836,19 +65044,19 @@ ElementHandler.prototype.getPropertyForNode = function(node) {
     const elementType = model.getType(elementTypeName);
 
     // search for collection members later
-    property = find$1(descriptor.properties, function(p) {
+    property = find(descriptor.properties, function(p) {
       return !p.isVirtual && !p.isReference && !p.isAttribute && elementType.hasType(p.type);
     });
 
     if (property) {
-      return assign$1({}, property, {
+      return assign$2({}, property, {
         effectiveType: getModdleDescriptor(elementType).name
       });
     }
   } else {
 
     // parse unknown element (maybe extension)
-    property = find$1(descriptor.properties, function(p) {
+    property = find(descriptor.properties, function(p) {
       return !p.isReference && !p.isAttribute && p.type === 'Element';
     });
 
@@ -64916,7 +65124,7 @@ ElementHandler.prototype.handleChild = function(node) {
     }
 
     if (propertyDesc.isReference) {
-      assign$1(newElement, {
+      assign$2(newElement, {
         element: element
       });
 
@@ -65025,7 +65233,7 @@ function Reader(options) {
     };
   }
 
-  assign$1(this, { lax: false }, options);
+  assign$2(this, { lax: false }, options);
 }
 
 /**
@@ -65080,7 +65288,7 @@ Reader.prototype.fromXML = function(xml, options, done) {
   var model = this.model,
       lax = this.lax;
 
-  var context = new Context(assign$1({}, options, { rootHandler: rootHandler })),
+  var context = new Context(assign$2({}, options, { rootHandler: rootHandler })),
       parser = new Parser({ proxy: true }),
       stack = createStack();
 
@@ -65380,10 +65588,48 @@ Namespaces.prototype.defaultUriByPrefix = function(prefix) {
   return this.defaultPrefixMap[prefix];
 };
 
+/**
+ * Return the first truthy `fn(scope)` walking this scope and its ancestors.
+ *
+ * @param {(scope: Namespaces) => any} fn
+ *
+ * @return {any}
+ */
+Namespaces.prototype.resolve = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    var resolved = fn(scope);
+
+    if (resolved) {
+      return resolved;
+    }
+
+    scope = scope.parent;
+  }
+};
+
+/**
+ * Call `fn(scope)` for this scope and each of its ancestors.
+ *
+ * @param {(scope: Namespaces) => void} fn
+ */
+Namespaces.prototype.eachScope = function(fn) {
+
+  var scope = this;
+
+  while (scope) {
+    fn(scope);
+
+    scope = scope.parent;
+  }
+};
+
 Namespaces.prototype.byUri = function(uri) {
-  return this.uriMap[uri] || (
-    this.parent && this.parent.byUri(uri)
-  );
+  return this.resolve(function(scope) {
+    return scope.uriMap[uri];
+  });
 };
 
 Namespaces.prototype.add = function(ns, isWellknown) {
@@ -65400,9 +65646,11 @@ Namespaces.prototype.add = function(ns, isWellknown) {
 };
 
 Namespaces.prototype.uriByPrefix = function(prefix) {
-  return this.prefixMap[prefix || 'xmlns'] || (
-    this.parent && this.parent.uriByPrefix(prefix)
-  );
+  var key = prefix || 'xmlns';
+
+  return this.resolve(function(scope) {
+    return scope.prefixMap[key];
+  });
 };
 
 Namespaces.prototype.mapPrefix = function(prefix, uri) {
@@ -65418,12 +65666,12 @@ Namespaces.prototype.logUsed = function(ns) {
   var uri = ns.uri;
   var nsKey = this.getNSKey(ns);
 
-  this.used[nsKey] = this.byUri(uri);
+  // all scopes resolve to the same entry, so resolve once
+  var resolved = this.byUri(uri);
 
-  // Inform parent recursively about the usage of this NS
-  if (this.parent) {
-    this.parent.logUsed(ns);
-  }
+  this.eachScope(function(scope) {
+    scope.used[nsKey] = resolved;
+  });
 };
 
 Namespaces.prototype.getUsed = function(ns) {
@@ -65478,21 +65726,21 @@ function getNsAttrs(namespaces) {
     return ns.prefix !== 'xml';
   }).map(function(ns) {
     var name = 'xmlns' + (ns.prefix ? ':' + ns.prefix : '');
-    return { name: name, value: ns.uri };
+    return { name: name, value: escapeAttr(ns.uri) };
   });
 
 }
 
 function getElementNs(ns, descriptor) {
   if (descriptor.isGeneric) {
-    return assign$1({ localName: descriptor.ns.localName }, ns);
+    return assign$2({ localName: descriptor.ns.localName }, ns);
   } else {
-    return assign$1({ localName: nameToAlias(descriptor.ns.localName, descriptor.$pkg) }, ns);
+    return assign$2({ localName: nameToAlias(descriptor.ns.localName, descriptor.$pkg) }, ns);
   }
 }
 
 function getPropertyNs(ns, descriptor) {
-  return assign$1({ localName: descriptor.ns.localName }, ns);
+  return assign$2({ localName: descriptor.ns.localName }, ns);
 }
 
 function getSerializableProperties(element) {
@@ -65587,7 +65835,7 @@ ReferenceSerializer.prototype.build = function(element) {
 ReferenceSerializer.prototype.serializeTo = function(writer) {
   writer
     .appendIndent()
-    .append('<' + this.tagName + '>' + this.element.id + '</' + this.tagName + '>')
+    .append('<' + this.tagName + '>' + escapeBody(this.element.id) + '</' + this.tagName + '>')
     .appendNewLine();
 };
 
@@ -65637,23 +65885,37 @@ function ElementSerializer(parent, propertyDescriptor) {
 
   this.parent = parent;
   this.propertyDescriptor = propertyDescriptor;
+
+  this.context = parent && parent.context;
 }
 
 ElementSerializer.prototype.build = function(element) {
+  buildTree(this, element);
+
+  return this;
+};
+
+/**
+ * Enter the element during the build walk: register its namespaces, tag
+ * name and attributes, then return the deferred, ordered work to build its
+ * child nodes (empty when it has none).
+ *
+ * @param {Object} element
+ *
+ * @return {Array<Object>} ordered, deferred work items to build the children
+ */
+ElementSerializer.prototype.enter = function(element) {
   this.element = element;
 
   var elementDescriptor = element.$descriptor,
       propertyDescriptor = this.propertyDescriptor;
 
-  var otherAttrs,
-      properties;
-
   var isGeneric = elementDescriptor.isGeneric;
 
   if (isGeneric) {
-    otherAttrs = this.parseGenericNsAttributes(element);
+    this.otherAttrs = this.parseGenericNsAttributes(element);
   } else {
-    otherAttrs = this.parseNsAttributes(element);
+    this.otherAttrs = this.parseNsAttributes(element);
   }
 
   if (propertyDescriptor) {
@@ -65662,21 +65924,26 @@ ElementSerializer.prototype.build = function(element) {
     this.ns = this.nsTagName(elementDescriptor);
   }
 
-  // compute tag name
   this.tagName = this.addTagName(this.ns);
 
   if (isGeneric) {
-    this.parseGenericContainments(element);
-  } else {
-    properties = getSerializableProperties(element);
-
-    this.parseAttributes(filterAttributes(properties));
-    this.parseContainments(filterContained(properties));
+    return this.collectGenericContainments(element);
   }
 
-  this.parseGenericAttributes(element, otherAttrs);
+  var properties = getSerializableProperties(element);
 
-  return this;
+  this.parseAttributes(filterAttributes(properties));
+
+  return this.collectContainments(filterContained(properties));
+};
+
+/**
+ * Exit the element during the build walk: register its generic attributes,
+ * which must happen after the children so namespace usage is logged in
+ * document order.
+ */
+ElementSerializer.prototype.exit = function() {
+  this.parseGenericAttributes(this.element, this.otherAttrs);
 };
 
 ElementSerializer.prototype.nsTagName = function(descriptor) {
@@ -65726,7 +65993,7 @@ ElementSerializer.prototype.nsAttributeName = function(element) {
   if (this.isLocalNs(effectiveNs)) {
     return { localName: ns.localName };
   } else {
-    return assign$1({ localName: ns.localName }, effectiveNs);
+    return assign$2({ localName: ns.localName }, effectiveNs);
   }
 };
 
@@ -65739,20 +66006,34 @@ ElementSerializer.prototype.parseGenericNsAttributes = function(element) {
   );
 };
 
-ElementSerializer.prototype.parseGenericContainments = function(element) {
-  var body = element.$body;
+ElementSerializer.prototype.collectGenericContainments = function(element) {
+  var self = this,
+      children = [];
 
-  if (body) {
-    this.body.push(new BodySerializer().build({ type: 'String' }, body));
-  }
+  var bodyText = element.$body;
 
-  var children = element.$children;
-
-  if (children) {
-    forEach$2(children, child => {
-      this.body.push(new ElementSerializer(this).build(child));
+  if (bodyText) {
+    children.push({
+      create: function() {
+        return new BodySerializer().build({ type: 'String' }, bodyText);
+      }
     });
   }
+
+  var genericChildren = element.$children;
+
+  if (genericChildren) {
+    forEach$1(genericChildren, function(child) {
+      children.push({
+        create: function() {
+          return new ElementSerializer(self);
+        },
+        element: child
+      });
+    });
+  }
+
+  return children;
 };
 
 ElementSerializer.prototype.parseNsAttribute = function(element, name, value) {
@@ -65809,7 +66090,7 @@ ElementSerializer.prototype.parseNsAttributes = function(element) {
   // parse namespace attributes first
   // and log them. push non namespace attributes to a list
   // and process them later
-  forEach$2(genericAttrs, function(value, name) {
+  forEach$1(genericAttrs, function(value, name) {
 
     var nonNsAttr = self.parseNsAttribute(element, name, value);
 
@@ -65825,29 +66106,29 @@ ElementSerializer.prototype.parseGenericAttributes = function(element, attribute
 
   var self = this;
 
-  forEach$2(attributes, function(attr) {
+  forEach$1(attributes, function(attr) {
 
     try {
       self.addAttribute(self.nsAttributeName(attr.name), attr.value);
-    } catch (e) {
-
-      // eslint-disable-next-line no-undef
-      typeof console !== 'undefined' && console.warn(
-        `missing namespace information for <${
-          attr.name
-        }=${ attr.value }> on`, element, e
-      );
+    } catch (error) {
+      self.context.addWarning({
+        message: 'missing namespace information for <' + attr.name + '=' + attr.value + '>',
+        element: element,
+        property: attr.name,
+        value: attr.value,
+        error: error
+      });
     }
   });
 };
 
-ElementSerializer.prototype.parseContainments = function(properties) {
+ElementSerializer.prototype.collectContainments = function(properties) {
 
   var self = this,
-      body = this.body,
-      element = this.element;
+      element = this.element,
+      children = [];
 
-  forEach$2(properties, function(p) {
+  forEach$1(properties, function(p) {
     var value = element.get(p.name),
         isReference = p.isReference,
         isMany = p.isMany;
@@ -65857,14 +66138,26 @@ ElementSerializer.prototype.parseContainments = function(properties) {
     }
 
     if (p.isBody) {
-      body.push(new BodySerializer().build(p, value[0]));
+      children.push({
+        create: function() {
+          return new BodySerializer().build(p, value[0]);
+        }
+      });
     } else if (isSimple(p.type)) {
-      forEach$2(value, function(v) {
-        body.push(new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v));
+      forEach$1(value, function(v) {
+        children.push({
+          create: function() {
+            return new ValueSerializer(self.addTagName(self.nsPropertyTagName(p))).build(p, v);
+          }
+        });
       });
     } else if (isReference) {
-      forEach$2(value, function(v) {
-        body.push(new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v));
+      forEach$1(value, function(v) {
+        children.push({
+          create: function() {
+            return new ReferenceSerializer(self.addTagName(self.nsPropertyTagName(p))).build(v);
+          }
+        });
       });
     } else {
 
@@ -65872,33 +66165,34 @@ ElementSerializer.prototype.parseContainments = function(properties) {
       // rather than element name
       var serialization = getSerialization(p);
 
-      forEach$2(value, function(v) {
-        var serializer;
+      forEach$1(value, function(v) {
+        children.push({
+          create: function() {
+            if (serialization) {
+              if (serialization === SERIALIZE_PROPERTY) {
+                return new ElementSerializer(self, p);
+              }
 
-        if (serialization) {
-          if (serialization === SERIALIZE_PROPERTY) {
-            serializer = new ElementSerializer(self, p);
-          } else {
-            serializer = new TypeSerializer(self, p, serialization);
-          }
-        } else {
-          serializer = new ElementSerializer(self);
-        }
+              return new TypeSerializer(self, p, serialization);
+            }
 
-        body.push(serializer.build(v));
+            return new ElementSerializer(self);
+          },
+          element: v
+        });
       });
     }
   });
+
+  return children;
 };
 
 ElementSerializer.prototype.getNamespaces = function(local) {
 
-  var namespaces = this.namespaces,
-      parent = this.parent,
-      parentNamespaces;
+  var namespaces = this.namespaces;
 
   if (!namespaces) {
-    parentNamespaces = parent && parent.getNamespaces();
+    var parentNamespaces = this.getParentNamespaces();
 
     if (local || !parentNamespaces) {
       this.namespaces = namespaces = new Namespaces(parentNamespaces);
@@ -65908,6 +66202,38 @@ ElementSerializer.prototype.getNamespaces = function(local) {
   }
 
   return namespaces;
+};
+
+/**
+ * Resolve, and memoize, the namespaces scope owned by the closest
+ * ancestor serializer.
+ *
+ * @return {Namespaces|null}
+ */
+ElementSerializer.prototype.getParentNamespaces = function() {
+
+  if (this.parentNamespaces !== undefined) {
+    return this.parentNamespaces;
+  }
+
+  var scope = null,
+      ancestor = this.parent;
+
+  while (ancestor) {
+    if (ancestor.namespaces) {
+      scope = ancestor.namespaces;
+      break;
+    }
+
+    if (ancestor.parentNamespaces !== undefined) {
+      scope = ancestor.parentNamespaces;
+      break;
+    }
+
+    ancestor = ancestor.parent;
+  }
+
+  return (this.parentNamespaces = scope);
 };
 
 ElementSerializer.prototype.logNamespace = function(ns, wellknown, local) {
@@ -65984,7 +66310,7 @@ ElementSerializer.prototype.parseAttributes = function(properties) {
   var self = this,
       element = this.element;
 
-  forEach$2(properties, function(p) {
+  forEach$1(properties, function(p) {
 
     var value = element.get(p.name);
 
@@ -65994,7 +66320,7 @@ ElementSerializer.prototype.parseAttributes = function(properties) {
         value = value.id;
       } else {
         var values = [];
-        forEach$2(value, function(v) {
+        forEach$1(value, function(v) {
           values.push(v.id);
         });
 
@@ -66050,7 +66376,7 @@ ElementSerializer.prototype.serializeAttributes = function(writer) {
     attrs = getNsAttrs(namespaces).concat(attrs);
   }
 
-  forEach$2(attrs, function(a) {
+  forEach$1(attrs, function(a) {
     writer
       .append(' ')
       .append(nsName(a.name)).append('="').append(a.value).append('"');
@@ -66058,40 +66384,77 @@ ElementSerializer.prototype.serializeAttributes = function(writer) {
 };
 
 ElementSerializer.prototype.serializeTo = function(writer) {
-  var firstBody = this.body[0],
-      indent = firstBody && firstBody.constructor !== BodySerializer;
+  serializeTree(this, writer);
+};
 
-  writer
-    .appendIndent()
-    .append('<' + this.tagName);
+/**
+ * Serialize the serializer tree rooted at the given element serializer to
+ * the writer, using an explicit stack to stay flat for nested documents.
+ *
+ * @param {ElementSerializer} root
+ * @param {Object} writer
+ */
+function serializeTree(root, writer) {
 
-  this.serializeAttributes(writer);
+  var stack = [ { serializer: root, index: 0, opened: false, indent: false } ];
 
-  writer.append(firstBody ? '>' : ' />');
+  while (stack.length) {
+    var frame = stack[stack.length - 1],
+        serializer = frame.serializer;
 
-  if (firstBody) {
+    if (!frame.opened) {
+      var firstBody = serializer.body[0];
 
-    if (indent) {
+      frame.indent = firstBody && firstBody.constructor !== BodySerializer;
+
       writer
-        .appendNewLine()
-        .indent();
+        .appendIndent()
+        .append('<' + serializer.tagName);
+
+      serializer.serializeAttributes(writer);
+
+      writer.append(firstBody ? '>' : ' />');
+
+      frame.opened = true;
+
+      if (!firstBody) {
+        writer.appendNewLine();
+        stack.pop();
+        continue;
+      }
+
+      if (frame.indent) {
+        writer
+          .appendNewLine()
+          .indent();
+      }
     }
 
-    forEach$2(this.body, function(b) {
-      b.serializeTo(writer);
-    });
+    if (frame.index < serializer.body.length) {
+      var child = serializer.body[frame.index++];
 
-    if (indent) {
+      if (child instanceof ElementSerializer) {
+        stack.push({ serializer: child, index: 0, opened: false, indent: false });
+      } else {
+        child.serializeTo(writer);
+      }
+
+      continue;
+    }
+
+    if (frame.indent) {
       writer
         .unindent()
         .appendIndent();
     }
 
-    writer.append('</' + this.tagName + '>');
-  }
+    writer
+      .append('</' + serializer.tagName + '>')
+      .appendNewLine();
 
-  writer.appendNewLine();
-};
+    stack.pop();
+  }
+}
 
 /**
  * A serializer for types that handles serialization of data types
@@ -66186,33 +66549,101 @@ function FormatingWriter(out, format) {
 }
 
 /**
+ * A serialization context, shared by all serializers of a document.
+ *
+ * @class
+ */
+function SerializationContext() {
+  this.warnings = [];
+
+  /**
+   * Add a serialization warning.
+   *
+   * @param {Object} warning
+   * @param {String} warning.message
+   * @param {Object} [warning.element]
+   * @param {String} [warning.property]
+   * @param {any} [warning.value]
+   * @param {Error} [warning.error]
+   */
+  this.addWarning = function(warning) {
+    this.warnings.push(warning);
+  };
+}
+
+/**
+ * The toXML result.
+ *
+ * @typedef {Object} SerializationResult
+ *
+ * @property {String} [xml] - the serialized document, unless a custom writer is passed
+ * @property {Array<Object>} warnings
+ */
+
+/**
+ * The toXML error.
+ *
+ * @typedef {Error} SerializationError
+ *
+ * @property {Array<Object>} warnings
+ */
+
+/**
  * A writer for meta-model backed document trees
  *
  * @param {Object} options output options to pass into the writer
  */
 function Writer(options) {
 
-  options = assign$1({ format: false, preamble: true }, options || {});
+  options = assign$2({ format: false, preamble: true }, options || {});
 
+  /**
+   * Serialize the given document tree to XML.
+   *
+   * @param {ModdleElement} tree
+   * @param {Object} [writer] custom writer to append the output to
+   *
+   * @throws {SerializationError}
+   *
+   * @return {SerializationResult}
+   */
   function toXML(tree, writer) {
     var internalWriter = writer || new SavingWriter();
     var formatingWriter = new FormatingWriter(internalWriter, options.format);
 
-    if (options.preamble) {
-      formatingWriter.append(XML_PREAMBLE);
-    }
-
+    var context = new SerializationContext();
     var serializer = new ElementSerializer();
 
-    var model = tree.$model;
+    serializer.context = context;
 
-    serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+    try {
+      if (options.preamble) {
+        formatingWriter.append(XML_PREAMBLE);
+      }
 
-    serializer.build(tree).serializeTo(formatingWriter);
+      var model = tree.$model;
 
-    if (!writer) {
-      return internalWriter.value;
+      serializer.getNamespaces().mapDefaultPrefixes(getDefaultPrefixMappings(model));
+
+      serializer.build(tree).serializeTo(formatingWriter);
+    } catch (error) {
+      if (error instanceof Error) {
+        error.warnings = context.warnings;
+      }
+
+      throw error;
     }
+
+    if (writer) {
+      return {
+        warnings: context.warnings
+      };
+    }
+
+    return {
+      xml: internalWriter.value,
+      warnings: context.warnings
+    };
   }
 
   return {
@@ -66222,6 +66653,51 @@ function Writer(options) {
 
 
 // helpers ///////////
+
+/**
+ * Build the serializer tree for the given root element, iterating an
+ * explicit stack rather than recursing so deeply nested documents stay
+ * flat.
+ *
+ * Elements are visited pre-order so namespaces register in document order:
+ * `enter` opens an element and returns its children, `exit` runs once its
+ * subtree is built.
+ *
+ * @param {ElementSerializer} rootSerializer
+ * @param {Object} rootElement
+ */
+function buildTree(rootSerializer, rootElement) {
+
+  var stack = [ {
+    serializer: rootSerializer,
+    children: rootSerializer.enter(rootElement),
+    index: 0
+  } ];
+
+  while (stack.length) {
+    var frame = stack[stack.length - 1];
+
+    if (frame.index >= frame.children.length) {
+      frame.serializer.exit();
+      stack.pop();
+      continue;
+    }
+
+    var child = frame.children[frame.index++];
+
+    var childSerializer = child.create();
+
+    frame.serializer.body.push(childSerializer);
+
+    if (child.element) {
+      stack.push({
+        serializer: childSerializer,
+        children: childSerializer.enter(child.element),
+        index: 0
+      });
+    }
+  }
+}
 
 /**
  * @param {Moddle} model
@@ -66298,12 +66774,12 @@ BpmnModdle.prototype = Object.create(Moddle.prototype);
  */
 BpmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
 
-  if (!isString$3(typeName)) {
+  if (!isString$1(typeName)) {
     options = typeName;
     typeName = 'bpmn:Definitions';
   }
 
-  var reader = new Reader(assign$3({ model: this, lax: true }, options));
+  var reader = new Reader(assign$2({ model: this, lax: true }, options));
   var rootHandler = reader.handler(typeName);
 
   return reader.fromXML(xmlStr, rootHandler);
@@ -66316,6 +66792,7 @@ BpmnModdle.prototype.fromXML = function(xmlStr, typeName, options) {
  * @typedef {Object} SerializationResult
  *
  * @property {String} xml
+ * @property {Array<Object>} warnings
  */
 
 /**
@@ -66335,7 +66812,8 @@ BpmnModdle.prototype.toXML = function(element, options) {
       var result = writer.toXML(element);
 
       return resolve({
-        xml: result
+        xml: result.xml,
+        warnings: result.warnings
       });
     } catch (err) {
       return reject(err);
@@ -69988,7 +70466,7 @@ const packages = {
 };
 
 function SimpleBpmnModdle(additionalPackages, options) {
-  const pks = assign$3({}, packages, additionalPackages);
+  const pks = assign$2({}, packages, additionalPackages);
 
   return new BpmnModdle(pks, options);
 }
@@ -70019,7 +70497,7 @@ function is(element, type) {
  * @return {ModdleElement}
  */
 function findDisplayCandidate(definitions) {
-  return find$2(definitions.rootElements, function(e) {
+  return find(definitions.rootElements, function(e) {
     return is(e, 'bpmn:Process') || is(e, 'bpmn:Collaboration');
   });
 }
@@ -70105,8 +70583,6 @@ function BpmnTreeWalker(handler) {
         );
       } else {
         diMap[bpmnElement.id] = di;
-
-        ensureCompatDiRef(bpmnElement);
       }
     } else {
       logError(
@@ -70123,7 +70599,7 @@ function BpmnTreeWalker(handler) {
   function handlePlane(plane) {
     registerDi(plane);
 
-    forEach$5(plane.planeElement, handlePlaneElement);
+    forEach$1(plane.planeElement, handlePlaneElement);
   }
 
   function handlePlaneElement(planeElement) {
@@ -70241,7 +70717,7 @@ function BpmnTreeWalker(handler) {
     // walk through all processes that have not yet been drawn and draw them
     // if they contain lanes with DI information.
     // we do this to pass the free-floating lane test cases in the MIWG test suite
-    var processes = filter$1(rootElements, function(e) {
+    var processes = filter(rootElements, function(e) {
       return !isHandled(e) && is(e, 'bpmn:Process') && e.laneSets;
     });
 
@@ -70253,7 +70729,7 @@ function BpmnTreeWalker(handler) {
   }
 
   function handleMessageFlows(messageFlows, context) {
-    forEach$5(messageFlows, contextual(handleMessageFlow, context));
+    forEach$1(messageFlows, contextual(handleMessageFlow, context));
   }
 
   function handleDataAssociation(association, context) {
@@ -70279,7 +70755,7 @@ function BpmnTreeWalker(handler) {
 
   function handleArtifacts(artifacts, context) {
 
-    forEach$5(artifacts, function(e) {
+    forEach$1(artifacts, function(e) {
       if (is(e, 'bpmn:Association')) {
         deferred.push(function() {
           handleArtifact(e, context);
@@ -70296,8 +70772,8 @@ function BpmnTreeWalker(handler) {
       return;
     }
 
-    forEach$5(ioSpecification.dataInputs, contextual(handleDataInput, context));
-    forEach$5(ioSpecification.dataOutputs, contextual(handleDataOutput, context));
+    forEach$1(ioSpecification.dataInputs, contextual(handleDataInput, context));
+    forEach$1(ioSpecification.dataOutputs, contextual(handleDataOutput, context));
   }
 
   var handleSubProcess = this.handleSubProcess = function handleSubProcess(subProcess, context) {
@@ -70324,8 +70800,8 @@ function BpmnTreeWalker(handler) {
     //   * bpmn:CatchEvent
     //
     deferred.push(function() {
-      forEach$5(flowNode.dataInputAssociations, contextual(handleDataAssociation, context));
-      forEach$5(flowNode.dataOutputAssociations, contextual(handleDataAssociation, context));
+      forEach$1(flowNode.dataInputAssociations, contextual(handleDataAssociation, context));
+      forEach$1(flowNode.dataOutputAssociations, contextual(handleDataAssociation, context));
     });
   }
 
@@ -70352,11 +70828,11 @@ function BpmnTreeWalker(handler) {
   }
 
   function handleLaneSet(laneSet, context) {
-    forEach$5(laneSet.lanes, contextual(handleLane, context));
+    forEach$1(laneSet.lanes, contextual(handleLane, context));
   }
 
   function handleLaneSets(laneSets, context) {
-    forEach$5(laneSets, contextual(handleLaneSet, context));
+    forEach$1(laneSets, contextual(handleLaneSet, context));
   }
 
   function handleFlowElementsContainer(container, context) {
@@ -70368,7 +70844,7 @@ function BpmnTreeWalker(handler) {
   }
 
   function handleFlowElements(flowElements, context) {
-    forEach$5(flowElements, function(flowElement) {
+    forEach$1(flowElements, function(flowElement) {
       if (is(flowElement, 'bpmn:SequenceFlow')) {
         deferred.push(function() {
           handleSequenceFlow(flowElement, context);
@@ -70406,7 +70882,7 @@ function BpmnTreeWalker(handler) {
 
   function handleCollaboration(collaboration, context) {
 
-    forEach$5(collaboration.participants, contextual(handleParticipant, context));
+    forEach$1(collaboration.participants, contextual(handleParticipant, context));
 
     deferred.push(function() {
       handleMessageFlows(collaboration.messageFlows, context);
@@ -70419,7 +70895,7 @@ function BpmnTreeWalker(handler) {
   function wireFlowNodeRefs(lane) {
 
     // wire the virtual flowNodeRefs <-> relationship
-    forEach$5(lane.flowNodeRef, function(flowNode) {
+    forEach$1(lane.flowNodeRef, function(flowNode) {
       var lanes = flowNode.get('lanes');
 
       if (lanes) {
@@ -70497,7 +70973,7 @@ function importBpmnDiagram(diagram, definitions, bpmnDiagram) {
 
     // traverse BPMN 2.0 document model,
     // starting at definitions
-    forEach$5(diagramsToImport, function(diagram) {
+    forEach$1(diagramsToImport, function(diagram) {
       walker.handleDefinitions(definitions, diagram);
     });
 
@@ -70563,12 +71039,12 @@ function getDiagramsToImport(definitions, bpmnDiagram) {
   if (is$1(rootElement, 'bpmn:Collaboration')) {
     collaboration = rootElement;
   } else {
-    collaboration = find$2(definitions.rootElements, function(element) {
+    collaboration = find(definitions.rootElements, function(element) {
       if (!is$1(element, 'bpmn:Collaboration')) {
         return;
       }
 
-      return find$2(element.participants, function(participant) {
+      return find(element.participants, function(participant) {
         return participant.processRef === rootElement;
       });
     });
@@ -70592,7 +71068,7 @@ function getDiagramsToImport(definitions, bpmnDiagram) {
   var diagramsToImport = [ bpmnDiagram ];
   var handledElements = [ bpmnElement ];
 
-  forEach$5(definitions.diagrams, function(diagram) {
+  forEach$1(definitions.diagrams, function(diagram) {
 
     if (!diagram.plane) {
       return;
@@ -70616,7 +71092,7 @@ function getDiagramsToImport(definitions, bpmnDiagram) {
 function selfAndAllFlowElements(elements) {
   var result = [];
 
-  forEach$5(elements, function(element) {
+  forEach$1(elements, function(element) {
     if (!element) {
       return;
     }
@@ -70712,11 +71188,11 @@ var lightbox;
 function createLightbox() {
   lightbox = domify(LIGHTBOX_MARKUP);
 
-  assign$4(lightbox, LIGHTBOX_STYLES);
-  assign$4(query('svg', lightbox), LOGO_STYLES);
-  assign$4(query('.backdrop', lightbox), BACKDROP_STYLES);
-  assign$4(query('.notice', lightbox), NOTICE_STYLES);
-  assign$4(query('.link', lightbox), LINK_STYLES, {
+  assign$1(lightbox, LIGHTBOX_STYLES);
+  assign$1(query('svg', lightbox), LOGO_STYLES);
+  assign$1(query('.backdrop', lightbox), BACKDROP_STYLES);
+  assign$1(query('.notice', lightbox), NOTICE_STYLES);
+  assign$1(query('.link', lightbox), LINK_STYLES, {
     'margin': '15px 20px 15px 10px',
     'alignSelf': 'center'
   });
@@ -70741,6 +71217,23 @@ function open() {
  *
  * @see http://bpmn.io/license for more information.
  */
+
+/**
+ * Padding added around the diagram bounds on SVG export.
+ *
+ * `getBBox` returns the geometry bounds only, excluding element strokes, so
+ * without padding strokes at the diagram edges get clipped. Historically this
+ * padding was provided implicitly by element outlines, which diagram-js now
+ * creates lazily (diagram-js@15.19, bpmn-io/diagram-js#1064).
+ */
+const EXPORT_PADDING = 5;
+
+/**
+ * Class set on the canvas container to hide element outlines, which diagram-js
+ * excludes from rendering while present. Applied when measuring the export
+ * bounds so lazily created outlines do not skew them.
+ */
+const OUTLINE_HIDDEN_CLS = 'djs-outline-hidden';
 
 /**
  * @template T
@@ -70856,7 +71349,7 @@ function BaseViewer(options) {
   /**
    * @type {BaseViewerOptions}
    */
-  options = assign$5({}, DEFAULT_OPTIONS, options);
+  options = assign$2({}, DEFAULT_OPTIONS, options);
 
   /**
    * @type {Moddle}
@@ -71192,15 +71685,31 @@ BaseViewer.prototype.saveSVG = async function saveSVG() {
     const contents = innerSVG(contentNode),
           defs = defsNode ? '<defs>' + innerSVG(defsNode) + '</defs>' : '';
 
-    const bbox = contentNode.getBBox();
+    // hide outlines so they do not skew the measured bounds
+    const container = canvas.getContainer();
+
+    classes$1(container).add(OUTLINE_HIDDEN_CLS);
+
+    let bbox;
+
+    try {
+      bbox = contentNode.getBBox();
+    } finally {
+      classes$1(container).remove(OUTLINE_HIDDEN_CLS);
+    }
+
+    const x = bbox.x - EXPORT_PADDING,
+          y = bbox.y - EXPORT_PADDING,
+          width = bbox.width + EXPORT_PADDING * 2,
+          height = bbox.height + EXPORT_PADDING * 2;
 
     svg =
       '<?xml version="1.0" encoding="utf-8"?>\n' +
       '<!-- created with bpmn-js / http://bpmn.io -->\n' +
       '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
-      'width="' + bbox.width + '" height="' + bbox.height + '" ' +
-      'viewBox="' + bbox.x + ' ' + bbox.y + ' ' + bbox.width + ' ' + bbox.height + '" version="1.1">' +
+      'width="' + width + '" height="' + height + '" ' +
+      'viewBox="' + x + ' ' + y + ' ' + width + ' ' + height + '" version="1.1">' +
       defs + contents +
       '</svg>';
   } catch (e) {
@@ -71419,8 +71928,8 @@ BaseViewer.prototype._init = function(container, moddle, options) {
 
   const diagramModules = [].concat(staticModules, baseModules, additionalModules);
 
-  const diagramOptions = assign$5(omit(options, [ 'additionalModules' ]), {
-    canvas: assign$5({}, options.canvas, { container: container }),
+  const diagramOptions = assign$2(omit(options, [ 'additionalModules' ]), {
+    canvas: assign$2({}, options.canvas, { container: container }),
     modules: diagramModules
   });
 
@@ -71451,9 +71960,9 @@ BaseViewer.prototype._emit = function(type, event) {
  */
 BaseViewer.prototype._createContainer = function(options) {
 
-  const container = domify('<div class="bjs-container"></div>');
+  const container = domify('<div class="bjs-container bio-theme-parent"></div>');
 
-  assign$4(container, {
+  assign$1(container, {
     width: ensureUnit(options.width),
     height: ensureUnit(options.height),
     position: options.position
@@ -71468,7 +71977,7 @@ BaseViewer.prototype._createContainer = function(options) {
  * @return {Moddle}
  */
 BaseViewer.prototype._createModdle = function(options) {
-  const moddleOptions = assign$5({}, this._moddleExtensions, options.moddleExtensions);
+  const moddleOptions = assign$2({}, this._moddleExtensions, options.moddleExtensions);
 
   return new SimpleBpmnModdle(moddleOptions);
 };
@@ -71527,7 +72036,7 @@ function findBPMNDiagram(definitions, diagramId) {
     return null;
   }
 
-  return find$2(definitions.diagrams, function(element) {
+  return find(definitions.diagrams, function(element) {
     return element.id === diagramId;
   }) || null;
 }
@@ -71554,8 +72063,8 @@ function addProjectLogo(container) {
 
   const linkElement = domify(linkMarkup);
 
-  assign$4(query('svg', linkElement), LOGO_STYLES);
-  assign$4(linkElement, LINK_STYLES, {
+  assign$1(query('svg', linkElement), LOGO_STYLES);
+  assign$1(linkElement, LINK_STYLES, {
     position: 'absolute',
     bottom: '15px',
     right: '15px',
@@ -71640,8 +72149,101 @@ Viewer.prototype._modules = [
 // default moddle extensions the viewer is composed of
 Viewer.prototype._moddleExtensions = {};
 
+var UPDATE_DEBOUNCE_INTERVAL = 300;
+
 /**
- * @typedef {import('../../core/EventBus').default} EventBus
+ * Keeps the current selection visible when the canvas container is resized,
+ * provided the selection was already visible before the resize. If the selection
+ * was out of view, this is a no-op.
+ *
+ * @param {import('../../core/EventBus').default} eventBus
+ * @param {import('../../core/Canvas').default} canvas
+ * @param {import('../selection/Selection').default} selection
+ */
+function KeepSelectionVisible(eventBus, canvas, selection) {
+
+  this._selectionWasVisible = false;
+
+  // canvas viewbox computation used to determine selection visibility
+  // is a potentially expensive activity. Hence we debounce it to prevent
+  // unnecessary computation. The side-effect is that this happens outside
+  // of the current update cycle - a good thing.
+  const updateSelectionVisible = debounce(() => {
+    this._selectionWasVisible = isSelectionVisible();
+  }, UPDATE_DEBOUNCE_INTERVAL);
+
+  eventBus.on('canvas.viewbox.changed', updateSelectionVisible);
+  eventBus.on('selection.changed', updateSelectionVisible);
+
+  // a pending update would compute the viewbox of a torn down canvas
+  eventBus.on('diagram.destroy', () => {
+    updateSelectionVisible.cancel();
+  });
+
+  eventBus.on('canvas.resized', () => {
+    var selected = selection.get();
+
+    if (!selected.length) {
+      return;
+    }
+
+    if (!this._selectionWasVisible) {
+      return;
+    }
+
+    if (isSelectionVisible()) {
+      return;
+    }
+
+    var currentRoot = canvas.getRootElement();
+
+    // we ensure that selection scrolling always happens on the current root
+    // (no root switch happens)
+    canvas.scrollToElement(selected.concat(currentRoot));
+  });
+
+  function isSelectionVisible() {
+    var selected = selection.get();
+
+    if (!selected.length) {
+      return false;
+    }
+
+    var selectionBBox = getBBox(selected);
+    var viewbox = canvas.viewbox();
+
+    var elementTrbl = asTRBL(selectionBBox);
+    var viewboxTrbl = asTRBL(viewbox);
+
+    return elementTrbl.left >= viewboxTrbl.left &&
+           elementTrbl.right <= viewboxTrbl.right &&
+           elementTrbl.top >= viewboxTrbl.top &&
+           elementTrbl.bottom <= viewboxTrbl.bottom;
+  }
+
+  // @ts-ignore - test helper - flush internal state
+  this._flush = updateSelectionVisible.flush;
+}
+
+KeepSelectionVisible.$inject = [
+  'eventBus',
+  'canvas',
+  'selection'
+];
+
+/**
+ * @type { import('didi').ModuleDeclaration }
+ */
+var KeepSelectionVisibleModule = {
+  __init__: [ 'keepSelectionVisible' ],
+  __depends__: [
+    SelectionModule
+  ],
+  keepSelectionVisible: [ 'type', KeepSelectionVisible ]
+};
+
+/**
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
  * @typedef {({ keyEvent: KeyboardEvent }) => any} Listener
  */
@@ -71817,7 +72419,7 @@ Keyboard.prototype._fire = function(event) {
  * @param {string} [type='keyboard.keydown']
  */
 Keyboard.prototype.addListener = function(priority, listener, type) {
-  if (isFunction$4(priority)) {
+  if (isFunction$1(priority)) {
     type = listener;
     listener = priority;
     priority = DEFAULT_PRIORITY;
@@ -71982,7 +72584,7 @@ KeyboardBindings.prototype.registerBindings = function(keyboard, editorActions) 
 
     // quirk: it has to be triggered by `=` as well to work on international keyboard layout
     // cf: https://github.com/bpmn-io/bpmn-js/issues/1362#issuecomment-722989754
-    if (isKey$1([ '+', 'Add', '=' ], event) && isCmd(event)) {
+    if (isKey$1([ '+', '=' ], event) && isCmd(event)) {
       editorActions.trigger('stepZoom', { value: 1 });
 
       return true;
@@ -71995,7 +72597,7 @@ KeyboardBindings.prototype.registerBindings = function(keyboard, editorActions) 
 
     var event = context.keyEvent;
 
-    if (isKey$1([ '-', 'Subtract' ], event) && isCmd(event)) {
+    if (isKey$1('-', event) && isCmd(event)) {
       editorActions.trigger('stepZoom', { value: -1 });
 
       return true;
@@ -72021,7 +72623,7 @@ KeyboardBindings.prototype.registerBindings = function(keyboard, editorActions) 
 
     var event = context.keyEvent;
 
-    if (isKey$1([ 'Backspace', 'Delete', 'Del' ], event)) {
+    if (isKey$1([ 'Backspace', 'Delete' ], event)) {
       editorActions.trigger('removeSelection');
 
       return true;
@@ -72039,8 +72641,8 @@ var KeyboardModule = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../features/keyboard/Keyboard').default} Keyboard
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../features/keyboard/Keyboard.js').default} Keyboard
  */
 
 var DEFAULT_CONFIG = {
@@ -72066,7 +72668,7 @@ function KeyboardMove(
 
   var self = this;
 
-  this._config = assign$6({}, DEFAULT_CONFIG, config || {});
+  this._config = assign$2({}, DEFAULT_CONFIG, config || {});
 
   keyboard.addListener(arrowsListener);
 
@@ -72081,10 +72683,10 @@ function KeyboardMove(
     }
 
     if (keyboard.isKey([
-      'ArrowLeft', 'Left',
-      'ArrowUp', 'Up',
-      'ArrowDown', 'Down',
-      'ArrowRight', 'Right'
+      'ArrowLeft',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowRight'
     ], event)) {
 
       var speed = (
@@ -72097,19 +72699,15 @@ function KeyboardMove(
 
       switch (event.key) {
       case 'ArrowLeft':
-      case 'Left':
         direction = 'left';
         break;
       case 'ArrowUp':
-      case 'Up':
         direction = 'up';
         break;
       case 'ArrowRight':
-      case 'Right':
         direction = 'right';
         break;
       case 'ArrowDown':
-      case 'Down':
         direction = 'down';
         break;
       }
@@ -72179,8 +72777,8 @@ var KeyboardMoveModule = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  */
 
 var THRESHOLD = 15;
@@ -72189,12 +72787,17 @@ var THRESHOLD = 15;
 /**
  * Move the canvas via mouse.
  *
+ * @param {Object} [config]
+ * @param {boolean} [config.enabled=true] Default enabled state.
  * @param {EventBus} eventBus
  * @param {Canvas} canvas
  */
-function MoveCanvas(eventBus, canvas) {
+function MoveCanvas(config, eventBus, canvas) {
+
+  config = config || {};
 
   var context;
+  var enabled = config.enabled !== false;
 
   function handleMousedown(event) {
     return handleStart(event.originalEvent);
@@ -72211,6 +72814,12 @@ function MoveCanvas(eventBus, canvas) {
     }
   });
 
+  eventBus.on('diagram.destroy', function() {
+    if (context) {
+      handleEnd();
+    }
+  });
+
 
   function handleMove(event) {
 
@@ -72223,10 +72832,10 @@ function MoveCanvas(eventBus, canvas) {
       context.dragging = true;
 
       if (button === 0) {
-        install(eventBus);
+        context.untrap = install(eventBus);
       }
 
-      set$2('grab');
+      set$1('grab');
     }
 
     if (context.dragging) {
@@ -72235,12 +72844,12 @@ function MoveCanvas(eventBus, canvas) {
 
       delta$1 = delta(position, lastPosition);
 
+      context.last = position;
+
       canvas.scroll({
         dx: delta$1.x,
         dy: delta$1.y
       });
-
-      context.last = position;
     }
 
     // prevent select
@@ -72252,12 +72861,20 @@ function MoveCanvas(eventBus, canvas) {
     event.unbind(document, 'mousemove', handleMove);
     event.unbind(document, 'mouseup', handleEnd);
 
+    if (!event$1 && context.untrap) {
+      context.untrap();
+    }
+
     context = null;
 
     unset$1();
   }
 
   function handleStart(event$1) {
+
+    if (!enabled) {
+      return;
+    }
 
     // event is already handled by '.djs-draggable'
     if (closest(event$1.target, '.djs-draggable')) {
@@ -72287,10 +72904,33 @@ function MoveCanvas(eventBus, canvas) {
     return !!context;
   };
 
+  /**
+   * Enable or disable canvas movement.
+   *
+   * Disabling movement cancels an ongoing drag.
+   *
+   * @param {boolean} [newEnabled] New enabled state; toggle if omitted.
+   * @return {boolean} The new enabled state.
+   */
+  this.toggle = function(newEnabled) {
+    if (typeof newEnabled === 'undefined') {
+      newEnabled = !enabled;
+    }
+
+    enabled = newEnabled;
+
+    if (!enabled && context) {
+      handleEnd();
+    }
+
+    return enabled;
+  };
+
 }
 
 
 MoveCanvas.$inject = [
+  'config.moveCanvas',
   'eventBus',
   'canvas'
 ];
@@ -72340,11 +72980,11 @@ function cap(range, scale) {
 }
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../util/Types').Point} Point
- * @typedef {import('../../util/Types').ScrollDelta} ScrollDelta
+ * @typedef {import('../../util/Types.js').Point} Point
+ * @typedef {import('../../util/Types.js').ScrollDelta} ScrollDelta
  */
 
 var sign = Math.sign || function(n) {
@@ -72365,6 +73005,9 @@ var DEFAULT_SCALE = 0.75;
  * Mouse wheel zooming / scrolling may be disabled using
  * the {@link toggle(enabled)} method.
  *
+ * Elements marked `.djs-scrollable` and their descendants own wheel events,
+ * including modified wheel events, even at scroll boundaries.
+ *
  * @param {Object} [config]
  * @param {boolean} [config.enabled=true] default enabled state
  * @param {number} [config.scale=.75] scroll sensivity
@@ -72380,21 +73023,12 @@ function ZoomScroll(config, eventBus, canvas) {
   this._canvas = canvas;
   this._container = canvas._container;
 
-  this._handleWheel = bind$2(this._handleWheel, this);
+  this._handleWheel = bind$1(this._handleWheel, this);
 
   this._totalDelta = 0;
   this._scale = config.scale || DEFAULT_SCALE;
 
-  var self = this;
-
-  eventBus.on('canvas.mouseover', function() {
-    self._init(config.enabled !== false);
-  });
-
-  eventBus.on('canvas.mouseout', function() {
-    self._init(false);
-  });
-
+  this.toggle(config.enabled !== false);
 }
 
 ZoomScroll.$inject = [
@@ -72440,7 +73074,7 @@ ZoomScroll.prototype.zoom = function zoom(delta, position) {
 
 ZoomScroll.prototype._handleWheel = function handleWheel(event) {
 
-  if (!this._enabled) {
+  if (!this._enabled || closest(event.target, '.djs-scrollable', true)) {
     return;
   }
 
@@ -72570,11 +73204,6 @@ ZoomScroll.prototype.toggle = function toggle(newEnabled) {
   return newEnabled;
 };
 
-
-ZoomScroll.prototype._init = function(newEnabled) {
-  this.toggle(newEnabled);
-};
-
 /**
  * @type { import('didi').ModuleDeclaration }
  */
@@ -72604,6 +73233,7 @@ e(NavigatedViewer, Viewer);
 
 
 NavigatedViewer.prototype._navigationModules = [
+  KeepSelectionVisibleModule,
   KeyboardMoveModule,
   MoveCanvasModule,
   ZoomScrollModule
@@ -72613,287 +73243,6 @@ NavigatedViewer.prototype._modules = [].concat(
   Viewer.prototype._modules,
   NavigatedViewer.prototype._navigationModules
 );
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString$1 = Object.prototype.toString;
-const nativeHasOwnProperty$1 = Object.prototype.hasOwnProperty;
-
-function isUndefined$2(obj) {
-  return obj === undefined;
-}
-
-function isDefined(obj) {
-  return obj !== undefined;
-}
-
-function isNil(obj) {
-  return obj == null;
-}
-
-function isArray$1(obj) {
-  return nativeToString$1.call(obj) === '[object Array]';
-}
-
-function isObject$1(obj) {
-  return nativeToString$1.call(obj) === '[object Object]';
-}
-
-/**
- * @param {any} obj
- *
- * @return {boolean}
- */
-function isFunction$1(obj) {
-  const tag = nativeToString$1.call(obj);
-
-  return (
-    tag === '[object Function]' ||
-    tag === '[object AsyncFunction]' ||
-    tag === '[object GeneratorFunction]' ||
-    tag === '[object AsyncGeneratorFunction]' ||
-    tag === '[object Proxy]'
-  );
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has$1(target, key) {
-  return !isNil(target) && nativeHasOwnProperty$1.call(target, key);
-}
-
-/**
- * @template T
- * @typedef { (
- *   ((e: T) => boolean) |
- *   ((e: T, idx: number) => boolean) |
- *   ((e: T, key: string) => boolean) |
- *   string |
- *   number
- * ) } Matcher
- */
-
-/**
- * @template T
- * @template U
- *
- * @typedef { (
- *   ((e: T) => U) | string | number
- * ) } Extractor
- */
-
-
-/**
- * @template T
- * @typedef { (val: T, key: any) => boolean } MatchFn
- */
-
-/**
- * @template T
- * @typedef { T[] } ArrayCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: string]: T } } StringKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { { [key: number]: T } } NumberKeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { StringKeyValueCollection<T> | NumberKeyValueCollection<T> } KeyValueCollection
- */
-
-/**
- * @template T
- * @typedef { KeyValueCollection<T> | ArrayCollection<T> } Collection
- */
-
-/**
- * Find element in collection.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param {Matcher<T>} matcher
- *
- * @return {Object}
- */
-function find(collection, matcher) {
-
-  const matchFn = toMatcher(matcher);
-
-  let match;
-
-  forEach$1(collection, function(val, key) {
-    if (matchFn(val, key)) {
-      match = val;
-
-      return false;
-    }
-  });
-
-  return match;
-
-}
-
-
-/**
- * Iterate over collection; returning something
- * (non-undefined) will stop iteration.
- *
- * @template T
- * @param {Collection<T>} collection
- * @param { ((item: T, idx: number) => (boolean|void)) | ((item: T, key: string) => (boolean|void)) } iterator
- *
- * @return {T} return result that stopped the iteration
- */
-function forEach$1(collection, iterator) {
-
-  let val,
-      result;
-
-  if (isUndefined$2(collection)) {
-    return;
-  }
-
-  const convertKey = isArray$1(collection) ? toNum$1 : identity$1;
-
-  for (let key in collection) {
-
-    if (has$1(collection, key)) {
-      val = collection[key];
-
-      result = iterator(val, convertKey(key));
-
-      if (result === false) {
-        return val;
-      }
-    }
-  }
-}
-
-
-/**
- * Reduce collection, returning a single result.
- *
- * @template T
- * @template V
- *
- * @param {Collection<T>} collection
- * @param {(result: V, entry: T, index: any) => V} iterator
- * @param {V} result
- *
- * @return {V} result returned from last iterator
- */
-function reduce(collection, iterator, result) {
-
-  forEach$1(collection, function(value, idx) {
-    result = iterator(result, value, idx);
-  });
-
-  return result;
-}
-
-
-/**
- * Return true if every element in the collection
- * matches the criteria.
- *
- * @param  {Object|Array} collection
- * @param  {Function} matcher
- *
- * @return {Boolean}
- */
-function every(collection, matcher) {
-
-  return !!reduce(collection, function(matches, val, key) {
-    return matches && matcher(val, key);
-  }, true);
-}
-
-
-/**
- * Return true if some elements in the collection
- * match the criteria.
- *
- * @param  {Object|Array} collection
- * @param  {Function} matcher
- *
- * @return {Boolean}
- */
-function some(collection, matcher) {
-
-  return !!find(collection, matcher);
-}
-
-
-/**
- * Create an object pattern matcher.
- *
- * @example
- *
- * ```javascript
- * const matcher = matchPattern({ id: 1 });
- *
- * let element = find(elements, matcher);
- * ```
- *
- * @template T
- *
- * @param {T} pattern
- *
- * @return { (el: any) =>  boolean } matcherFn
- */
-function matchPattern(pattern) {
-
-  return function(el) {
-
-    return every(pattern, function(val, key) {
-      return el[key] === val;
-    });
-
-  };
-}
-
-
-/**
- * @template T
- * @param {Matcher<T>} matcher
- *
- * @return {MatchFn<T>}
- */
-function toMatcher(matcher) {
-  return isFunction$1(matcher) ? matcher : (e) => {
-    return e === matcher;
-  };
-}
-
-
-function identity$1(arg) {
-  return arg;
-}
-
-function toNum$1(arg) {
-  return Number(arg);
-}
 
 const WILDCARD = '*';
 
@@ -73278,7 +73627,7 @@ function getExtensionElementsList(element, type = undefined) {
  * @param {CommandStack} commandStack
  */
 function removeExtensionElements(element, businessObject, extensionElementsToRemove, commandStack) {
-  if (!isArray$1(extensionElementsToRemove)) {
+  if (!isArray$3(extensionElementsToRemove)) {
     extensionElementsToRemove = [ extensionElementsToRemove ];
   }
 
@@ -73782,7 +74131,7 @@ class UpdateResultVariableBehavior extends CommandInterceptor {
       if (
         is$1(element, 'camunda:DmnCapable')
         && is$1(businessObject, 'camunda:DmnCapable')
-        && has$1(properties, 'camunda:resultVariable')
+        && has$2(properties, 'camunda:resultVariable')
         && isEmpty(properties[ 'camunda:resultVariable' ])
       ) {
         properties[ 'camunda:mapDecisionResult' ] = undefined;
@@ -73827,32 +74176,32 @@ let UserTaskFormsBehavior$1 = class UserTaskFormsBehavior extends CommandInterce
 
       const businessObject = moddleElement || getBusinessObject(element);
 
-      if (has$1(properties, 'camunda:formKey')) {
+      if (has$2(properties, 'camunda:formKey')) {
         Object.assign(properties, {
           'camunda:formRef': undefined,
           'camunda:formRefBinding': undefined,
           'camunda:formRefVersion': undefined
         });
-      } else if (has$1(properties, 'camunda:formRef')) {
+      } else if (has$2(properties, 'camunda:formRef')) {
         Object.assign(properties, {
           'camunda:formKey': undefined
         });
 
-        if (isUndefined$2(properties[ 'camunda:formRef' ])) {
+        if (isUndefined$3(properties[ 'camunda:formRef' ])) {
           Object.assign(properties, {
             'camunda:formRefBinding': undefined,
             'camunda:formRefVersion': undefined
           });
         }
 
-        if (!has$1(properties, 'camunda:formRefBinding') && isUndefined$2(businessObject.get('camunda:formRefBinding'))) {
+        if (!has$2(properties, 'camunda:formRefBinding') && isUndefined$3(businessObject.get('camunda:formRefBinding'))) {
           Object.assign(properties, {
             'camunda:formRefBinding': 'latest'
           });
         }
       }
 
-      if (has$1(properties, 'camunda:formRefBinding') && properties[ 'camunda:formRefBinding' ] !== 'version') {
+      if (has$2(properties, 'camunda:formRefBinding') && properties[ 'camunda:formRefBinding' ] !== 'version') {
         Object.assign(properties, {
           'camunda:formRefVersion': undefined
         });
@@ -73908,7 +74257,7 @@ class UserTaskFormsBehavior extends CommandInterceptor {
       } = context;
 
       if (!is$1(moddleElement, 'camunda:FormField')
-        || (!has$1(properties, 'id') && !has$1(properties, 'camunda:id'))
+        || (!has$2(properties, 'id') && !has$2(properties, 'camunda:id'))
       ) {
         return;
       }
@@ -73923,7 +74272,7 @@ class UserTaskFormsBehavior extends CommandInterceptor {
 
       if (isBusinessKey(moddleElement, formData)) {
         modeling.updateModdleProperties(element, formData, {
-          'camunda:businessKey': has$1(properties, 'id') ? properties.id : properties[ 'camunda:id' ]
+          'camunda:businessKey': has$2(properties, 'id') ? properties.id : properties[ 'camunda:id' ]
         });
       }
     }, true);
@@ -73938,7 +74287,7 @@ class UserTaskFormsBehavior extends CommandInterceptor {
         properties
       } = context;
 
-      if (!is$1(moddleElement, 'camunda:FormData') || !has$1(properties, 'fields')) {
+      if (!is$1(moddleElement, 'camunda:FormData') || !has$2(properties, 'fields')) {
         return;
       }
 
@@ -75189,10 +75538,10 @@ var moddle = {
 };
 
 /**
- * @typedef {import('../../core/Canvas').default} Canvas
- * @typedef {import('../../core/EventBus').default} EventBus
+ * @typedef {import('../../core/Canvas.js').default} Canvas
+ * @typedef {import('../../core/EventBus.js').default} EventBus
  *
- * @typedef {import('../../util/Types').RectTRBL} RectTRBL
+ * @typedef {import('../../util/Types.js').RectTRBL} RectTRBL
  *
  * @typedef { {
  *   html: string | HTMLElement;
@@ -75214,7 +75563,7 @@ function createRoot(parentNode) {
     '<div class="djs-tooltip-container" />'
   );
 
-  assign$4(root, {
+  assign$1(root, {
     position: 'absolute',
     width: '0',
     height: '0'
@@ -75227,7 +75576,7 @@ function createRoot(parentNode) {
 
 
 function setPosition(el, x, y) {
-  assign$4(el, { left: x + 'px', top: y + 'px' });
+  assign$1(el, { left: x + 'px', top: y + 'px' });
 }
 
 function setVisible(el, visible) {
@@ -75339,7 +75688,7 @@ Tooltips.prototype.add = function(tooltip) {
 
   var id = this._ids.next();
 
-  tooltip = assign$6({}, this._tooltipDefaults, tooltip, {
+  tooltip = assign$2({}, this._tooltipDefaults, tooltip, {
     id: id
   });
 
@@ -75489,12 +75838,12 @@ Tooltips.prototype._addTooltip = function(tooltip) {
 
   // create proper html elements from
   // tooltip HTML strings
-  if (isString$5(html)) {
+  if (isString$1(html)) {
     html = domify(html);
   }
 
   htmlContainer = domify('<div data-tooltip-id="' + id + '" class="' + tooltipClass + '">');
-  assign$4(htmlContainer, { position: 'absolute' });
+  assign$1(htmlContainer, { position: 'absolute' });
 
   htmlContainer.appendChild(html);
 
@@ -75529,7 +75878,7 @@ Tooltips.prototype._updateTooltip = function(tooltip) {
 
 Tooltips.prototype._updateTooltipVisibilty = function(viewbox) {
 
-  forEach$6(this._tooltips, function(tooltip) {
+  forEach$1(this._tooltips, function(tooltip) {
     var show = tooltip.show,
         htmlContainer = tooltip.htmlContainer,
         visible = true;
@@ -75601,23 +75950,45 @@ var ICON_SHAPE_TYPES = [
  * bpmn-js renderer drawing element-template icons from camunda:modelerTemplateIcon or
  * operaton:modelerTemplateIcon, falling back to the underlying bpmn-js shape otherwise.
  */
-var ElementTemplateIconRenderer$1 = /** @class */ (function () {
+var ElementTemplateIconRenderer$1 = /** @class */ (function (_super) {
+    __extends$1(ElementTemplateIconRenderer, _super);
+    /**
+     * Creates the renderer and subscribes it to BPMN shape-render events.
+     * @param eventBus - The diagram event bus
+     * @param bpmnRenderer - The BPMN renderer supplying the base shape
+     */
     function ElementTemplateIconRenderer(eventBus, bpmnRenderer) {
-        this.$inject = [];
-        this.bpmnRenderer = bpmnRenderer;
-        /* @ts-expect-error BaseRenderer is a constructor-like function that requires this binding */
-        BaseRenderer.call(this, eventBus, HIGH_PRIORITY);
+        var _this = _super.call(this, eventBus, HIGH_PRIORITY) || this;
+        _this.bpmnRenderer = bpmnRenderer;
+        return _this;
     }
+    /**
+     * Whether the renderer handles the given BPMN shape.
+     * @param element - The shape to inspect
+     * @returns True for activities and events carrying a modeler icon
+     */
     ElementTemplateIconRenderer.prototype.canRender = function (element) {
         if (isLabel(element)) {
             return false;
         }
         return isAny(element, ['bpmn:Activity', 'bpmn:Event']) && !!this.getIcon(element);
     };
+    /**
+     * Resolves the first supported modeler icon attribute on the element.
+     * @param element - The BPMN shape
+     * @returns The icon reference, if present
+     */
     ElementTemplateIconRenderer.prototype.getIcon = function (element) {
         var businessObject = getBusinessObject(element);
         return ICON_PROPERTIES.map(function (property) { return businessObject.get(property); }).find(Boolean);
     };
+    /**
+     * Draws the base BPMN shape and overlays its modeler icon.
+     * @param parentGfx - The SVG parent
+     * @param element - The BPMN shape
+     * @param attrs - Additional shape attributes
+     * @returns The rendered base shape
+     */
     ElementTemplateIconRenderer.prototype.drawShape = function (parentGfx, element, attrs) {
         if (attrs === void 0) { attrs = {}; }
         var type = ICON_SHAPE_TYPES.find(function (shapeType) { return is$1(element, shapeType); });
@@ -75632,116 +76003,49 @@ var ElementTemplateIconRenderer$1 = /** @class */ (function () {
         append(parentGfx, img);
         return gfx;
     };
+    ElementTemplateIconRenderer.$inject = ['eventBus', 'bpmnRenderer'];
     return ElementTemplateIconRenderer;
-}());
-/**
- * Factory function to create ElementTemplateIconRenderer instances.
- * @param eventBus - The diagram event bus
- * @param bpmnRenderer - The BPMN renderer instance, used to draw the underlying shape
- * @returns A configured ElementTemplateIconRenderer instance
- */
-function factory$1(eventBus, bpmnRenderer) {
-    var instance = new ElementTemplateIconRenderer$1(eventBus, bpmnRenderer);
-    e(instance, BaseRenderer);
-    instance.$inject = ['eventBus', 'bpmnRenderer'];
-    return instance;
-}
+}(BaseRenderer));
 
 var ElementTemplateIconRenderer = {
     __init__: ['elementTemplateIconRenderer'],
-    elementTemplateIconRenderer: ['type', factory$1],
+    elementTemplateIconRenderer: ['type', ElementTemplateIconRenderer$1],
 };
-
-/**
- * UI and timing constants used across the application.
- * Centralizes magic numbers for easier maintenance and configuration.
- */
-// =============================================================================
-// UI Constants
-// =============================================================================
-/** Modal overlay z-index to ensure modals appear above other content */
-var MODAL_Z_INDEX = 2000;
-/** Delay before showing submit feedback in milliseconds */
-var SUBMIT_FEEDBACK_DELAY_MS = 2000;
-/** Delay for BPMN renderer initialization in milliseconds */
-var RENDER_DELAY_MS = 1500;
-/** Initial delay for BPMN zoom reset in milliseconds */
-var ZOOM_RESET_DELAY_INITIAL_MS = 100;
-/** Final delay for BPMN zoom reset in milliseconds */
-var ZOOM_RESET_DELAY_FINAL_MS = 300;
-// =============================================================================
-// Pagination Constants
-// =============================================================================
-/** Default page size for paginated lists */
-var DEFAULT_PAGE_SIZE = 50;
-// =============================================================================
-// BPMN Viewer Constants
-// =============================================================================
-/** Zoom increment step for BPMN viewer controls */
-var ZOOM_INCREMENT = 0.1;
-// =============================================================================
-// Executed Path Constants
-// =============================================================================
-/** Stroke width of an executed sequence flow that was traversed once */
-var EXECUTED_PATH_STROKE_WIDTH = 4;
-/** Stroke width added per doubling of the traversal count */
-var EXECUTED_PATH_STROKE_WIDTH_STEP = 2;
-/** Upper bound on the stroke width of an executed sequence flow */
-var EXECUTED_PATH_STROKE_WIDTH_MAX = 12;
-// =============================================================================
-// Heatmap Constants
-// =============================================================================
-/**
- * Layer index of the heatmap. Negative puts it *below* diagram-js's base layer, so
- * element borders, labels and flows stay crisp on top of the heat rather than being
- * tinted by it. Shapes paint a near-opaque white fill, so the heat reads as a halo
- * around them rather than a wash over them.
- */
-var HEATMAP_LAYER_INDEX = -1;
-/** Opacity of the heatmap layer. It sits behind the diagram, so it can be strong */
-var HEATMAP_OPACITY = 0.85;
-/** Gaussian blur applied to the whole heatmap group, in diagram units */
-var HEATMAP_BLUR = 12;
-/** Blob radius as a multiple of half the element's longest side */
-var HEATMAP_RADIUS_SCALE = 2.1;
-/** Smallest blob radius, so events and gateways still register */
-var HEATMAP_MIN_RADIUS = 46;
-/** Exponent lifting mid-range heat; 1 is a straight ratio, lower spreads the middle */
-var HEATMAP_GAMMA = 0.7;
-/** How much of a blob's radius follows intensity rather than the element's size */
-var HEATMAP_BLOOM = 0.35;
-/** Samples taken from the colour ramp to build the filter's transfer tables */
-var HEATMAP_RAMP_SAMPLES = 12;
-/** Width of the density smear drawn along a sequence flow, in diagram units */
-var HEATMAP_PATH_WIDTH = 30;
-/** Density floor, so a cold-but-executed element still joins the field */
-var HEATMAP_MIN_DENSITY = 0.1;
-/**
- * Amplifies the density field before it is coloured. Blurring spreads each
- * contribution and so lowers its peak; without a gain the hottest element never
- * reaches the top of the ramp and the map tops out orange.
- */
-var HEATMAP_DENSITY_GAIN = 1.25;
-/** Exponent on the opacity curve; above 1 it holds cold regions back */
-var HEATMAP_ALPHA_EXPONENT = 1.6;
-/** Slope of the opacity curve once it starts rising */
-var HEATMAP_ALPHA_SLOPE = 2.1;
 
 var img = "data:image/svg+xml,%3c%3fxml version='1.0' encoding='UTF-8' standalone='no'%3f%3e%3csvg xmlns:dc='http://purl.org/dc/elements/1.1/' xmlns:cc='http://creativecommons.org/ns%23' xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns%23' xmlns:svg='http://www.w3.org/2000/svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 202.4325 202.34125' height='202.34125' width='202.4325' xml:space='preserve' version='1.1' id='svg2'%3e%3cmetadata id='metadata8'%3e%3crdf:RDF%3e%3ccc:Work rdf:about=''%3e%3cdc:format%3eimage/svg%2bxml%3c/dc:format%3e%3cdc:type rdf:resource='http://purl.org/dc/dcmitype/StillImage' /%3e%3c/cc:Work%3e%3c/rdf:RDF%3e%3c/metadata%3e%3cdefs id='defs6'%3e%3cclipPath id='clipPath16' clipPathUnits='userSpaceOnUse'%3e%3cpath id='path18' d='m 0%2c161.873 161.946%2c0 L 161.946%2c0 0%2c0 0%2c161.873 Z' /%3e%3c/clipPath%3e%3c/defs%3e%3cg transform='matrix(1.25%2c0%2c0%2c-1.25%2c0%2c202.34125)' id='g10'%3e%3cg id='g12'%3e%3cg clip-path='url(%23clipPath16)' id='g14'%3e%3cg transform='translate(52.4477%2c88.1268)' id='g20'%3e%3cpath id='path22' style='fill:black%3bfill-opacity:1%3bfill-rule:nonzero%3bstroke:none' d='m 0%2c0 c 0%2c7.6 6.179%2c13.779 13.77%2c13.779 7.6%2c0 13.779%2c-6.179 13.779%2c-13.779 0%2c-2.769 -2.238%2c-5.007 -4.998%2c-5.007 -2.761%2c0 -4.999%2c2.238 -4.999%2c5.007 0%2c2.078 -1.695%2c3.765 -3.782%2c3.765 C 11.693%2c3.765 9.997%2c2.078 9.997%2c0 9.997%2c-2.769 7.76%2c-5.007 4.999%2c-5.007 2.238%2c-5.007 0%2c-2.769 0%2c0 m 57.05%2c-23.153 c 0%2c-2.771 -2.237%2c-5.007 -4.998%2c-5.007 l -46.378%2c0 c -2.761%2c0 -4.999%2c2.236 -4.999%2c5.007 0%2c2.769 2.238%2c5.007 4.999%2c5.007 l 46.378%2c0 c 2.761%2c0 4.998%2c-2.238 4.998%2c-5.007 M 35.379%2c-2.805 c -1.545%2c2.291 -0.941%2c5.398 1.35%2c6.943 l 11.594%2c7.83 c 2.273%2c1.58 5.398%2c0.941 6.943%2c-1.332 1.545%2c-2.29 0.941%2c-5.398 -1.35%2c-6.943 l -11.594%2c-7.83 c -0.852%2c-0.586 -1.829%2c-0.87 -2.788%2c-0.87 -1.607%2c0 -3.187%2c0.781 -4.155%2c2.202 m 31.748%2c-30.786 c 0%2c-0.945 -0.376%2c-1.852 -1.045%2c-2.522 l -8.617%2c-8.617 c -0.669%2c-0.668 -1.576%2c-1.045 -2.523%2c-1.045 l -52.833%2c0 c -0.947%2c0 -1.854%2c0.377 -2.523%2c1.045 l -8.617%2c8.617 c -0.669%2c0.67 -1.045%2c1.577 -1.045%2c2.522 l 0%2c52.799 c 0%2c0.947 0.376%2c1.854 1.045%2c2.522 l 8.617%2c8.619 c 0.669%2c0.668 1.576%2c1.044 2.523%2c1.044 l 52.833%2c0 c 0.947%2c0 1.854%2c-0.376 2.523%2c-1.044 l 8.617%2c-8.619 c 0.669%2c-0.668 1.045%2c-1.575 1.045%2c-2.522 l 0%2c-52.799 z m 7.334%2c61.086 -11.25%2c11.25 c -1.705%2c1.705 -4.018%2c2.663 -6.428%2c2.663 l -56.523%2c0 c -2.412%2c0 -4.725%2c-0.959 -6.43%2c-2.665 L -17.412%2c27.494 c -1.704%2c-1.705 -2.661%2c-4.016 -2.661%2c-6.427 l 0%2c-56.515 c 0%2c-2.411 0.958%2c-4.725 2.663%2c-6.428 l 11.25%2c-11.25 c 1.705%2c-1.705 4.017%2c-2.662 6.428%2c-2.662 l 56.515%2c0 c 2.41%2c0 4.723%2c0.957 6.428%2c2.662 l 11.25%2c11.25 c 1.705%2c1.703 2.663%2c4.017 2.663%2c6.428 l 0%2c56.514 c 0%2c2.412 -0.958%2c4.724 -2.663%2c6.429' /%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/svg%3e";
 
-var RobotTaskRenderer = /** @class */ (function () {
+/** Renders a robot icon on service tasks whose IDs contain "robot". */
+var RobotTaskRenderer = /** @class */ (function (_super) {
+    __extends$1(RobotTaskRenderer, _super);
+    /**
+     * Creates the renderer and subscribes it to BPMN shape-render events.
+     * @param eventBus - The diagram event bus
+     * @param bpmnRenderer - The BPMN renderer supplying the base task shape
+     */
     function RobotTaskRenderer(eventBus, bpmnRenderer) {
-        this.$inject = [];
-        this.bpmnRenderer = bpmnRenderer;
-        /* @ts-expect-error BaseRenderer is a constructor-like function that requires this binding */
-        BaseRenderer.call(this, eventBus, RENDER_DELAY_MS);
+        var _this = _super.call(this, eventBus, RENDER_DELAY_MS) || this;
+        _this.bpmnRenderer = bpmnRenderer;
+        return _this;
     }
+    /**
+     * Whether the renderer handles the given BPMN shape.
+     * @param element - The shape to inspect
+     * @returns True for robot service tasks
+     */
     RobotTaskRenderer.prototype.canRender = function (element) {
         return is$1(element, 'bpmn:ServiceTask') && /robot/i.exec(element.id) !== null;
     };
+    /**
+     * Draws the task shape and overlays the robot icon.
+     * @param parent - The SVG parent
+     * @param element - The BPMN shape
+     * @returns The rendered icon element
+     */
     RobotTaskRenderer.prototype.drawShape = function (parent, element) {
-        var _a, _b;
-        (_b = (_a = this.bpmnRenderer.handlers)['bpmn:Task']) === null || _b === void 0 ? void 0 : _b.call(_a, parent, element);
+        var taskHandler = this.bpmnRenderer.handlers['bpmn:Task'];
+        if (typeof taskHandler === 'function') {
+            taskHandler(parent, element);
+        }
         var gfx = create$2('image', {
             x: -1,
             y: -1,
@@ -75752,20 +76056,9 @@ var RobotTaskRenderer = /** @class */ (function () {
         append(parent, gfx);
         return gfx;
     };
+    RobotTaskRenderer.$inject = ['eventBus', 'bpmnRenderer'];
     return RobotTaskRenderer;
-}());
-/**
- * Factory function to create RobotTaskRenderer instances.
- * @param eventBus - The diagram event bus
- * @param bpmnRenderer - The BPMN renderer instance
- * @returns A configured RobotTaskRenderer instance
- */
-function factory(eventBus, bpmnRenderer) {
-    var instance = new RobotTaskRenderer(eventBus, bpmnRenderer);
-    e(instance, BaseRenderer);
-    instance.$inject = ['eventBus', 'bpmnRenderer'];
-    return instance;
-}
+}(BaseRenderer));
 
 /**
  * Adjusts text options to ensure bounding box fits text.
@@ -75856,7 +76149,7 @@ var CustomTextRenderer = /** @class */ (function (_super) {
 }(TextRenderer));
 var RobotModule = {
     __init__: ['RobotTaskRenderer'],
-    RobotTaskRenderer: ['type', factory],
+    RobotTaskRenderer: ['type', RobotTaskRenderer],
     textRenderer: ['type', CustomTextRenderer],
 };
 
@@ -76215,7 +76508,7 @@ function isArray(obj) {
  * @return {Boolean}
  */
 
-function has(target, key) {
+function has$1(target, key) {
   return nativeHasOwnProperty.call(target, key);
 }
 /**
@@ -76238,7 +76531,7 @@ function forEach(collection, iterator) {
   var convertKey = isArray(collection) ? toNum : identity;
 
   for (var key in collection) {
-    if (has(collection, key)) {
+    if (has$1(collection, key)) {
       val = collection[key];
       result = iterator(val, convertKey(key));
 
@@ -77369,10 +77662,10 @@ var ResetZoomButton = reactExports.memo(function (_a) {
 ResetZoomButton.displayName = 'ResetZoomButton';
 
 // THIS FILE IS AUTO GENERATED
-function FaFire (props) {
-  return GenIcon({"attr":{"viewBox":"0 0 384 512"},"child":[{"tag":"path","attr":{"d":"M216 23.86c0-23.8-30.65-32.77-44.15-13.04C48 191.85 224 200 224 288c0 35.63-29.11 64.46-64.85 63.99-35.17-.45-63.15-29.77-63.15-64.94v-85.51c0-21.7-26.47-32.23-41.43-16.5C27.8 213.16 0 261.33 0 320c0 105.87 86.13 192 192 192s192-86.13 192-192c0-170.29-168-193-168-296.14z"},"child":[]}]})(props);
-}function FaHistory (props) {
+function FaHistory (props) {
   return GenIcon({"attr":{"viewBox":"0 0 512 512"},"child":[{"tag":"path","attr":{"d":"M504 255.531c.253 136.64-111.18 248.372-247.82 248.468-59.015.042-113.223-20.53-155.822-54.911-11.077-8.94-11.905-25.541-1.839-35.607l11.267-11.267c8.609-8.609 22.353-9.551 31.891-1.984C173.062 425.135 212.781 440 256 440c101.705 0 184-82.311 184-184 0-101.705-82.311-184-184-184-48.814 0-93.149 18.969-126.068 49.932l50.754 50.754c10.08 10.08 2.941 27.314-11.313 27.314H24c-8.837 0-16-7.163-16-16V38.627c0-14.254 17.234-21.393 27.314-11.314l49.372 49.372C129.209 34.136 189.552 8 256 8c136.81 0 247.747 110.78 248 247.531zm-180.912 78.784l9.823-12.63c8.138-10.463 6.253-25.542-4.21-33.679L288 256.349V152c0-13.255-10.745-24-24-24h-16c-13.255 0-24 10.745-24 24v135.651l65.409 50.874c10.463 8.137 25.541 6.253 33.679-4.21z"},"child":[]}]})(props);
+}function FaFire (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 384 512"},"child":[{"tag":"path","attr":{"d":"M216 23.86c0-23.8-30.65-32.77-44.15-13.04C48 191.85 224 200 224 288c0 35.63-29.11 64.46-64.85 63.99-35.17-.45-63.15-29.77-63.15-64.94v-85.51c0-21.7-26.47-32.23-41.43-16.5C27.8 213.16 0 261.33 0 320c0 105.87 86.13 192 192 192s192-86.13 192-192c0-170.29-168-193-168-296.14z"},"child":[]}]})(props);
 }
 
 /** Colour of the icon when the heatmap is on, taken from the hot end of the ramp. */
@@ -77867,6 +78160,8 @@ var ProcessInfoPanel = function (_a) {
 
 var isCheckBoxInput = (element) => element.type === 'checkbox';
 
+var isFileInput = (element) => element.type === 'file';
+
 var isDateObject = (value) => value instanceof Date;
 
 var isNullOrUndefined = (value) => value == null;
@@ -77880,61 +78175,129 @@ var isObject = (value) => !isNullOrUndefined(value) &&
 var getEventValue = (event) => isObject(event) && event.target
     ? isCheckBoxInput(event.target)
         ? event.target.checked
-        : event.target.value
+        : isFileInput(event.target)
+            ? event.target.files
+            : event.target.value
     : event;
 
-var getNodeParentName = (name) => name.substring(0, name.search(/\.\d+(\.|$)/)) || name;
+const FIELD_PATH_RE = /[.[\]'"]/;
+var stringToPath = (input) => input.split(FIELD_PATH_RE).filter(Boolean);
 
-var isNameInFieldArray = (names, name) => names.has(getNodeParentName(name));
+function getNullAncestorValue(control, name) {
+    const segments = stringToPath(name);
+    let formValues = control._formValues;
+    let defaultValues = control._defaultValues;
+    for (let i = 0; i < segments.length - 1; i++) {
+        const key = segments[i];
+        formValues =
+            formValues == null
+                ? formValues
+                : formValues[key];
+        defaultValues =
+            defaultValues == null
+                ? defaultValues
+                : defaultValues[key];
+        if (formValues === null || defaultValues === null) {
+            return null;
+        }
+    }
+    return undefined;
+}
 
-var isPlainObject = (tempObject) => {
-    const prototypeCopy = tempObject.constructor && tempObject.constructor.prototype;
-    return (isObject(prototypeCopy) && prototypeCopy.hasOwnProperty('isPrototypeOf'));
-};
+var isNameInFieldArray = (names, name) => name
+    .split('.')
+    .some((part, index, arr) => !isNaN(Number(part)) && names.has(arr.slice(0, index).join('.')));
+
+var isFileList = (value) => typeof FileList !== 'undefined' && value instanceof FileList;
 
 var isWeb = typeof window !== 'undefined' &&
     typeof window.HTMLElement !== 'undefined' &&
     typeof document !== 'undefined';
 
 function cloneObject(data) {
+    if (data === null || typeof data !== 'object') {
+        return data;
+    }
     if (data instanceof Date) {
         return new Date(data);
     }
-    const isFileListInstance = typeof FileList !== 'undefined' && data instanceof FileList;
-    if (isWeb && (data instanceof Blob || isFileListInstance)) {
+    if (isWeb &&
+        ((typeof Blob !== 'undefined' && data instanceof Blob) || isFileList(data))) {
         return data;
     }
     const isArray = Array.isArray(data);
-    if (!isArray && !(isObject(data) && isPlainObject(data))) {
+    const prototype = Object.getPrototypeOf(data);
+    if (!isArray && prototype && prototype.constructor !== Object) {
         return data;
     }
-    const copy = isArray ? [] : Object.create(Object.getPrototypeOf(data));
-    for (const key in data) {
-        if (Object.prototype.hasOwnProperty.call(data, key)) {
-            copy[key] = cloneObject(data[key]);
-        }
+    const copy = isArray ? new Array(data.length) : Object.create(prototype);
+    for (const key of Object.keys(data)) {
+        copy[key] = cloneObject(data[key]);
     }
     return copy;
 }
 
-var isKey = (value) => /^\w*$/.test(value);
+const EVENTS = {
+    BLUR: 'blur',
+    FOCUS_OUT: 'focusout',
+    CHANGE: 'change',
+    SUBMIT: 'submit',
+    TRIGGER: 'trigger',
+    VALID: 'valid',
+};
+const VALIDATION_MODE = {
+    onBlur: 'onBlur',
+    onChange: 'onChange',
+    onSubmit: 'onSubmit',
+    onTouched: 'onTouched',
+    all: 'all',
+};
+const INPUT_VALIDATION_RULES = {
+    max: 'max',
+    min: 'min',
+    maxLength: 'maxLength',
+    minLength: 'minLength',
+    pattern: 'pattern',
+    required: 'required',
+    validate: 'validate',
+};
+const REGISTER_VALIDATION_RULES = [
+    INPUT_VALIDATION_RULES.required,
+    INPUT_VALIDATION_RULES.min,
+    INPUT_VALIDATION_RULES.max,
+    INPUT_VALIDATION_RULES.minLength,
+    INPUT_VALIDATION_RULES.maxLength,
+    INPUT_VALIDATION_RULES.pattern,
+    INPUT_VALIDATION_RULES.validate,
+    'deps',
+];
+const FORM_ERROR_TYPE = 'form';
+const ROOT_ERROR_TYPE = 'root';
+const PROTOTYPE_KEYWORDS = ['__proto__', 'constructor', 'prototype'];
+
+const IS_KEY_RE = /^\w*$/;
+var isKey = (value) => IS_KEY_RE.test(value);
 
 var isUndefined = (val) => val === undefined;
-
-var compact = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
-
-var stringToPath = (input) => compact(input.replace(/["|']|\]/g, '').split(/\.|\[/));
 
 var get = (object, path, defaultValue) => {
     if (!path || !isObject(object)) {
         return defaultValue;
     }
-    const result = (isKey(path) ? [path] : stringToPath(path)).reduce((result, key) => isNullOrUndefined(result) ? result : result[key], object);
-    return isUndefined(result) || result === object
+    const paths = isKey(path) ? [path] : stringToPath(path);
+    if (paths.some((key) => PROTOTYPE_KEYWORDS.includes(key))) {
+        return defaultValue;
+    }
+    const result = paths.reduce((result, key) => {
+        return isNullOrUndefined(result)
+            ? undefined
+            : result[key];
+    }, object);
+    return (isUndefined(result) || result === object
         ? isUndefined(object[path])
             ? defaultValue
             : object[path]
-        : result;
+        : result);
 };
 
 var isBoolean = (value) => typeof value === 'boolean';
@@ -77958,34 +78321,12 @@ var set = (object, path, value) => {
                         ? []
                         : {};
         }
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        if (PROTOTYPE_KEYWORDS.includes(key)) {
             return;
         }
         object[key] = newValue;
         object = object[key];
     }
-};
-
-const EVENTS = {
-    BLUR: 'blur',
-    FOCUS_OUT: 'focusout',
-    CHANGE: 'change',
-};
-const VALIDATION_MODE = {
-    onBlur: 'onBlur',
-    onChange: 'onChange',
-    onSubmit: 'onSubmit',
-    onTouched: 'onTouched',
-    all: 'all',
-};
-const INPUT_VALIDATION_RULES = {
-    max: 'max',
-    min: 'min',
-    maxLength: 'maxLength',
-    minLength: 'minLength',
-    pattern: 'pattern',
-    required: 'required',
-    validate: 'validate',
 };
 
 /**
@@ -78000,9 +78341,7 @@ HookFormControlContext.displayName = 'HookFormControlContext';
 const useFormControlContext = () => React.useContext(HookFormControlContext);
 
 var getProxyFormState = (formState, control, localProxyFormState, isRoot = true) => {
-    const result = {
-        defaultValues: control._defaultValues,
-    };
+    const result = {};
     for (const key in formState) {
         Object.defineProperty(result, key, {
             get: () => {
@@ -78020,40 +78359,124 @@ var getProxyFormState = (formState, control, localProxyFormState, isRoot = true)
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
+var isPlainObject = (tempObject) => {
+    const prototypeCopy = tempObject.constructor && tempObject.constructor.prototype;
+    return (isObject(prototypeCopy) && prototypeCopy.hasOwnProperty('isPrototypeOf'));
+};
+
+var isPrimitive = (value) => isNullOrUndefined(value) || !isObjectType(value);
+
+const isEmptyObjectWithCustomPrototype = (object, keys) => keys.length === 0 &&
+    !Array.isArray(object) &&
+    Object.getPrototypeOf(object) !== null &&
+    !isPlainObject(object);
+function deepEqual(object1, object2, isErrorObject = false, visited = new WeakMap()) {
+    if (object1 === object2) {
+        return true;
+    }
+    if (isPrimitive(object1) || isPrimitive(object2)) {
+        return Object.is(object1, object2);
+    }
+    if (isDateObject(object1) && isDateObject(object2)) {
+        return Object.is(object1.getTime(), object2.getTime());
+    }
+    if (Array.isArray(object1) &&
+        Array.isArray(object2) &&
+        object1.length !== object2.length) {
+        return false;
+    }
+    const keys1 = Object.keys(object1);
+    const keys2 = Object.keys(object2);
+    if (keys1.length !== keys2.length) {
+        return false;
+    }
+    if (isEmptyObjectWithCustomPrototype(object1, keys1) ||
+        isEmptyObjectWithCustomPrototype(object2, keys2)) {
+        return Object.is(object1, object2);
+    }
+    if (!keys1.length && Array.isArray(object1) !== Array.isArray(object2)) {
+        return false;
+    }
+    const visitedPairs = visited.get(object1);
+    if (visitedPairs && visitedPairs.has(object2)) {
+        return true;
+    }
+    if (visitedPairs) {
+        visitedPairs.add(object2);
+    }
+    else {
+        const ws = new WeakSet();
+        ws.add(object2);
+        visited.set(object1, ws);
+    }
+    for (const key of keys1) {
+        const val1 = object1[key];
+        if (!Object.prototype.hasOwnProperty.call(object2, key)) {
+            return false;
+        }
+        if (!isErrorObject || key !== 'ref') {
+            const val2 = object2[key];
+            if ((isDateObject(val1) && isDateObject(val2)) ||
+                ((isObject(val1) || Array.isArray(val1)) &&
+                    (isObject(val2) || Array.isArray(val2)))
+                ? !deepEqual(val1, val2, isErrorObject, visited)
+                : !Object.is(val1, val2)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+const cloneFormState = ({ defaultValues, ...formState }) => ({ ...cloneObject(formState), defaultValues });
+function useResyncOnReconnect(getInitialValue, clone = cloneObject) {
+    const _connected = React.useRef(false);
+    const _initialized = React.useRef(false);
+    const _prevValue = React.useRef(undefined);
+    const _renderCount = React.useRef(0);
+    _renderCount.current++;
+    if (!_initialized.current && getInitialValue) {
+        _initialized.current = true;
+        _prevValue.current = clone(getInitialValue());
+    }
+    const resyncIfNeeded = React.useCallback((enabled, getCurrentValue, setValue) => {
+        if (enabled &&
+            (_connected.current ||
+                (_initialized.current && _renderCount.current > 1))) {
+            const currentValue = getCurrentValue();
+            if (!deepEqual(_prevValue.current, currentValue)) {
+                setValue(currentValue);
+            }
+        }
+        _connected.current = true;
+    }, []);
+    const snapshot = React.useCallback((enabled, getCurrentValue) => {
+        if (enabled) {
+            _prevValue.current = clone(getCurrentValue());
+        }
+    }, [clone]);
+    return { resyncIfNeeded, snapshot };
+}
+
 /**
- * This custom hook allows you to subscribe to each form state, and isolate the re-render at the custom hook level. It has its scope in terms of form state subscription, so it would not affect other useFormState and useForm. Using this hook can reduce the re-render impact on large and complex form application.
+ * Subscribes to form state with re-renders isolated to this hook.
+ * Optionally scope to specific field names to minimize re-render surface.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/useformstate) • [Demo](https://codesandbox.io/s/useformstate-75xly)
- *
- * @param props - include options on specify fields to subscribe. {@link UseFormStateReturn}
+ * @see [API](https://react-hook-form.com/docs/useformstate)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { register, handleSubmit, control } = useForm({
- *     defaultValues: {
- *     firstName: "firstName"
- *   }});
- *   const { dirtyFields } = useFormState({
- *     control
- *   });
- *   const onSubmit = (data) => console.log(data);
- *
- *   return (
- *     <form onSubmit={handleSubmit(onSubmit)}>
- *       <input {...register("firstName")} placeholder="First Name" />
- *       {dirtyFields.firstName && <p>Field is dirty.</p>}
- *       <input type="submit" />
- *     </form>
- *   );
- * }
+ * const { errors, isDirty } = useFormState({ control, name: "email" });
  * ```
  */
 function useFormState(props) {
     const formControl = useFormControlContext();
     const { control = formControl, disabled, name, exact } = props || {};
-    const [formState, updateFormState] = React.useState(control._formState);
+    const getCurrentFormState = () => ({
+        ...control._formState,
+        defaultValues: control._defaultValues,
+    });
+    const [formState, updateFormState] = React.useState(getCurrentFormState);
     const _localProxyFormState = React.useRef({
         isDirty: false,
         isLoading: false,
@@ -78064,18 +78487,27 @@ function useFormState(props) {
         isValid: false,
         errors: false,
     });
-    useIsomorphicLayoutEffect(() => control._subscribe({
-        name,
-        formState: _localProxyFormState.current,
-        exact,
-        callback: (formState) => {
-            !disabled &&
-                updateFormState({
-                    ...control._formState,
-                    ...formState,
-                });
-        },
-    }), [name, disabled, exact]);
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getCurrentFormState, cloneFormState);
+    useIsomorphicLayoutEffect(() => {
+        resyncIfNeeded(!disabled, getCurrentFormState, updateFormState);
+        const unsubscribe = control._subscribe({
+            name,
+            formState: _localProxyFormState.current,
+            exact,
+            callback: (formState) => {
+                !disabled &&
+                    updateFormState({
+                        ...control._formState,
+                        ...formState,
+                        defaultValues: control._defaultValues,
+                    });
+            },
+        });
+        return () => {
+            unsubscribe();
+            snapshot(!disabled, getCurrentFormState);
+        };
+    }, [control, name, disabled, exact, resyncIfNeeded, snapshot]);
     React.useEffect(() => {
         _localProxyFormState.current.isValid && control._setValid(true);
     }, [control]);
@@ -78091,64 +78523,22 @@ var generateWatchOutput = (names, _names, formValues, isGlobal, defaultValue) =>
     }
     if (Array.isArray(names)) {
         return names.map((fieldName) => (isGlobal && _names.watch.add(fieldName),
-            get(formValues, fieldName)));
+            get(formValues, fieldName, get(defaultValue, fieldName))));
     }
     isGlobal && (_names.watchAll = true);
     return formValues;
 };
 
-var isPrimitive = (value) => isNullOrUndefined(value) || !isObjectType(value);
-
-function deepEqual(object1, object2, _internal_visited = new WeakSet()) {
-    if (isPrimitive(object1) || isPrimitive(object2)) {
-        return Object.is(object1, object2);
-    }
-    if (isDateObject(object1) && isDateObject(object2)) {
-        return Object.is(object1.getTime(), object2.getTime());
-    }
-    const keys1 = Object.keys(object1);
-    const keys2 = Object.keys(object2);
-    if (keys1.length !== keys2.length) {
-        return false;
-    }
-    if (_internal_visited.has(object1) || _internal_visited.has(object2)) {
-        return true;
-    }
-    _internal_visited.add(object1);
-    _internal_visited.add(object2);
-    for (const key of keys1) {
-        const val1 = object1[key];
-        if (!keys2.includes(key)) {
-            return false;
-        }
-        if (key !== 'ref') {
-            const val2 = object2[key];
-            if ((isDateObject(val1) && isDateObject(val2)) ||
-                (isObject(val1) && isObject(val2)) ||
-                (Array.isArray(val1) && Array.isArray(val2))
-                ? !deepEqual(val1, val2, _internal_visited)
-                : !Object.is(val1, val2)) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
 /**
- * Custom hook to subscribe to field change and isolate re-rendering at the component level.
+ * Subscribes to field value changes and isolates re-renders to the hook level.
  *
- * @remarks
- *
- * [API](https://react-hook-form.com/docs/usewatch) • [Demo](https://codesandbox.io/s/react-hook-form-v7-ts-usewatch-h9i5e)
+ * @see [API](https://react-hook-form.com/docs/usewatch)
  *
  * @example
  * ```tsx
- * const { control } = useForm();
- * const values = useWatch({
- *   name: "fieldName"
- *   control,
- * })
+ * const email = useWatch({ control, name: "email" });
+ * const all   = useWatch({ control });
+ * const adult = useWatch({ control, name: "age", compute: (v) => v >= 18 });
  * ```
  */
 function useWatch(props) {
@@ -78156,17 +78546,20 @@ function useWatch(props) {
     const { control = formControl, name, defaultValue, disabled, exact, compute, } = props || {};
     const _defaultValue = React.useRef(defaultValue);
     const _compute = React.useRef(compute);
-    const _computeFormValues = React.useRef(undefined);
     const _prevControl = React.useRef(control);
     const _prevName = React.useRef(name);
     _compute.current = compute;
-    const [value, updateValue] = React.useState(() => {
+    const getInitialOutput = () => {
         const defaultValue = control._getWatch(name, _defaultValue.current);
         return _compute.current ? _compute.current(defaultValue) : defaultValue;
-    });
+    };
+    const [value, updateValue] = React.useState(getInitialOutput);
+    const _computeFormValues = React.useRef(value);
     const getCurrentOutput = React.useCallback((values) => {
         const formValues = generateWatchOutput(name, control._names, values || control._formValues, false, _defaultValue.current);
-        return _compute.current ? _compute.current(formValues) : formValues;
+        return _compute.current
+            ? _compute.current(formValues)
+            : formValues;
     }, [control._formValues, control._names, name]);
     const refreshValue = React.useCallback((values) => {
         if (!disabled) {
@@ -78180,27 +78573,46 @@ function useWatch(props) {
             }
             else {
                 updateValue(formValues);
+                _computeFormValues.current = formValues;
             }
         }
     }, [control._formValues, control._names, disabled, name]);
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getInitialOutput);
+    const _refreshValue = React.useRef(refreshValue);
+    _refreshValue.current = refreshValue;
+    const _getCurrentOutput = React.useRef(getCurrentOutput);
+    _getCurrentOutput.current = getCurrentOutput;
     useIsomorphicLayoutEffect(() => {
         if (_prevControl.current !== control ||
             !deepEqual(_prevName.current, name)) {
             _prevControl.current = control;
             _prevName.current = name;
-            refreshValue();
+            _refreshValue.current();
         }
-        return control._subscribe({
+        else {
+            resyncIfNeeded(!disabled, () => _getCurrentOutput.current(), (currentValue) => {
+                const nextValue = cloneObject(currentValue);
+                updateValue(nextValue);
+                _computeFormValues.current = nextValue;
+            });
+        }
+        const unsubscribe = control._subscribe({
             name,
             formState: {
                 values: true,
             },
             exact,
             callback: (formState) => {
-                refreshValue(formState.values);
+                _refreshValue.current(formState.values);
             },
         });
-    }, [control, exact, name, refreshValue]);
+        return () => {
+            unsubscribe();
+            snapshot(!disabled, () => _compute.current
+                ? _computeFormValues.current
+                : _getCurrentOutput.current());
+        };
+    }, [control, exact, name, disabled, resyncIfNeeded, snapshot]);
     React.useEffect(() => control._removeUnmounted());
     // If name or control changed for this render, synchronously reflect the
     // latest value so callers (like useController) see the correct value
@@ -78208,48 +78620,34 @@ function useWatch(props) {
     // Optimize: Check control reference first before expensive deepEqual
     const controlChanged = _prevControl.current !== control;
     const prevName = _prevName.current;
-    // Cache the computed output to avoid duplicate calls within the same render
-    // We include shouldReturnImmediate in deps to ensure proper recomputation
-    const computedOutput = React.useMemo(() => {
-        if (disabled) {
-            return null;
-        }
-        const nameChanged = !controlChanged && !deepEqual(prevName, name);
-        const shouldReturnImmediate = controlChanged || nameChanged;
-        return shouldReturnImmediate ? getCurrentOutput() : null;
-    }, [disabled, controlChanged, name, prevName, getCurrentOutput]);
-    return computedOutput !== null ? computedOutput : value;
+    const nameChanged = React.useMemo(() => !controlChanged && !deepEqual(prevName, name), [controlChanged, name, prevName]);
+    if (controlChanged || nameChanged) {
+        _defaultValue.current = defaultValue;
+    }
+    const shouldReturnImmediate = !disabled && (controlChanged || nameChanged);
+    return shouldReturnImmediate ? getCurrentOutput() : value;
 }
 
 /**
- * Custom hook to work with controlled component, this function provide you with both form and field level state. Re-render is isolated at the hook level.
+ * Hook for controlled inputs. Returns `field`, `fieldState`, and `formState`.
+ * Re-renders are isolated to the hook level.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/usecontroller) • [Demo](https://codesandbox.io/s/usecontroller-0o8px)
- *
- * @param props - the path name to the form field value, and validation rules.
- *
- * @returns field properties, field and form state. {@link UseControllerReturn}
+ * @see [API](https://react-hook-form.com/docs/usecontroller)
  *
  * @example
  * ```tsx
- * function Input(props) {
- *   const { field, fieldState, formState } = useController(props);
- *   return (
- *     <div>
- *       <input {...field} placeholder={props.name} />
- *       <p>{fieldState.isTouched && "Touched"}</p>
- *       <p>{formState.isSubmitted ? "submitted" : ""}</p>
- *     </div>
- *   );
- * }
+ * const { field, fieldState } = useController({ control, name: "email" });
+ * return <input {...field} />;
  * ```
  */
 function useController(props) {
     const formControl = useFormControlContext();
     const { name, disabled, control = formControl, shouldUnregister, defaultValue, exact = true, } = props;
     const isArrayField = isNameInFieldArray(control._names.array, name);
-    const defaultValueMemo = React.useMemo(() => get(control._formValues, name, get(control._defaultValues, name, defaultValue)), [control, name, defaultValue]);
+    const defaultValueMemo = React.useMemo(() => {
+        const resolved = get(control._formValues, name, get(control._defaultValues, name, defaultValue));
+        return (isUndefined(resolved) ? getNullAncestorValue(control, name) : resolved);
+    }, [control, name, defaultValue]);
     const value = useWatch({
         control,
         name,
@@ -78262,12 +78660,17 @@ function useController(props) {
         exact,
     });
     const _props = React.useRef(props);
-    const _previousNameRef = React.useRef(undefined);
+    const _shouldUnregister = React.useRef(shouldUnregister);
+    const _proxyRef = React.useRef(null);
+    const _registeredName = React.useRef(undefined);
     const _registerProps = React.useRef(control.register(name, {
         ...props.rules,
-        value,
+        value: _registeredName.current === name && !get(control._fields, name)
+            ? undefined
+            : value,
         ...(isBoolean(props.disabled) ? { disabled: props.disabled } : {}),
     }));
+    _registeredName.current = name;
     _props.current = props;
     const fieldState = React.useMemo(() => Object.defineProperties({}, {
         invalid: {
@@ -78291,29 +78694,51 @@ function useController(props) {
             get: () => get(formState.errors, name),
         },
     }), [formState, name]);
-    const onChange = React.useCallback((event) => _registerProps.current.onChange({
-        target: {
-            value: getEventValue(event),
-            name: name,
-        },
-        type: EVENTS.CHANGE,
-    }), [name]);
-    const onBlur = React.useCallback(() => _registerProps.current.onBlur({
-        target: {
-            value: get(control._formValues, name),
-            name: name,
-        },
-        type: EVENTS.BLUR,
-    }), [name, control._formValues]);
+    const onChange = React.useCallback((event) => {
+        const value = getEventValue(event);
+        if (!get(control._fields, name)) {
+            _registerProps.current = control.register(name, {
+                ..._props.current.rules,
+                value,
+            });
+        }
+        return _registerProps.current.onChange({
+            target: {
+                value: getEventValue(event),
+                name,
+            },
+            type: EVENTS.CHANGE,
+        });
+    }, [name, control]);
+    const onBlur = React.useCallback(() => {
+        const value = get(control._formValues, name);
+        if (!get(control._fields, name)) {
+            _registerProps.current = control.register(name, {
+                ..._props.current.rules,
+                value,
+            });
+        }
+        return _registerProps.current.onBlur({
+            target: {
+                value,
+                name,
+            },
+            type: EVENTS.BLUR,
+        });
+    }, [name, control]);
     const ref = React.useCallback((elm) => {
-        const field = get(control._fields, name);
-        if (field && field._f && elm) {
-            field._f.ref = {
+        if (elm) {
+            _proxyRef.current = {
                 focus: () => isFunction(elm.focus) && elm.focus(),
                 select: () => isFunction(elm.select) && elm.select(),
                 setCustomValidity: (message) => isFunction(elm.setCustomValidity) && elm.setCustomValidity(message),
                 reportValidity: () => isFunction(elm.reportValidity) && elm.reportValidity(),
             };
+        }
+        const field = get(control._fields, name);
+        if (field && field._f && elm) {
+            field._f.ref = _proxyRef.current;
+            field._f._c = true;
         }
     }, [control._fields, name]);
     const field = React.useMemo(() => ({
@@ -78327,12 +78752,28 @@ function useController(props) {
         ref,
     }), [name, disabled, formState.disabled, onChange, onBlur, ref, value]);
     React.useEffect(() => {
-        const _shouldUnregisterField = control._options.shouldUnregister || shouldUnregister;
-        const previousName = _previousNameRef.current;
-        if (previousName && previousName !== name && !isArrayField) {
-            control.unregister(previousName);
+        _shouldUnregister.current = shouldUnregister;
+        if (control._options.shouldUnregister || shouldUnregister) {
+            const value = cloneObject(get(shouldUnregister
+                ? control._defaultValues
+                : control._options.values || control._defaultValues, name, get(control._options.defaultValues, name, _props.current.defaultValue)));
+            set(control._defaultValues, name, value);
+            if (isUndefined(get(control._formValues, name))) {
+                set(control._formValues, name, value);
+                control._subjects.state.next({ isDirty: control._getDirty() });
+            }
         }
-        control.register(name, {
+        else if (!isArrayField &&
+            !isUndefined(_props.current.defaultValue) &&
+            isUndefined(get(control._defaultValues, name))) {
+            set(control._defaultValues, name, cloneObject(_props.current.defaultValue));
+            control._subjects.state.next({
+                defaultValues: control._defaultValues,
+            });
+        }
+    }, [control, name, isArrayField, shouldUnregister]);
+    React.useEffect(() => {
+        _registerProps.current = control.register(name, {
             ..._props.current.rules,
             ...(isBoolean(_props.current.disabled)
                 ? { disabled: _props.current.disabled }
@@ -78342,26 +78783,32 @@ function useController(props) {
             const field = get(control._fields, name);
             if (field && field._f) {
                 field._f.mount = value;
+                field._f._c = value;
             }
         };
         updateMounted(name, true);
-        if (_shouldUnregisterField) {
-            const value = cloneObject(get(control._options.defaultValues, name, _props.current.defaultValue));
-            set(control._defaultValues, name, value);
-            if (isUndefined(get(control._formValues, name))) {
-                set(control._formValues, name, value);
+        !isArrayField &&
+            control.register(name, {
+                ..._props.current.rules,
+                ...(isBoolean(_props.current.disabled)
+                    ? { disabled: _props.current.disabled }
+                    : {}),
+            });
+        if (_proxyRef.current) {
+            const field = get(control._fields, name);
+            if (field && field._f) {
+                field._f.ref = _proxyRef.current;
             }
         }
-        !isArrayField && control.register(name);
-        _previousNameRef.current = name;
         return () => {
+            const shouldUnregisterField = control._options.shouldUnregister || _shouldUnregister.current;
             (isArrayField
-                ? _shouldUnregisterField && !control._state.action
-                : _shouldUnregisterField)
+                ? shouldUnregisterField && !control._state.action
+                : shouldUnregisterField)
                 ? control.unregister(name)
                 : updateMounted(name, false);
         };
-    }, [name, control, isArrayField, shouldUnregister]);
+    }, [name, control, isArrayField]);
     React.useEffect(() => {
         control._setDisabledField({
             disabled,
@@ -78376,120 +78823,96 @@ function useController(props) {
 }
 
 /**
- * Component based on `useController` hook to work with controlled component.
+ * Component wrapper around `useController` for controlled inputs.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/usecontroller/controller) • [Demo](https://codesandbox.io/s/react-hook-form-v6-controller-ts-jwyzw) • [Video](https://www.youtube.com/watch?v=N2UNk_UCVyA)
- *
- * @param props - the path name to the form field value, and validation rules.
- *
- * @returns provide field handler functions, field and form state.
+ * @see [API](https://react-hook-form.com/docs/usecontroller/controller)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { control } = useForm<FormValues>({
- *     defaultValues: {
- *       test: ""
- *     }
- *   });
- *
- *   return (
- *     <form>
- *       <Controller
- *         control={control}
- *         name="test"
- *         render={({ field: { onChange, onBlur, value, ref }, formState, fieldState }) => (
- *           <>
- *             <input
- *               onChange={onChange} // send value to hook form
- *               onBlur={onBlur} // notify when input is touched
- *               value={value} // return updated value
- *               ref={ref} // set ref for focus management
- *             />
- *             <p>{formState.isSubmitted ? "submitted" : ""}</p>
- *             <p>{fieldState.isTouched ? "touched" : ""}</p>
- *           </>
- *         )}
- *       />
- *     </form>
- *   );
- * }
+ * <Controller
+ *   control={control}
+ *   name="test"
+ *   render={({ field, fieldState, formState }) => <input {...field} />}
+ * />
  * ```
  */
 const Controller = (props) => props.render(useController(props));
 
-const HookFormContext = React.createContext(null);
-HookFormContext.displayName = 'HookFormContext';
-/**
- * A provider component that propagates the `useForm` methods to all children components via [React Context](https://react.dev/reference/react/useContext) API. To be used with {@link useFormContext}.
- *
- * @remarks
- * [API](https://react-hook-form.com/docs/useformcontext) • [Demo](https://codesandbox.io/s/react-hook-form-v7-form-context-ytudi)
- *
- * @param props - all useForm methods
- *
- * @example
- * ```tsx
- * function App() {
- *   const methods = useForm();
- *   const onSubmit = data => console.log(data);
- *
- *   return (
- *     <FormProvider {...methods} >
- *       <form onSubmit={methods.handleSubmit(onSubmit)}>
- *         <NestedInput />
- *         <input type="submit" />
- *       </form>
- *     </FormProvider>
- *   );
- * }
- *
- *  function NestedInput() {
- *   const { register } = useFormContext(); // retrieve all hook methods
- *   return <input {...register("test")} />;
- * }
- * ```
- */
-const FormProvider = (props) => {
-    const { children, watch, getValues, getFieldState, setError, clearErrors, setValue, trigger, formState, resetField, reset, handleSubmit, unregister, control, register, setFocus, subscribe, } = props;
-    return (React.createElement(HookFormContext.Provider, { value: React.useMemo(() => ({
-            watch,
-            getValues,
-            getFieldState,
-            setError,
-            clearErrors,
-            setValue,
-            trigger,
-            formState,
-            resetField,
-            reset,
-            handleSubmit,
-            unregister,
-            control,
-            register,
-            setFocus,
-            subscribe,
-        }), [
-            clearErrors,
-            control,
-            formState,
-            getFieldState,
-            getValues,
-            handleSubmit,
-            register,
-            reset,
-            resetField,
-            setError,
-            setFocus,
-            setValue,
-            subscribe,
-            trigger,
-            unregister,
-            watch,
-        ]) },
-        React.createElement(HookFormControlContext.Provider, { value: control }, children)));
+var getValidationModes = (mode) => ({
+    isOnSubmit: !mode || mode === VALIDATION_MODE.onSubmit,
+    isOnBlur: mode === VALIDATION_MODE.onBlur,
+    isOnChange: mode === VALIDATION_MODE.onChange,
+    isOnAll: mode === VALIDATION_MODE.all,
+    isOnTouch: mode === VALIDATION_MODE.onTouched,
+});
+
+var isWatched = (name, _names, isBlurEvent) => {
+    if (isBlurEvent)
+        return false;
+    if (_names.watchAll || _names.watch.has(name))
+        return true;
+    for (const watchName of _names.watch) {
+        if (name.startsWith(watchName) && name.charAt(watchName.length) === '.')
+            return true;
+    }
+    return false;
 };
+
+const iterateFieldsByAction = (fields, action, fieldsNames) => {
+    var _a;
+    for (const key of fieldsNames || Object.keys(fields)) {
+        if (key === '_f') {
+            continue;
+        }
+        const field = (fieldsNames ? get(fields, key) : fields[key]);
+        if (field) {
+            const { _f } = field;
+            if (_f) {
+                const groupRef = (_a = _f.refs) === null || _a === void 0 ? void 0 : _a.find((ref) => !ref.disabled);
+                if (groupRef && action(groupRef, _f.name, _f)) {
+                    return true;
+                }
+                else if (_f.ref && action(_f.ref, _f.name, _f)) {
+                    return true;
+                }
+                else {
+                    if (iterateFieldsByAction(field, action)) {
+                        return true;
+                    }
+                }
+            }
+            else if (isObject(field) || Array.isArray(field)) {
+                if (iterateFieldsByAction(field, action)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return;
+};
+
+var updateFieldArrayRootError = (errors, error, name) => {
+    const existingErrors = get(errors, name);
+    const fieldArrayErrors = Array.isArray(existingErrors) ? existingErrors : [];
+    set(fieldArrayErrors, ROOT_ERROR_TYPE, get(error[name], ROOT_ERROR_TYPE, error[name]));
+    set(errors, name, fieldArrayErrors);
+    return errors;
+};
+
+var isEmptyObject = (value) => isObject(value) && !Object.keys(value).length;
+
+var isHTMLElement = (value) => {
+    if (!isWeb) {
+        return false;
+    }
+    const owner = value ? value.ownerDocument : 0;
+    return (value instanceof
+        (owner && owner.defaultView ? owner.defaultView.HTMLElement : HTMLElement));
+};
+
+var isRadioInput = (element) => element.type === 'radio';
+
+var isRegex = (value) => value instanceof RegExp;
 
 var appendErrors = (name, validateAllFieldCriteria, errors, type, message) => validateAllFieldCriteria
     ? {
@@ -78501,198 +78924,32 @@ var appendErrors = (name, validateAllFieldCriteria, errors, type, message) => va
     }
     : {};
 
-var convertToArrayPayload = (value) => (Array.isArray(value) ? value : [value]);
-
-var createSubject = () => {
-    let _observers = [];
-    const next = (value) => {
-        for (const observer of _observers) {
-            observer.next && observer.next(value);
-        }
-    };
-    const subscribe = (observer) => {
-        _observers.push(observer);
-        return {
-            unsubscribe: () => {
-                _observers = _observers.filter((o) => o !== observer);
-            },
-        };
-    };
-    const unsubscribe = () => {
-        _observers = [];
-    };
-    return {
-        get observers() {
-            return _observers;
-        },
-        next,
-        subscribe,
-        unsubscribe,
-    };
-};
-
-function extractFormValues(fieldsState, formValues) {
-    const values = {};
-    for (const key in fieldsState) {
-        if (fieldsState.hasOwnProperty(key)) {
-            const fieldState = fieldsState[key];
-            const fieldValue = formValues[key];
-            if (fieldState && isObject(fieldState) && fieldValue) {
-                const nestedFieldsState = extractFormValues(fieldState, fieldValue);
-                if (isObject(nestedFieldsState)) {
-                    values[key] = nestedFieldsState;
-                }
-            }
-            else if (fieldsState[key]) {
-                values[key] = fieldValue;
-            }
-        }
-    }
-    return values;
-}
-
-var isEmptyObject = (value) => isObject(value) && !Object.keys(value).length;
-
-var isFileInput = (element) => element.type === 'file';
-
-var isHTMLElement = (value) => {
-    if (!isWeb) {
-        return false;
-    }
-    const owner = value ? value.ownerDocument : 0;
-    return (value instanceof
-        (owner && owner.defaultView ? owner.defaultView.HTMLElement : HTMLElement));
-};
-
-var isMultipleSelect = (element) => element.type === `select-multiple`;
-
-var isRadioInput = (element) => element.type === 'radio';
-
-var isRadioOrCheckbox = (ref) => isRadioInput(ref) || isCheckBoxInput(ref);
-
-var live = (ref) => isHTMLElement(ref) && ref.isConnected;
-
-function baseGet(object, updatePath) {
-    const length = updatePath.slice(0, -1).length;
-    let index = 0;
-    while (index < length) {
-        object = isUndefined(object) ? index++ : object[updatePath[index++]];
-    }
-    return object;
-}
-function isEmptyArray(obj) {
-    for (const key in obj) {
-        if (obj.hasOwnProperty(key) && !isUndefined(obj[key])) {
-            return false;
-        }
-    }
-    return true;
-}
-function unset(object, path) {
-    const paths = Array.isArray(path)
-        ? path
-        : isKey(path)
-            ? [path]
-            : stringToPath(path);
-    const childObject = paths.length === 1 ? object : baseGet(object, paths);
-    const index = paths.length - 1;
-    const key = paths[index];
-    if (childObject) {
-        delete childObject[key];
-    }
-    if (index !== 0 &&
-        ((isObject(childObject) && isEmptyObject(childObject)) ||
-            (Array.isArray(childObject) && isEmptyArray(childObject)))) {
-        unset(object, paths.slice(0, -1));
-    }
-    return object;
-}
-
-var objectHasFunction = (data) => {
-    for (const key in data) {
-        if (isFunction(data[key])) {
-            return true;
-        }
-    }
-    return false;
-};
-
-function isTraversable(value) {
-    return Array.isArray(value) || (isObject(value) && !objectHasFunction(value));
-}
-function markFieldsDirty(data, fields = {}) {
-    for (const key in data) {
-        const value = data[key];
-        if (isTraversable(value)) {
-            fields[key] = Array.isArray(value) ? [] : {};
-            markFieldsDirty(value, fields[key]);
-        }
-        else if (!isUndefined(value)) {
-            fields[key] = true;
-        }
-    }
-    return fields;
-}
-function getDirtyFields(data, formValues, dirtyFieldsFromValues) {
-    if (!dirtyFieldsFromValues) {
-        dirtyFieldsFromValues = markFieldsDirty(formValues);
-    }
-    for (const key in data) {
-        const value = data[key];
-        if (isTraversable(value)) {
-            if (isUndefined(formValues) || isPrimitive(dirtyFieldsFromValues[key])) {
-                dirtyFieldsFromValues[key] = markFieldsDirty(value, Array.isArray(value) ? [] : {});
-            }
-            else {
-                getDirtyFields(value, isNullOrUndefined(formValues) ? {} : formValues[key], dirtyFieldsFromValues[key]);
-            }
-        }
-        else {
-            const formValue = formValues[key];
-            dirtyFieldsFromValues[key] = !deepEqual(value, formValue);
-        }
-    }
-    return dirtyFieldsFromValues;
-}
-
 const defaultResult = {
     value: false,
     isValid: false,
 };
 const validResult = { value: true, isValid: true };
 var getCheckboxValue = (options) => {
-    if (Array.isArray(options)) {
-        if (options.length > 1) {
-            const values = options
-                .filter((option) => option && option.checked && !option.disabled)
-                .map((option) => option.value);
-            return { value: values, isValid: !!values.length };
-        }
-        return options[0].checked && !options[0].disabled
-            ? // @ts-expect-error expected to work in the browser
-                options[0].attributes && !isUndefined(options[0].attributes.value)
-                    ? isUndefined(options[0].value) || options[0].value === ''
-                        ? validResult
-                        : { value: options[0].value, isValid: true }
-                    : validResult
-            : defaultResult;
+    if (!Array.isArray(options)) {
+        return defaultResult;
     }
-    return defaultResult;
+    if (options.length > 1) {
+        const values = options
+            .filter((option) => option && option.checked && !option.disabled)
+            .map((option) => option.value);
+        return { value: values, isValid: !!values.length };
+    }
+    const option = options[0];
+    if (!option || !option.checked || option.disabled) {
+        return defaultResult;
+    }
+    if (!option.attributes || !('value' in option.attributes)) {
+        return validResult;
+    }
+    return isUndefined(option.value) || option.value === ''
+        ? validResult
+        : { value: option.value, isValid: true };
 };
-
-var getFieldValueAs = (value, { valueAsNumber, valueAsDate, setValueAs }) => isUndefined(value)
-    ? value
-    : valueAsNumber
-        ? value === ''
-            ? NaN
-            : value
-                ? +value
-                : value
-        : valueAsDate && isString(value)
-            ? new Date(value)
-            : setValueAs
-                ? setValueAs(value)
-                : value;
 
 const defaultReturn = {
     isValid: false,
@@ -78707,189 +78964,9 @@ var getRadioValue = (options) => Array.isArray(options)
         : previous, defaultReturn)
     : defaultReturn;
 
-function getFieldValue(_f) {
-    const ref = _f.ref;
-    if (isFileInput(ref)) {
-        return ref.files;
-    }
-    if (isRadioInput(ref)) {
-        return getRadioValue(_f.refs).value;
-    }
-    if (isMultipleSelect(ref)) {
-        return [...ref.selectedOptions].map(({ value }) => value);
-    }
-    if (isCheckBoxInput(ref)) {
-        return getCheckboxValue(_f.refs).value;
-    }
-    return getFieldValueAs(isUndefined(ref.value) ? _f.ref.value : ref.value, _f);
-}
-
-var getResolverOptions = (fieldsNames, _fields, criteriaMode, shouldUseNativeValidation) => {
-    const fields = {};
-    for (const name of fieldsNames) {
-        const field = get(_fields, name);
-        field && set(fields, name, field._f);
-    }
-    return {
-        criteriaMode,
-        names: [...fieldsNames],
-        fields,
-        shouldUseNativeValidation,
-    };
-};
-
-var isRegex = (value) => value instanceof RegExp;
-
-var getRuleValue = (rule) => isUndefined(rule)
-    ? rule
-    : isRegex(rule)
-        ? rule.source
-        : isObject(rule)
-            ? isRegex(rule.value)
-                ? rule.value.source
-                : rule.value
-            : rule;
-
-var getValidationModes = (mode) => ({
-    isOnSubmit: !mode || mode === VALIDATION_MODE.onSubmit,
-    isOnBlur: mode === VALIDATION_MODE.onBlur,
-    isOnChange: mode === VALIDATION_MODE.onChange,
-    isOnAll: mode === VALIDATION_MODE.all,
-    isOnTouch: mode === VALIDATION_MODE.onTouched,
-});
-
-const ASYNC_FUNCTION = 'AsyncFunction';
-var hasPromiseValidation = (fieldReference) => !!fieldReference &&
-    !!fieldReference.validate &&
-    !!((isFunction(fieldReference.validate) &&
-        fieldReference.validate.constructor.name === ASYNC_FUNCTION) ||
-        (isObject(fieldReference.validate) &&
-            Object.values(fieldReference.validate).find((validateFunction) => validateFunction.constructor.name === ASYNC_FUNCTION)));
-
-var hasValidation = (options) => options.mount &&
-    (options.required ||
-        options.min ||
-        options.max ||
-        options.maxLength ||
-        options.minLength ||
-        options.pattern ||
-        options.validate);
-
-var isWatched = (name, _names, isBlurEvent) => !isBlurEvent &&
-    (_names.watchAll ||
-        _names.watch.has(name) ||
-        [..._names.watch].some((watchName) => name.startsWith(watchName) &&
-            /^\.\w+/.test(name.slice(watchName.length))));
-
-const iterateFieldsByAction = (fields, action, fieldsNames, abortEarly) => {
-    for (const key of fieldsNames || Object.keys(fields)) {
-        const field = get(fields, key);
-        if (field) {
-            const { _f, ...currentField } = field;
-            if (_f) {
-                if (_f.refs && _f.refs[0] && action(_f.refs[0], key) && !abortEarly) {
-                    return true;
-                }
-                else if (_f.ref && action(_f.ref, _f.name) && !abortEarly) {
-                    return true;
-                }
-                else {
-                    if (iterateFieldsByAction(currentField, action)) {
-                        break;
-                    }
-                }
-            }
-            else if (isObject(currentField)) {
-                if (iterateFieldsByAction(currentField, action)) {
-                    break;
-                }
-            }
-        }
-    }
-    return;
-};
-
-function schemaErrorLookup(errors, _fields, name) {
-    const error = get(errors, name);
-    if (error || isKey(name)) {
-        return {
-            error,
-            name,
-        };
-    }
-    const names = name.split('.');
-    while (names.length) {
-        const fieldName = names.join('.');
-        const field = get(_fields, fieldName);
-        const foundError = get(errors, fieldName);
-        if (field && !Array.isArray(field) && name !== fieldName) {
-            return { name };
-        }
-        if (foundError && foundError.type) {
-            return {
-                name: fieldName,
-                error: foundError,
-            };
-        }
-        if (foundError && foundError.root && foundError.root.type) {
-            return {
-                name: `${fieldName}.root`,
-                error: foundError.root,
-            };
-        }
-        names.pop();
-    }
-    return {
-        name,
-    };
-}
-
-var shouldRenderFormState = (formStateData, _proxyFormState, updateFormState, isRoot) => {
-    updateFormState(formStateData);
-    const { name, ...formState } = formStateData;
-    return (isEmptyObject(formState) ||
-        Object.keys(formState).length >= Object.keys(_proxyFormState).length ||
-        Object.keys(formState).find((key) => _proxyFormState[key] ===
-            (!isRoot || VALIDATION_MODE.all)));
-};
-
-var shouldSubscribeByName = (name, signalName, exact) => !name ||
-    !signalName ||
-    name === signalName ||
-    convertToArrayPayload(name).some((currentName) => currentName &&
-        (exact
-            ? currentName === signalName
-            : currentName.startsWith(signalName) ||
-                signalName.startsWith(currentName)));
-
-var skipValidation = (isBlurEvent, isTouched, isSubmitted, reValidateMode, mode) => {
-    if (mode.isOnAll) {
-        return false;
-    }
-    else if (!isSubmitted && mode.isOnTouch) {
-        return !(isTouched || isBlurEvent);
-    }
-    else if (isSubmitted ? reValidateMode.isOnBlur : mode.isOnBlur) {
-        return !isBlurEvent;
-    }
-    else if (isSubmitted ? reValidateMode.isOnChange : mode.isOnChange) {
-        return isBlurEvent;
-    }
-    return true;
-};
-
-var unsetEmptyArray = (ref, name) => !compact(get(ref, name)).length && unset(ref, name);
-
-var updateFieldArrayRootError = (errors, error, name) => {
-    const fieldArrayErrors = convertToArrayPayload(get(errors, name));
-    set(fieldArrayErrors, 'root', error[name]);
-    set(errors, name, fieldArrayErrors);
-    return errors;
-};
-
 function getValidateError(result, ref, type = 'validate') {
     if (isString(result) ||
-        (Array.isArray(result) && result.every(isString)) ||
+        (Array.isArray(result) && !!result.length && result.every(isString)) ||
         (isBoolean(result) && !result)) {
         return {
             type,
@@ -78907,28 +78984,38 @@ var getValueAndMessage = (validationData) => isObject(validationData) && !isRege
     };
 
 var validateField = async (field, disabledFieldNames, formValues, validateAllFieldCriteria, shouldUseNativeValidation, isFieldArray) => {
-    const { ref, refs, required, maxLength, minLength, min, max, pattern, validate, name, valueAsNumber, mount, } = field._f;
+    const { ref, refs, required, maxLength, minLength, min, max, pattern, validate, name, valueAsNumber, mount, _c, } = field._f;
     const inputValue = get(formValues, name);
     if (!mount || disabledFieldNames.has(name)) {
         return {};
     }
     const inputRef = refs ? refs[0] : ref;
     const setCustomValidity = (message) => {
-        if (shouldUseNativeValidation && inputRef.reportValidity) {
-            inputRef.setCustomValidity(isBoolean(message) ? '' : message || '');
-            inputRef.reportValidity();
+        if (shouldUseNativeValidation && isFunction(inputRef.reportValidity)) {
+            const validationRef = (refs === null || refs === void 0 ? void 0 : refs.find((ref) => !ref.disabled && isFunction(ref.reportValidity))) ||
+                inputRef;
+            const validityMessage = isBoolean(message) ? '' : message || '';
+            if (refs) {
+                refs.forEach((ref) => isFunction(ref.setCustomValidity) &&
+                    ref.setCustomValidity(validityMessage));
+            }
+            else {
+                inputRef.setCustomValidity(validityMessage);
+            }
+            validationRef.reportValidity();
         }
     };
     const error = {};
-    const isRadio = isRadioInput(ref);
-    const isCheckBox = isCheckBoxInput(ref);
+    const isRadio = !_c && isRadioInput(ref);
+    const isCheckBox = !_c && isCheckBoxInput(ref);
     const isRadioOrCheckbox = isRadio || isCheckBox;
     const isEmpty = ((valueAsNumber || isFileInput(ref)) &&
         isUndefined(ref.value) &&
         isUndefined(inputValue)) ||
-        (isHTMLElement(ref) && ref.value === '') ||
+        (isHTMLElement(ref) && ref.value === '' && !_c) ||
         inputValue === '' ||
-        (Array.isArray(inputValue) && !inputValue.length);
+        ((Array.isArray(inputValue) || isFileList(inputValue)) &&
+            !inputValue.length);
     const appendErrorsCurry = appendErrors.bind(null, name, validateAllFieldCriteria, error);
     const getMinMaxMessage = (exceedMax, maxLengthMessage, minLengthMessage, maxType = INPUT_VALIDATION_RULES.maxLength, minType = INPUT_VALIDATION_RULES.minLength) => {
         const message = exceedMax ? maxLengthMessage : minLengthMessage;
@@ -78967,8 +79054,10 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
         let exceedMin;
         const maxOutput = getValueAndMessage(max);
         const minOutput = getValueAndMessage(min);
-        if (!isNullOrUndefined(inputValue) && !isNaN(inputValue)) {
-            const valueNumber = ref.valueAsNumber ||
+        if (!isNullOrUndefined(inputValue) &&
+            !isDateObject(inputValue) &&
+            !isNaN(inputValue)) {
+            const valueNumber = (!_c && ref.valueAsNumber) ||
                 (inputValue ? +inputValue : inputValue);
             if (!isNullOrUndefined(maxOutput.value)) {
                 exceedMax = valueNumber > maxOutput.value;
@@ -78978,7 +79067,8 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
         else {
-            const valueDate = ref.valueAsDate || new Date(inputValue);
+            const valueDate = (!_c && ref.valueAsDate) ||
+                new Date(inputValue);
             const convertTimeToDate = (time) => new Date(new Date().toDateString() + ' ' + time);
             const isTime = ref.type == 'time';
             const isWeek = ref.type == 'week';
@@ -79005,7 +79095,7 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    if ((maxLength || minLength) &&
+    if ((!isNullOrUndefined(maxLength) || !isNullOrUndefined(minLength)) &&
         !isEmpty &&
         (isString(inputValue) || (isFieldArray && Array.isArray(inputValue)))) {
         const maxLengthOutput = getValueAndMessage(maxLength);
@@ -79064,7 +79154,9 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
                         ...validateError,
                         ...appendErrorsCurry(key, validateError.message),
                     };
-                    setCustomValidity(validateError.message);
+                    if (!validateAllFieldCriteria) {
+                        setCustomValidity(validateError.message);
+                    }
                     if (validateAllFieldCriteria) {
                         error[name] = validationResult;
                     }
@@ -79081,8 +79173,442 @@ var validateField = async (field, disabledFieldNames, formValues, validateAllFie
             }
         }
     }
-    setCustomValidity(true);
+    const fieldError = error[name];
+    setCustomValidity(fieldError ? fieldError.message : true);
     return error;
+};
+
+var convertToArrayPayload = (value) => (Array.isArray(value) ? value : [value]);
+
+var compact = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
+
+function baseGet(object, updatePath) {
+    const length = updatePath.length - 1;
+    let index = 0;
+    while (index < length) {
+        if (isNullOrUndefined(object)) {
+            object = undefined;
+            break;
+        }
+        object = object[updatePath[index]];
+        index++;
+    }
+    return object;
+}
+function isEmptyArray(obj) {
+    for (const key in obj) {
+        if (obj.hasOwnProperty(key) && !isUndefined(obj[key])) {
+            return false;
+        }
+    }
+    return true;
+}
+function unset(object, path) {
+    if (!isObject(object) && !Array.isArray(object)) {
+        return object;
+    }
+    if (isString(path) && Object.prototype.hasOwnProperty.call(object, path)) {
+        delete object[path];
+        return object;
+    }
+    const paths = Array.isArray(path)
+        ? path
+        : isKey(path)
+            ? [path]
+            : stringToPath(path);
+    if (paths.some((segment) => PROTOTYPE_KEYWORDS.includes(String(segment)))) {
+        return object;
+    }
+    const childObject = paths.length === 1 ? object : baseGet(object, paths);
+    const index = paths.length - 1;
+    const key = paths[index];
+    if (childObject && (isObject(childObject) || Array.isArray(childObject))) {
+        delete childObject[key];
+    }
+    if (index !== 0 &&
+        ((isObject(childObject) && isEmptyObject(childObject)) ||
+            (Array.isArray(childObject) && isEmptyArray(childObject)))) {
+        unset(object, paths.slice(0, -1));
+    }
+    return object;
+}
+
+var createSubject = () => {
+    let _observers = new Set();
+    let _iterationCount = 0;
+    const next = (value) => {
+        const observers = _observers;
+        _iterationCount++;
+        for (const observer of observers) {
+            observer.next && observer.next(value);
+        }
+        observers === _observers && _iterationCount--;
+    };
+    const subscribe = (observer) => {
+        _observers.add(observer);
+        return {
+            unsubscribe: () => {
+                if (_iterationCount) {
+                    _observers = new Set(_observers);
+                    _iterationCount = 0;
+                }
+                _observers.delete(observer);
+            },
+        };
+    };
+    const unsubscribe = () => {
+        _observers = new Set();
+        _iterationCount = 0;
+    };
+    return {
+        get observers() {
+            return Array.from(_observers);
+        },
+        next,
+        subscribe,
+        unsubscribe,
+    };
+};
+
+function extractFormValues(fieldsState, formValues) {
+    const values = (Array.isArray(fieldsState) ? [] : {});
+    for (const key in fieldsState) {
+        if (Object.prototype.hasOwnProperty.call(fieldsState, key)) {
+            const fieldState = fieldsState[key];
+            const fieldValue = formValues[key];
+            if (fieldState &&
+                (isObject(fieldState) || Array.isArray(fieldState)) &&
+                fieldValue) {
+                values[key] = extractFormValues(fieldState, fieldValue);
+            }
+            else if (fieldsState[key]) {
+                values[key] = fieldValue;
+            }
+        }
+    }
+    return values;
+}
+
+const hasOwn = (value, key) => value !== null &&
+    isObjectType(value) &&
+    Object.prototype.hasOwnProperty.call(value, key);
+var has = (object, path) => {
+    if (!path) {
+        return false;
+    }
+    let result = object;
+    for (const key of isKey(path) ? [path] : stringToPath(path)) {
+        if (!hasOwn(result, key)) {
+            // `get` also resolves a path held as a single literal key, eg `{ 'a.b': 1 }`
+            return hasOwn(object, path);
+        }
+        result = result[key];
+    }
+    return true;
+};
+
+var isMultipleSelect = (element) => element.type === `select-multiple`;
+
+const isSelectEdited = (select) => {
+    const options = [...select.options];
+    return !select.multiple &&
+        select.size < 2 &&
+        !options.some((option) => option.defaultSelected)
+        ? select.selectedIndex !==
+            options.findIndex((option) => {
+                var _a;
+                return !option.disabled &&
+                    !((_a = option.parentElement) === null || _a === void 0 ? void 0 : _a.matches('optgroup[disabled]'));
+            })
+        : options.some((option) => option.selected !== option.defaultSelected);
+};
+var isEdited = (ref) => isCheckBoxInput(ref)
+    ? ref.checked !== ref.defaultChecked
+    : ref.type === 'select-one' || isMultipleSelect(ref)
+        ? isSelectEdited(ref)
+        : !isRadioInput(ref) &&
+            ref.type !== 'range' &&
+            ref.type !== 'color' &&
+            'defaultValue' in ref &&
+            ref.value !== ref.defaultValue;
+
+var isRadioOrCheckbox = (ref) => isRadioInput(ref) || isCheckBoxInput(ref);
+
+var live = (ref) => isHTMLElement(ref) && ref.isConnected;
+
+function isDirtyContainer(value) {
+    return Array.isArray(value) || isObject(value);
+}
+function collectDirtyFieldNames(dirtyTree, cachedDirtyFields, prefix = '', names = []) {
+    for (const key in dirtyTree) {
+        const path = prefix ? `${prefix}.${key}` : key;
+        const value = dirtyTree[key];
+        if (isDirtyContainer(value) &&
+            isDirtyContainer(get(cachedDirtyFields, path))) {
+            collectDirtyFieldNames(value, cachedDirtyFields, path, names);
+        }
+        else if (value) {
+            names.push(path);
+        }
+    }
+    return names;
+}
+
+var objectHasFunction = (data) => {
+    for (const key in data) {
+        if (isFunction(data[key])) {
+            return true;
+        }
+    }
+    return false;
+};
+
+function isTraversable(value) {
+    return Array.isArray(value) || (isObject(value) && !objectHasFunction(value));
+}
+function isRegisteredLeaf(fieldRef, fieldArrayNames) {
+    return !!(fieldRef &&
+        '_f' in fieldRef &&
+        !(fieldArrayNames && fieldArrayNames.has(fieldRef._f.name)));
+}
+function isEmptyDirtyContainer(value) {
+    return Array.isArray(value)
+        ? !value.some((item) => !isUndefined(item))
+        : !Object.keys(value).length;
+}
+function clearDirtyField(container, key) {
+    if (Array.isArray(container)) {
+        container[key] = undefined;
+    }
+    else {
+        delete container[key];
+    }
+}
+function markFieldsDirty(data, fields = {}, fieldRefs, fieldArrayNames) {
+    for (const key in data) {
+        const value = data[key];
+        const fieldRef = fieldRefs && fieldRefs[key];
+        if (isTraversable(value) && !isRegisteredLeaf(fieldRef, fieldArrayNames)) {
+            fields[key] = Array.isArray(value) ? [] : {};
+            markFieldsDirty(value, fields[key], fieldRef, fieldArrayNames);
+            if (isEmptyDirtyContainer(fields[key])) {
+                clearDirtyField(fields, key);
+            }
+        }
+        else if (!isUndefined(value)) {
+            fields[key] = true;
+        }
+    }
+    return fields;
+}
+function getDirtyFields(data, formValues, dirtyFieldsFromValues, fieldRefs, fieldArrayNames) {
+    if (!dirtyFieldsFromValues) {
+        dirtyFieldsFromValues = markFieldsDirty(formValues, (Array.isArray(isNullOrUndefined(formValues) ? data : formValues)
+            ? []
+            : {}), fieldRefs, fieldArrayNames);
+    }
+    for (const key in data) {
+        const value = data[key];
+        const fieldRef = fieldRefs && fieldRefs[key];
+        if (isTraversable(value) && !isRegisteredLeaf(fieldRef, fieldArrayNames)) {
+            if (isUndefined(formValues) || isPrimitive(dirtyFieldsFromValues[key])) {
+                dirtyFieldsFromValues[key] = markFieldsDirty(value, (Array.isArray(value) ? [] : {}), fieldRef, fieldArrayNames);
+            }
+            else {
+                getDirtyFields(value, isNullOrUndefined(formValues) ? {} : formValues[key], dirtyFieldsFromValues[key], fieldRef, fieldArrayNames);
+            }
+            if (isEmptyDirtyContainer(dirtyFieldsFromValues[key])) {
+                clearDirtyField(dirtyFieldsFromValues, key);
+            }
+        }
+        else if (deepEqual(value, isNullOrUndefined(formValues) ? undefined : formValues[key])) {
+            clearDirtyField(dirtyFieldsFromValues, key);
+        }
+        else {
+            dirtyFieldsFromValues[key] = true;
+        }
+    }
+    return dirtyFieldsFromValues;
+}
+
+var getFieldArrayItemNames = (names, name) => {
+    const segments = name.split('.');
+    const matches = [];
+    let prefix = segments[0];
+    for (let i = 1; i < segments.length; prefix += '.' + segments[i++]) {
+        if (!isNaN(+segments[i]) && names.has(prefix)) {
+            matches.push(`${prefix}.${segments[i]}`);
+        }
+    }
+    return matches;
+};
+
+var getFieldValueAs = (value, { valueAsNumber, valueAsDate, setValueAs }) => isUndefined(value)
+    ? value
+    : valueAsNumber
+        ? value === ''
+            ? NaN
+            : value
+                ? +value
+                : value
+        : valueAsDate && isString(value)
+            ? new Date(value)
+            : setValueAs
+                ? setValueAs(value)
+                : value;
+
+function getFieldValue(_f) {
+    const ref = _f.ref;
+    if (isFileInput(ref)) {
+        return ref.files;
+    }
+    if (isRadioInput(ref)) {
+        return getRadioValue(_f.refs).value;
+    }
+    if (isMultipleSelect(ref)) {
+        return [...ref.selectedOptions]
+            .filter((option) => { var _a; return !option.disabled && !((_a = option.closest) === null || _a === void 0 ? void 0 : _a.call(option, 'optgroup[disabled]')); })
+            .map(({ value }) => value);
+    }
+    if (isCheckBoxInput(ref)) {
+        return getCheckboxValue(_f.refs).value;
+    }
+    return getFieldValueAs(ref.value, _f);
+}
+
+var getResolverOptions = (fieldsNames, _fields, criteriaMode, shouldUseNativeValidation) => {
+    const fields = {};
+    for (const name of fieldsNames) {
+        const field = get(_fields, name);
+        field && set(fields, name, cloneObject(field._f));
+    }
+    return {
+        criteriaMode,
+        names: [...fieldsNames],
+        fields,
+        shouldUseNativeValidation,
+    };
+};
+
+var getRuleValue = (rule) => isUndefined(rule)
+    ? rule
+    : isRegex(rule)
+        ? rule.source
+        : isObject(rule)
+            ? isRegex(rule.value)
+                ? rule.value.source
+                : rule.value
+            : rule;
+
+const ASYNC_FUNCTION = 'AsyncFunction';
+var hasPromiseValidation = (fieldReference) => {
+    if (!fieldReference || !fieldReference.validate)
+        return false;
+    if (isFunction(fieldReference.validate)) {
+        return fieldReference.validate.constructor.name === ASYNC_FUNCTION;
+    }
+    if (isObject(fieldReference.validate)) {
+        for (const key in fieldReference.validate) {
+            if (fieldReference.validate[key].constructor.name === ASYNC_FUNCTION) {
+                return true;
+            }
+        }
+    }
+    return false;
+};
+
+var hasValidation = (options) => options.mount &&
+    (options.required ||
+        (!isUndefined(options.required) && options.required !== false) ||
+        !isUndefined(options.min) ||
+        !isUndefined(options.max) ||
+        !isUndefined(options.maxLength) ||
+        !isUndefined(options.minLength) ||
+        options.pattern ||
+        options.validate);
+
+function schemaErrorLookup(errors, _fields, name) {
+    const error = get(errors, name);
+    if ((error && (error.type || error.message)) || Array.isArray(error)) {
+        return {
+            error,
+            name,
+        };
+    }
+    const names = name.split('.');
+    while (names.length) {
+        const fieldName = names.join('.');
+        const field = get(_fields, fieldName);
+        const foundError = get(errors, fieldName);
+        if (field && !Array.isArray(field) && name !== fieldName) {
+            return { name };
+        }
+        if (foundError && foundError.type) {
+            return {
+                name: fieldName,
+                error: foundError,
+            };
+        }
+        if (foundError && foundError.root && foundError.root.type) {
+            return {
+                name: `${fieldName}.root`,
+                error: foundError.root,
+            };
+        }
+        names.pop();
+    }
+    return {
+        name,
+    };
+}
+
+var shouldRenderFormState = (formStateData, _proxyFormState, isRoot) => {
+    const keys = Object.keys(formStateData).filter((key) => key !== 'name');
+    return (!keys.length ||
+        (isRoot && keys.length >= Object.keys(_proxyFormState).length) ||
+        keys.find((key) => _proxyFormState[key] ===
+            (!isRoot || VALIDATION_MODE.all)));
+};
+
+const isNameMatch = (currentName, signalName, exact) => exact
+    ? currentName === signalName || currentName.startsWith(signalName + '.')
+    : currentName.startsWith(signalName) || signalName.startsWith(currentName);
+var shouldSubscribeByName = (name, signalName, exact) => {
+    if (!name || !signalName || name === signalName) {
+        return true;
+    }
+    if (!Array.isArray(name)) {
+        return isNameMatch(name, signalName, exact);
+    }
+    for (const currentName of name) {
+        if (currentName && isNameMatch(currentName, signalName, exact)) {
+            return true;
+        }
+    }
+    return false;
+};
+
+var skipValidation = (isBlurEvent, isTouched, isSubmitted, reValidateMode, mode) => {
+    if (mode.isOnAll) {
+        return false;
+    }
+    else if (!isSubmitted && mode.isOnTouch) {
+        return !(isTouched || isBlurEvent);
+    }
+    else if (isSubmitted ? reValidateMode.isOnBlur : mode.isOnBlur) {
+        return !isBlurEvent;
+    }
+    else if (isSubmitted ? reValidateMode.isOnChange : mode.isOnChange) {
+        return isBlurEvent;
+    }
+    return true;
+};
+
+var unsetEmptyArray = (ref, name) => {
+    const array = get(ref, name);
+    !compact(array).length &&
+        !(array && array.root) &&
+        unset(ref, name);
 };
 
 const defaultOptions = {
@@ -79090,25 +79616,34 @@ const defaultOptions = {
     reValidateMode: VALIDATION_MODE.onChange,
     shouldFocusError: true,
 };
+const replaceDirtyFieldsInPlace = (dirtyFields, nextDirtyFields) => {
+    for (const key in dirtyFields) {
+        delete dirtyFields[key];
+    }
+    Object.assign(dirtyFields, nextDirtyFields);
+};
+const DEFAULT_FORM_STATE = {
+    submitCount: 0,
+    isDirty: false,
+    isReady: false,
+    isValidating: false,
+    isSubmitted: false,
+    isSubmitting: false,
+    isSubmitSuccessful: false,
+    isValid: false,
+    touchedFields: {},
+    dirtyFields: {},
+    validatingFields: {},
+};
 function createFormControl(props = {}) {
     let _options = {
         ...defaultOptions,
         ...props,
     };
     let _formState = {
-        submitCount: 0,
-        isDirty: false,
-        isReady: false,
+        ...cloneObject(DEFAULT_FORM_STATE),
         isLoading: isFunction(_options.defaultValues),
-        isValidating: false,
-        isSubmitted: false,
-        isSubmitting: false,
-        isSubmitSuccessful: false,
-        isValid: false,
-        touchedFields: {},
-        dirtyFields: {},
-        validatingFields: {},
-        errors: _options.errors || {},
+        errors: cloneObject(_options.errors) || {},
         disabled: _options.disabled || false,
     };
     let _fields = {};
@@ -79120,19 +79655,26 @@ function createFormControl(props = {}) {
         : cloneObject(_defaultValues);
     let _state = {
         action: false,
+        actionArrayLengths: new Map(),
+        fieldArrayVersion: 0,
         mount: false,
         watch: false,
         keepIsValid: false,
     };
+    let _dirtyFieldsStale = false;
     let _names = {
         mount: new Set(),
         disabled: new Set(),
         unMount: new Set(),
         array: new Set(),
         watch: new Set(),
+        registerName: new Set(),
     };
-    let delayErrorCallback;
-    let timer = 0;
+    const delayErrorCallbacks = {};
+    const timers = {};
+    const _valuesSubscribers = new Set();
+    let _validationModeBeforeSubmit = getValidationModes(_options.mode);
+    let _validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
     const defaultProxyFormState = {
         isDirty: false,
         dirtyFields: false,
@@ -79145,33 +79687,66 @@ function createFormControl(props = {}) {
     const _proxyFormState = {
         ...defaultProxyFormState,
     };
-    let _proxySubscribeFormState = {
-        ..._proxyFormState,
+    const _proxySubscribeFormState = {};
+    const _isTracked = (...keys) => keys.some((key) => _proxyFormState[key] || _proxySubscribeFormState[key]);
+    const _hasValuesSubscriber = (name) => {
+        for (const subscriber of _valuesSubscribers) {
+            if (shouldSubscribeByName(subscriber.name, name, subscriber.exact)) {
+                return true;
+            }
+        }
+        return false;
     };
     const _subjects = {
         array: createSubject(),
         state: createSubject(),
     };
-    const shouldDisplayAllAssociatedErrors = _options.criteriaMode === VALIDATION_MODE.all;
-    const debounce = (callback) => (wait) => {
-        clearTimeout(timer);
-        timer = setTimeout(callback, wait);
+    let _setValidCallId = 0;
+    let _validateFormCallId = 0;
+    let _resetCallId = 0;
+    let _registerCallId = 0;
+    const _registerCallIds = {};
+    let shouldDisplayAllAssociatedErrors = _options.criteriaMode === VALIDATION_MODE.all;
+    const debounce = (name, callback) => (wait) => {
+        clearTimeout(timers[name]);
+        timers[name] = setTimeout(callback, wait);
+    };
+    const cancelDelayedError = (name) => {
+        clearTimeout(timers[name]);
+        delete timers[name];
+        delete delayErrorCallbacks[name];
+    };
+    const cancelDelayedErrorTree = (name) => {
+        cancelDelayedError(name);
+        const prefix = `${name}.`;
+        for (const key of Object.keys(delayErrorCallbacks)) {
+            key.startsWith(prefix) && cancelDelayedError(key);
+        }
     };
     const _setValid = async (shouldUpdateValid) => {
         if (_state.keepIsValid) {
             return;
         }
-        if (!_options.disabled &&
-            (_proxyFormState.isValid ||
-                _proxySubscribeFormState.isValid ||
-                shouldUpdateValid)) {
+        if (!_options.disabled && (_isTracked('isValid') || shouldUpdateValid)) {
+            const callId = ++_setValidCallId;
+            const resetCallId = _resetCallId;
             let isValid;
             if (_options.resolver) {
-                isValid = isEmptyObject((await _runSchema()).errors);
-                _updateIsValidating();
+                isValid = isEmptyObject((await _runSchema(undefined, true)).errors);
+                callId === _setValidCallId && _updateIsValidating();
             }
             else {
-                isValid = await executeBuiltInValidation(_fields, true);
+                isValid = await executeBuiltInValidation({
+                    fields: _fields,
+                    onlyCheckValid: true,
+                    eventType: EVENTS.VALID,
+                });
+            }
+            if (callId !== _setValidCallId) {
+                return;
+            }
+            if (resetCallId !== _resetCallId) {
+                return _setValid(shouldUpdateValid);
             }
             if (isValid !== _formState.isValid) {
                 _subjects.state.next({
@@ -79180,52 +79755,99 @@ function createFormControl(props = {}) {
             }
         }
     };
+    const _updateValidatingFields = (names, isValidating) => {
+        const fieldNames = [...names];
+        if (!fieldNames.some((name) => name &&
+            (isValidating
+                ? get(_formState.validatingFields, name) !== true
+                : has(_formState.validatingFields, name)))) {
+            return;
+        }
+        const validatingFields = cloneObject(_formState.validatingFields);
+        for (const name of fieldNames) {
+            if (name) {
+                isValidating
+                    ? set(validatingFields, name, true)
+                    : unset(validatingFields, name);
+            }
+        }
+        if (!deepEqual(_formState.validatingFields, validatingFields)) {
+            _formState.validatingFields = validatingFields;
+        }
+    };
+    const _isStale = (name, callId) => _registerCallIds[name] > callId;
+    const _namesNotStale = (names, callId) => names.filter((name) => !_isStale(name, callId));
     const _updateIsValidating = (names, isValidating) => {
-        if (!_options.disabled &&
-            (_proxyFormState.isValidating ||
-                _proxyFormState.validatingFields ||
-                _proxySubscribeFormState.isValidating ||
-                _proxySubscribeFormState.validatingFields)) {
-            (names || Array.from(_names.mount)).forEach((name) => {
-                if (name) {
-                    isValidating
-                        ? set(_formState.validatingFields, name, isValidating)
-                        : unset(_formState.validatingFields, name);
-                }
-            });
+        if (!_options.disabled && _isTracked('isValidating', 'validatingFields')) {
+            _updateValidatingFields(names || _names.mount, isValidating);
             _subjects.state.next({
                 validatingFields: _formState.validatingFields,
                 isValidating: !isEmptyObject(_formState.validatingFields),
             });
         }
     };
+    const _updateDirtyFields = () => {
+        _formState.dirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+    };
+    const _bumpFieldArrayVersion = (name) => {
+        for (const arrayName of _names.array) {
+            if (name.startsWith(`${arrayName}.`)) {
+                _state.fieldArrayVersion++;
+                return;
+            }
+        }
+    };
     const _setFieldArray = (name, values = [], method, args, shouldSetValues = true, shouldUpdateFieldsAndState = true) => {
         if (args && method && !_options.disabled) {
             _state.action = true;
-            if (shouldUpdateFieldsAndState && Array.isArray(get(_fields, name))) {
-                const fieldValues = method(get(_fields, name), args.argA, args.argB);
-                shouldSetValues && set(_fields, name, fieldValues);
+            _state.keepIsValid = false;
+            const field = get(_fields, name);
+            const rootField = field && field._f;
+            const fields = rootField ? Object.assign([], field) : field;
+            if (!_state.actionArrayLengths.has(name)) {
+                _state.actionArrayLengths.set(name, Array.isArray(fields) ? fields.length : 0);
             }
-            if (shouldUpdateFieldsAndState &&
-                Array.isArray(get(_formState.errors, name))) {
-                const errors = method(get(_formState.errors, name), args.argA, args.argB);
+            if (shouldUpdateFieldsAndState && Array.isArray(fields)) {
+                const fieldValues = method(fields, args.argA, args.argB) || fields;
+                rootField
+                    ? set(_fields, name, { ...fieldValues, _f: rootField })
+                    : shouldSetValues && set(_fields, name, fieldValues);
+            }
+            const fieldArrayErrors = get(_formState.errors, name);
+            if (shouldUpdateFieldsAndState && Array.isArray(fieldArrayErrors)) {
+                const rootError = fieldArrayErrors.root;
+                const errors = method(fieldArrayErrors, args.argA, args.argB) || fieldArrayErrors;
+                if (rootError) {
+                    errors.root = rootError;
+                }
                 shouldSetValues && set(_formState.errors, name, errors);
                 unsetEmptyArray(_formState.errors, name);
+                _formState.errors = { ..._formState.errors };
             }
-            if ((_proxyFormState.touchedFields ||
-                _proxySubscribeFormState.touchedFields) &&
-                shouldUpdateFieldsAndState &&
-                Array.isArray(get(_formState.touchedFields, name))) {
-                const touchedFields = method(get(_formState.touchedFields, name), args.argA, args.argB);
+            const touchedFieldsArray = get(_formState.touchedFields, name);
+            const shouldUpdateTouchedFields = shouldUpdateFieldsAndState && Array.isArray(touchedFieldsArray);
+            if (shouldUpdateTouchedFields) {
+                const touchedFields = method(touchedFieldsArray, args.argA, args.argB);
                 shouldSetValues && set(_formState.touchedFields, name, touchedFields);
             }
-            if (_proxyFormState.dirtyFields || _proxySubscribeFormState.dirtyFields) {
-                _formState.dirtyFields = getDirtyFields(_defaultValues, _formValues);
+            const dirtyFieldsArray = get(_formState.dirtyFields, name);
+            if (shouldUpdateFieldsAndState && Array.isArray(dirtyFieldsArray)) {
+                const dirtyFields = method(dirtyFieldsArray, args.argA, args.argB) || dirtyFieldsArray;
+                shouldSetValues && set(_formState.dirtyFields, name, dirtyFields);
+            }
+            if (_isTracked('dirtyFields')) {
+                _updateDirtyFields();
+            }
+            else {
+                _dirtyFieldsStale = true;
             }
             _subjects.state.next({
                 name,
                 isDirty: _getDirty(name, values),
                 dirtyFields: _formState.dirtyFields,
+                ...(shouldUpdateTouchedFields && {
+                    touchedFields: _formState.touchedFields,
+                }),
                 errors: _formState.errors,
                 isValid: _formState.isValid,
             });
@@ -79236,27 +79858,138 @@ function createFormControl(props = {}) {
     };
     const updateErrors = (name, error) => {
         set(_formState.errors, name, error);
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
             errors: _formState.errors,
         });
     };
     const _setErrors = (errors) => {
-        _formState.errors = errors;
+        Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+        const hasErrors = !isEmptyObject(errors);
+        _formState.errors = cloneObject(errors);
         _subjects.state.next({
             errors: _formState.errors,
-            isValid: false,
+            ...(hasErrors ? { isValid: false } : {}),
         });
+        !hasErrors && _state.mount && _setValid();
+    };
+    const toPath = (name) => isKey(name) ? [name] : stringToPath(name);
+    const hasExplicitNullIntermediate = (name) => {
+        const segments = toPath(name);
+        let formValues = _formValues;
+        let defaultValues = _defaultValues;
+        for (let i = 0; i < segments.length - 1; i++) {
+            const key = segments[i];
+            formValues = isNullOrUndefined(formValues) ? formValues : formValues[key];
+            defaultValues = isNullOrUndefined(defaultValues)
+                ? defaultValues
+                : defaultValues[key];
+            if (formValues === null && defaultValues !== null) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const isStaleArrayField = (name) => {
+        if (!_state.actionArrayLengths.size) {
+            return false;
+        }
+        const segments = toPath(name);
+        let node = _formValues;
+        let path = '';
+        let ownerDepth = -1;
+        let ownerPreActionLength = 0;
+        for (let i = 0; i < segments.length; i++) {
+            if (isNullOrUndefined(node)) {
+                return false;
+            }
+            const key = segments[i];
+            path = path ? `${path}.${key}` : key;
+            if (Array.isArray(node) && +key >= node.length) {
+                return ownerDepth === -1
+                    ? false
+                    : i === ownerDepth
+                        ? +key < ownerPreActionLength
+                        : true;
+            }
+            if (_state.actionArrayLengths.has(path)) {
+                ownerDepth = i + 1;
+                ownerPreActionLength = _state.actionArrayLengths.get(path);
+            }
+            node = node[key];
+            if (isUndefined(node) &&
+                ownerDepth !== -1 &&
+                i > ownerDepth &&
+                +segments[ownerDepth] < ownerPreActionLength) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const isPastArrayEnd = (name) => {
+        let node = _formValues;
+        for (const key of toPath(name)) {
+            if (Array.isArray(node) && +key >= node.length) {
+                return true;
+            }
+            node = node && node[key];
+        }
+        return false;
     };
     const updateValidAndValue = (name, shouldSkipSetValueAs, value, ref) => {
         const field = get(_fields, name);
         if (field) {
+            if (hasExplicitNullIntermediate(name) || isStaleArrayField(name)) {
+                return;
+            }
+            const wasUnsetInFormValues = isUndefined(get(_formValues, name));
             const defaultValue = get(_formValues, name, isUndefined(value) ? get(_defaultValues, name) : value);
-            isUndefined(defaultValue) ||
+            const isEditedBeforeReady = !!ref && !_formState.isReady && isEdited(ref);
+            if (isUndefined(defaultValue) ||
                 (ref && ref.defaultChecked) ||
-                shouldSkipSetValueAs
-                ? set(_formValues, name, shouldSkipSetValueAs ? defaultValue : getFieldValue(field._f))
-                : setFieldValue(name, defaultValue);
-            _state.mount && !_state.action && _setValid();
+                isEditedBeforeReady ||
+                shouldSkipSetValueAs) {
+                const fieldValue = shouldSkipSetValueAs
+                    ? defaultValue
+                    : getFieldValue(field._f);
+                if (!isUndefined(fieldValue) || !isPastArrayEnd(name)) {
+                    if (_isTracked('dirtyFields') &&
+                        !deepEqual(get(_formValues, name), fieldValue)) {
+                        _dirtyFieldsStale = true;
+                    }
+                    set(_formValues, name, fieldValue);
+                    if (isEditedBeforeReady) {
+                        updateTouchAndDirty(name, fieldValue);
+                    }
+                }
+            }
+            else {
+                setFieldValue(name, defaultValue);
+            }
+            if (_state.mount && !_state.action) {
+                if (_options.resolver &&
+                    _isTracked('isValidating', 'validatingFields')) {
+                    Promise.resolve().then(() => _setValid());
+                }
+                else {
+                    _setValid();
+                }
+                if (wasUnsetInFormValues &&
+                    _formState.isDirty &&
+                    _isTracked('isDirty')) {
+                    const isDirty = _getDirty();
+                    if (!isDirty) {
+                        _formState.isDirty = false;
+                        _subjects.state.next({ ..._formState });
+                    }
+                }
+                if (_options.shouldUnregister &&
+                    wasUnsetInFormValues &&
+                    !isUndefined(get(_formValues, name)) &&
+                    isWatched(name, _names)) {
+                    _state.watch = true;
+                }
+            }
         }
     };
     const updateTouchAndDirty = (name, fieldValue, isBlurEvent, shouldDirty, shouldRender) => {
@@ -79265,34 +79998,56 @@ function createFormControl(props = {}) {
         const output = {
             name,
         };
-        if (!_options.disabled) {
+        if (!_options.disabled || shouldDirty === true) {
             if (!isBlurEvent || shouldDirty) {
-                if (_proxyFormState.isDirty || _proxySubscribeFormState.isDirty) {
+                const isCurrentFieldPristine = deepEqual(get(_defaultValues, name), fieldValue);
+                if (_isTracked('isDirty')) {
                     isPreviousDirty = _formState.isDirty;
-                    _formState.isDirty = output.isDirty = _getDirty();
+                    _formState.isDirty = output.isDirty =
+                        !isCurrentFieldPristine || _getDirty();
                     shouldUpdateField = isPreviousDirty !== output.isDirty;
                 }
-                const isCurrentFieldPristine = deepEqual(get(_defaultValues, name), fieldValue);
                 isPreviousDirty = !!get(_formState.dirtyFields, name);
-                isCurrentFieldPristine
-                    ? unset(_formState.dirtyFields, name)
-                    : set(_formState.dirtyFields, name, true);
+                if (isCurrentFieldPristine) {
+                    unset(_formState.dirtyFields, name);
+                }
+                else {
+                    const defaultFieldValue = get(_defaultValues, name);
+                    const field = get(_fields, name);
+                    const dirtyValue = (!(field && field._f) || _names.array.has(name)) &&
+                        (isObject(defaultFieldValue) || Array.isArray(defaultFieldValue))
+                        ? getDirtyFields(defaultFieldValue, fieldValue, undefined, field, _names.array)
+                        : true;
+                    set(_formState.dirtyFields, name, dirtyValue);
+                }
+                let didResyncDirtyFields = false;
+                if (_dirtyFieldsStale ||
+                    (isCurrentFieldPristine &&
+                        (_isTracked('isDirty') ? _formState.isDirty : _getDirty()))) {
+                    _dirtyFieldsStale = false;
+                    const nextDirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+                    if (!deepEqual(_formState.dirtyFields, nextDirtyFields)) {
+                        didResyncDirtyFields = true;
+                        replaceDirtyFieldsInPlace(_formState.dirtyFields, nextDirtyFields);
+                    }
+                }
                 output.dirtyFields = _formState.dirtyFields;
                 shouldUpdateField =
                     shouldUpdateField ||
-                        ((_proxyFormState.dirtyFields ||
-                            _proxySubscribeFormState.dirtyFields) &&
-                            isPreviousDirty !== !isCurrentFieldPristine);
+                        (_isTracked('dirtyFields') &&
+                            (didResyncDirtyFields ||
+                                isPreviousDirty !== !isCurrentFieldPristine));
             }
             if (isBlurEvent) {
-                const isPreviousFieldTouched = get(_formState.touchedFields, name);
+                const isPreviousFieldTouched = has(_formState.touchedFields, name)
+                    ? get(_formState.touchedFields, name)
+                    : undefined;
                 if (!isPreviousFieldTouched) {
                     set(_formState.touchedFields, name, isBlurEvent);
                     output.touchedFields = _formState.touchedFields;
                     shouldUpdateField =
                         shouldUpdateField ||
-                            ((_proxyFormState.touchedFields ||
-                                _proxySubscribeFormState.touchedFields) &&
+                            (_isTracked('touchedFields') &&
                                 isPreviousFieldTouched !== isBlurEvent);
                 }
             }
@@ -79302,21 +80057,23 @@ function createFormControl(props = {}) {
     };
     const shouldRenderByError = (name, isValid, error, fieldState) => {
         const previousFieldError = get(_formState.errors, name);
-        const shouldUpdateValid = (_proxyFormState.isValid || _proxySubscribeFormState.isValid) &&
+        const shouldUpdateValid = _isTracked('isValid') &&
             isBoolean(isValid) &&
             _formState.isValid !== isValid;
         if (_options.delayError && error) {
-            delayErrorCallback = debounce(() => updateErrors(name, error));
-            delayErrorCallback(_options.delayError);
+            delayErrorCallbacks[name] = debounce(name, () => updateErrors(name, error));
+            delayErrorCallbacks[name](_options.delayError);
         }
         else {
-            clearTimeout(timer);
-            delayErrorCallback = null;
+            cancelDelayedError(name);
             error
                 ? set(_formState.errors, name, error)
                 : unset(_formState.errors, name);
+            _formState.errors = { ..._formState.errors };
         }
-        if ((error ? !deepEqual(previousFieldError, error) : previousFieldError) ||
+        if ((error
+            ? !deepEqual(previousFieldError, error, true)
+            : previousFieldError) ||
             !isEmptyObject(fieldState) ||
             shouldUpdateValid) {
             const updatedFormState = {
@@ -79325,66 +80082,182 @@ function createFormControl(props = {}) {
                 errors: _formState.errors,
                 name,
             };
-            _formState = {
-                ..._formState,
-                ...updatedFormState,
-            };
             _subjects.state.next(updatedFormState);
         }
     };
-    const _runSchema = async (name) => {
+    const _runSchema = async (name, onlyCheckValid) => {
         _updateIsValidating(name, true);
-        const result = await _options.resolver(_formValues, _options.context, getResolverOptions(name || _names.mount, _fields, _options.criteriaMode, _options.shouldUseNativeValidation));
-        return result;
+        return await _options.resolver(_formValues, _options.context, getResolverOptions(name || _names.mount, _fields, _options.criteriaMode, _options.shouldUseNativeValidation && !onlyCheckValid));
     };
     const executeSchemaAndUpdateState = async (names) => {
+        const resetCallId = _resetCallId;
+        const registerCallId = _registerCallId;
+        const registeredNames = names
+            ? names.filter((name) => get(_fields, name))
+            : [];
         const { errors } = await _runSchema(names);
-        _updateIsValidating(names);
+        if (resetCallId !== _resetCallId) {
+            return errors;
+        }
+        _updateIsValidating(_namesNotStale(names || [..._names.mount], registerCallId));
         if (names) {
             for (const name of names) {
+                if (registeredNames.includes(name) &&
+                    (!get(_fields, name) || _isStale(name, registerCallId))) {
+                    unset(errors, name);
+                    continue;
+                }
                 const error = get(errors, name);
-                error
-                    ? set(_formState.errors, name, error)
-                    : unset(_formState.errors, name);
+                cancelDelayedErrorTree(name);
+                const isFieldArrayRootError = _names.array.has(name) &&
+                    isObject(error) &&
+                    !Object.keys(error).some((key) => !Number.isNaN(Number(key)));
+                const field = get(_fields, name);
+                const hasNestedFields = isObject(field) && Object.keys(field).some((key) => key !== '_f');
+                isFieldArrayRootError
+                    ? updateFieldArrayRootError(_formState.errors, { [name]: error }, name)
+                    : (error && (error.type || error.message)) ||
+                        Array.isArray(error) ||
+                        (isObject(error) && hasNestedFields)
+                        ? set(_formState.errors, name, error)
+                        : unset(_formState.errors, name);
             }
+            _formState.errors = { ..._formState.errors };
         }
         else {
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+            for (const name of _names.mount) {
+                if (_isStale(name, registerCallId)) {
+                    const error = get(_formState.errors, name);
+                    error ? set(errors, name, error) : unset(errors, name);
+                }
+            }
             _formState.errors = errors;
         }
         return errors;
     };
-    const executeBuiltInValidation = async (fields, shouldOnlyCheckValid, context = {
+    const validateForm = async ({ name, eventType, onlyCheckValid, }) => {
+        if (_options.validate) {
+            const resetCallId = _resetCallId;
+            const validateFormCallId = ++_validateFormCallId;
+            const result = await _options.validate({
+                formValues: _formValues,
+                formState: _formState,
+                name,
+                eventType,
+            });
+            if (resetCallId !== _resetCallId ||
+                (eventType !== EVENTS.SUBMIT &&
+                    validateFormCallId !== _validateFormCallId)) {
+                return true;
+            }
+            if (onlyCheckValid &&
+                (isObject(result)
+                    ? Object.values(result).some(Boolean)
+                    : isString(result) || !result)) {
+                return false;
+            }
+            if (isObject(result)) {
+                let isValid = true;
+                clearErrors(FORM_ERROR_TYPE);
+                for (const key in result) {
+                    const error = result[key];
+                    if (error) {
+                        isValid = false;
+                        setError(`${FORM_ERROR_TYPE}.${key}`, {
+                            message: isString(error.message) ? error.message : '',
+                            type: error.type || INPUT_VALIDATION_RULES.validate,
+                        });
+                    }
+                }
+                return isValid;
+            }
+            else if (isString(result) || !result) {
+                clearErrors(FORM_ERROR_TYPE);
+                setError(FORM_ERROR_TYPE, {
+                    message: result || '',
+                    type: INPUT_VALIDATION_RULES.validate,
+                });
+                return false;
+            }
+            else {
+                clearErrors(FORM_ERROR_TYPE);
+                return true;
+            }
+        }
+        return true;
+    };
+    const executeBuiltInValidation = async ({ fields, onlyCheckValid, name, eventType, context = {
         valid: true,
-    }) => {
+        runRootValidation: false,
+    }, }) => {
+        const resetCallId = _resetCallId;
+        if (_options.validate && !context.runRootValidation) {
+            context.runRootValidation = true;
+            const result = await validateForm({
+                name,
+                eventType,
+                onlyCheckValid,
+            });
+            if (!result) {
+                context.valid = false;
+                if (onlyCheckValid) {
+                    return context.valid;
+                }
+            }
+        }
         for (const name in fields) {
             const field = fields[name];
             if (field) {
                 const { _f, ...fieldValue } = field;
                 if (_f) {
                     const isFieldArrayRoot = _names.array.has(_f.name);
-                    const isPromiseFunction = field._f && hasPromiseValidation(field._f);
-                    if (isPromiseFunction && _proxyFormState.validatingFields) {
+                    const isPromiseFunction = hasPromiseValidation(_f);
+                    const shouldTrackIsValidatingState = _isTracked('isValidating', 'validatingFields');
+                    if (isPromiseFunction && shouldTrackIsValidatingState) {
                         _updateIsValidating([_f.name], true);
                     }
-                    const fieldError = await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation && !shouldOnlyCheckValid, isFieldArrayRoot);
-                    if (isPromiseFunction && _proxyFormState.validatingFields) {
-                        _updateIsValidating([_f.name]);
+                    const registerCallId = _registerCallId;
+                    const fieldError = await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation && !onlyCheckValid, isFieldArrayRoot);
+                    if (resetCallId !== _resetCallId) {
+                        return context.valid;
+                    }
+                    if (isPromiseFunction && shouldTrackIsValidatingState) {
+                        _updateIsValidating(_namesNotStale([_f.name], registerCallId));
+                    }
+                    if (!get(_fields, _f.name) || _isStale(_f.name, registerCallId)) {
+                        continue;
                     }
                     if (fieldError[_f.name]) {
                         context.valid = false;
-                        if (shouldOnlyCheckValid || props.shouldUseNativeValidation) {
+                        if (onlyCheckValid) {
                             break;
                         }
                     }
-                    !shouldOnlyCheckValid &&
-                        (get(fieldError, _f.name)
+                    if (!onlyCheckValid) {
+                        cancelDelayedError(_f.name);
+                        get(fieldError, _f.name)
                             ? isFieldArrayRoot
                                 ? updateFieldArrayRootError(_formState.errors, fieldError, _f.name)
                                 : set(_formState.errors, _f.name, fieldError[_f.name])
-                            : unset(_formState.errors, _f.name));
+                            : unset(_formState.errors, _f.name);
+                    }
+                    if (_options.shouldUseNativeValidation && fieldError[_f.name]) {
+                        context.hasNativeError = true;
+                        break;
+                    }
                 }
                 !isEmptyObject(fieldValue) &&
-                    (await executeBuiltInValidation(fieldValue, shouldOnlyCheckValid, context));
+                    (await executeBuiltInValidation({
+                        context,
+                        onlyCheckValid,
+                        fields: fieldValue,
+                        name: name,
+                        eventType,
+                    }));
+                if (context.hasNativeError || (onlyCheckValid && !context.valid)) {
+                    break;
+                }
             }
         }
         return context.valid;
@@ -79400,20 +80273,18 @@ function createFormControl(props = {}) {
         }
         _names.unMount = new Set();
     };
-    const _getDirty = (name, data) => !_options.disabled &&
-        (name && data && set(_formValues, name, data),
-            !deepEqual(getValues(), _defaultValues));
-    const _getWatch = (names, defaultValue, isGlobal) => generateWatchOutput(names, _names, {
-        ...(_state.mount
+    const _getDirty = (name, data) => (name && !isUndefined(data) && set(_formValues, name, data),
+        !deepEqual(_state.mount ? _formValues : _defaultValues, _defaultValues));
+    const _getWatch = (names, defaultValue, isGlobal) => {
+        const values = _state.mount
             ? _formValues
-            : isUndefined(defaultValue)
+            : isUndefined(defaultValue) || !isUndefined(names)
                 ? _defaultValues
-                : isString(names)
-                    ? { [names]: defaultValue }
-                    : defaultValue),
-    }, isGlobal, defaultValue);
+                : defaultValue;
+        return generateWatchOutput(names, _names, isUndefined(names) ? { ...values } : values, isGlobal, defaultValue);
+    };
     const _getFieldArray = (name) => compact(get(_state.mount ? _formValues : _defaultValues, name, _options.shouldUnregister ? get(_defaultValues, name, []) : []));
-    const setFieldValue = (name, value, options = {}) => {
+    const setFieldValue = (name, value, options = {}, skipClone = false, skipRender = false, skipValueRender = false) => {
         const field = get(_fields, name);
         let fieldValue = value;
         if (field) {
@@ -79426,14 +80297,19 @@ function createFormControl(props = {}) {
                         ? ''
                         : value;
                 if (isMultipleSelect(fieldReference.ref)) {
-                    [...fieldReference.ref.options].forEach((optionRef) => (optionRef.selected = fieldValue.includes(optionRef.value)));
+                    const selectedValues = isNullOrUndefined(value)
+                        ? []
+                        : convertToArrayPayload(value);
+                    [...fieldReference.ref.options].forEach((optionRef) => (optionRef.selected = selectedValues.includes(optionRef.value)));
                 }
                 else if (fieldReference.refs) {
                     if (isCheckBoxInput(fieldReference.ref)) {
                         fieldReference.refs.forEach((checkboxRef) => {
                             if (!checkboxRef.defaultChecked || !checkboxRef.disabled) {
                                 if (Array.isArray(fieldValue)) {
-                                    checkboxRef.checked = !!fieldValue.find((data) => data === checkboxRef.value);
+                                    checkboxRef.checked =
+                                        !isUndefined(checkboxRef.value) &&
+                                            fieldValue.includes(checkboxRef.value);
                                 }
                                 else {
                                     checkboxRef.checked =
@@ -79451,74 +80327,166 @@ function createFormControl(props = {}) {
                 }
                 else {
                     fieldReference.ref.value = fieldValue;
-                    if (!fieldReference.ref.type) {
+                    if (!fieldReference.ref.type && !skipRender && !skipValueRender) {
                         _subjects.state.next({
                             name,
-                            values: cloneObject(_formValues),
+                            values: skipClone
+                                ? _formValues
+                                : _hasValuesSubscriber(name)
+                                    ? cloneObject(_formValues)
+                                    : undefined,
                         });
                     }
                 }
             }
         }
         (options.shouldDirty || options.shouldTouch) &&
-            updateTouchAndDirty(name, fieldValue, options.shouldTouch, options.shouldDirty, true);
-        options.shouldValidate && trigger(name);
+            updateTouchAndDirty(name, field &&
+                field._f &&
+                !field._f.disabled &&
+                (field._f.valueAsNumber ||
+                    field._f.valueAsDate ||
+                    field._f.setValueAs)
+                ? getFieldValueAs(value, field._f)
+                : fieldValue, options.shouldTouch, options.shouldDirty, !skipRender);
+        options.shouldValidate &&
+            trigger(name, {
+                delayError: options.delayError,
+            });
+        if (options.shouldValidate &&
+            field &&
+            field._f &&
+            field._f.deps &&
+            (!Array.isArray(field._f.deps) || field._f.deps.length > 0)) {
+            trigger(field._f.deps);
+        }
     };
-    const setValues = (name, value, options) => {
+    const setFieldValues = (name, value, options, skipClone = false, skipRender = false, skipValueRender = false) => {
         for (const fieldKey in value) {
-            if (!value.hasOwnProperty(fieldKey)) {
-                return;
+            if (!Object.prototype.hasOwnProperty.call(value, fieldKey)) {
+                continue;
             }
             const fieldValue = value[fieldKey];
             const fieldName = name + '.' + fieldKey;
             const field = get(_fields, fieldName);
+            if (_names.array.has(fieldName)) {
+                _subjects.array.next({
+                    name: fieldName,
+                    values: skipClone ? _formValues : cloneObject(_formValues),
+                });
+            }
+            if (field && field._f && isObject(fieldValue)) {
+                setFieldValues(fieldName, fieldValue, {}, skipClone, skipRender, skipValueRender);
+                setFieldValue(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender);
+                continue;
+            }
             (_names.array.has(name) ||
                 isObject(fieldValue) ||
                 (field && !field._f)) &&
                 !isDateObject(fieldValue)
-                ? setValues(fieldName, fieldValue, options)
-                : setFieldValue(fieldName, fieldValue, options);
+                ? setFieldValues(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender)
+                : setFieldValue(fieldName, fieldValue, options, skipClone, skipRender, skipValueRender);
         }
     };
-    const setValue = (name, value, options = {}) => {
+    const _setValue = (name, value, options, skipClone, skipStateEmit = false) => {
         const field = get(_fields, name);
         const isFieldArray = _names.array.has(name);
-        const cloneValue = cloneObject(value);
-        set(_formValues, name, cloneValue);
+        const cloneValue = skipClone ? value : cloneObject(value);
+        const previousValue = get(_formValues, name);
+        const isValueUnchanged = deepEqual(previousValue, cloneValue);
+        if (!isValueUnchanged) {
+            _bumpFieldArrayVersion(name);
+            set(_formValues, name, cloneValue);
+        }
         if (isFieldArray) {
             _subjects.array.next({
                 name,
-                values: cloneObject(_formValues),
+                values: skipClone ? _formValues : cloneObject(_formValues),
             });
-            if ((_proxyFormState.isDirty ||
-                _proxyFormState.dirtyFields ||
-                _proxySubscribeFormState.isDirty ||
-                _proxySubscribeFormState.dirtyFields) &&
-                options.shouldDirty) {
+            if (_isTracked('isDirty', 'dirtyFields') && options.shouldDirty) {
+                _updateDirtyFields();
+                _formState.isDirty = _getDirty(name, cloneValue);
+                if (!skipStateEmit) {
+                    _subjects.state.next({
+                        name,
+                        dirtyFields: _formState.dirtyFields,
+                        isDirty: _formState.isDirty,
+                    });
+                }
+            }
+            options.shouldValidate &&
+                trigger(name, {
+                    delayError: options.delayError,
+                });
+        }
+        else {
+            const isEmpty = (Array.isArray(cloneValue) && !cloneValue.length) ||
+                isEmptyObject(cloneValue);
+            const skipValueRender = !isValueUnchanged && !skipStateEmit;
+            if (!field || field._f || isNullOrUndefined(cloneValue) || isEmpty) {
+                setFieldValue(name, cloneValue, options, skipClone, skipStateEmit, skipValueRender);
+            }
+            else {
+                setFieldValues(name, cloneValue, options, skipClone, skipStateEmit, skipValueRender);
+            }
+        }
+        if (!isValueUnchanged && !skipStateEmit) {
+            const watched = isWatched(name, _names);
+            const emittedName = _state.mount || watched ? name : undefined;
+            const fieldArrayItemNames = isFieldArray
+                ? []
+                : getFieldArrayItemNames(_names.array, name);
+            const values = skipClone
+                ? _formValues
+                : _hasValuesSubscriber(emittedName) ||
+                    fieldArrayItemNames.some(_hasValuesSubscriber)
+                    ? cloneObject(_formValues)
+                    : undefined;
+            _subjects.state.next({
+                ...(watched && _formState),
+                name: emittedName,
+                values,
+            });
+            for (const itemName of fieldArrayItemNames) {
                 _subjects.state.next({
-                    name,
-                    dirtyFields: getDirtyFields(_defaultValues, _formValues),
-                    isDirty: _getDirty(name, cloneValue),
+                    name: itemName,
+                    values: values && cloneObject(_formValues),
                 });
             }
         }
-        else {
-            field && !field._f && !isNullOrUndefined(cloneValue)
-                ? setValues(name, cloneValue, options)
-                : setFieldValue(name, cloneValue, options);
-        }
-        if (isWatched(name, _names)) {
+    };
+    const setValue = (name, value, options = {}) => _setValue(name, value, options, false);
+    const setValues = (formValues, options = {}) => {
+        const updatedFormValues = isFunction(formValues)
+            ? formValues(_formValues)
+            : formValues;
+        if (!deepEqual(_formValues, updatedFormValues) ||
+            options.shouldValidate ||
+            options.shouldDirty ||
+            options.shouldTouch) {
+            _formValues = {
+                ..._formValues,
+                ...updatedFormValues,
+            };
+            for (const fieldName of new Set([..._names.mount, ..._names.array])) {
+                if (has(updatedFormValues, fieldName)) {
+                    _setValue(fieldName, get(updatedFormValues, fieldName), options, true, true);
+                }
+            }
+            if (options.shouldDirty && _isTracked('isDirty', 'dirtyFields')) {
+                for (const name of Object.keys(updatedFormValues)) {
+                    updateTouchAndDirty(name, _formValues[name], false, true);
+                }
+            }
             _subjects.state.next({
                 ..._formState,
-                name,
-                values: cloneObject(_formValues),
+                name: undefined,
+                type: undefined,
+                ...(_valuesSubscribers.size ? { values: _formValues } : {}),
             });
-        }
-        else {
-            _subjects.state.next({
-                name: _state.mount ? name : undefined,
-                values: cloneObject(_formValues),
-            });
+            if (options.shouldValidate) {
+                _setValid();
+            }
         }
     };
     const onChange = async (event) => {
@@ -79527,32 +80495,40 @@ function createFormControl(props = {}) {
         let name = target.name;
         let isFieldValueUpdated = true;
         const field = get(_fields, name);
+        const registerCallId = _registerCallId;
+        const changeResetCallId = _resetCallId;
         const _updateIsFieldValueUpdated = (fieldValue) => {
             isFieldValueUpdated =
-                Number.isNaN(fieldValue) ||
-                    (isDateObject(fieldValue) && isNaN(fieldValue.getTime())) ||
+                !!get(_fields, name) &&
+                    !_isStale(name, registerCallId) &&
                     deepEqual(fieldValue, get(_formValues, name, fieldValue));
         };
-        const validationModeBeforeSubmit = getValidationModes(_options.mode);
-        const validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
         if (field) {
+            _state.keepIsValid = false;
             let error;
             let isValid;
+            let shouldFlushError = false;
             const fieldValue = target.type
                 ? getFieldValue(field._f)
                 : getEventValue(event);
             const isBlurEvent = event.type === EVENTS.BLUR || event.type === EVENTS.FOCUS_OUT;
-            const shouldSkipValidation = (!hasValidation(field._f) &&
+            const hasNoValidationEffect = !hasValidation(field._f) &&
+                !_options.validate &&
                 !_options.resolver &&
                 !get(_formState.errors, name) &&
-                !field._f.deps) ||
-                skipValidation(isBlurEvent, get(_formState.touchedFields, name), _formState.isSubmitted, validationModeAfterSubmit, validationModeBeforeSubmit);
+                !field._f.deps;
+            const shouldSkipValidation = hasNoValidationEffect ||
+                skipValidation(isBlurEvent, get(_formState.touchedFields, name), _formState.isSubmitted, _validationModeAfterSubmit, _validationModeBeforeSubmit);
             const watched = isWatched(name, _names, isBlurEvent);
-            set(_formValues, name, fieldValue);
+            !isBlurEvent && _bumpFieldArrayVersion(name);
+            set(_formValues, name, cloneObject(fieldValue));
             if (isBlurEvent) {
                 if (!target || !target.readOnly) {
                     field._f.onBlur && field._f.onBlur(event);
-                    delayErrorCallback && delayErrorCallback(0);
+                    if (Object.prototype.hasOwnProperty.call(delayErrorCallbacks, name)) {
+                        shouldFlushError = true;
+                        delayErrorCallbacks[name](0);
+                    }
                 }
             }
             else if (field._f.onChange) {
@@ -79564,10 +80540,13 @@ function createFormControl(props = {}) {
                 _subjects.state.next({
                     name,
                     type: event.type,
-                    values: cloneObject(_formValues),
+                    ...(_hasValuesSubscriber(name)
+                        ? { values: cloneObject(_formValues) }
+                        : {}),
                 });
             if (shouldSkipValidation) {
-                if (_proxyFormState.isValid || _proxySubscribeFormState.isValid) {
+                if ((!hasNoValidationEffect || !_formState.isValid) &&
+                    _isTracked('isValid')) {
                     if (_options.mode === 'onBlur') {
                         if (isBlurEvent) {
                             _setValid();
@@ -79580,31 +80559,62 @@ function createFormControl(props = {}) {
                 return (shouldRender &&
                     _subjects.state.next({ name, ...(watched ? {} : fieldState) }));
             }
-            !isBlurEvent && watched && _subjects.state.next({ ..._formState });
-            if (_options.resolver) {
-                const { errors } = await _runSchema([name]);
-                _updateIsValidating([name]);
-                _updateIsFieldValueUpdated(fieldValue);
-                if (isFieldValueUpdated) {
-                    const previousErrorLookupResult = schemaErrorLookup(_formState.errors, _fields, name);
-                    const errorLookupResult = schemaErrorLookup(errors, _fields, previousErrorLookupResult.name || name);
-                    error = errorLookupResult.error;
-                    name = errorLookupResult.name;
-                    isValid = isEmptyObject(errors);
+            if (!_options.resolver && _options.validate) {
+                await validateForm({
+                    name: name,
+                    eventType: event.type,
+                });
+                if (changeResetCallId !== _resetCallId) {
+                    return;
                 }
             }
+            !isBlurEvent && watched && _subjects.state.next({ ..._formState });
+            if (_options.resolver) {
+                const resetCallId = _resetCallId;
+                const { errors } = await _runSchema([name]);
+                if (resetCallId !== _resetCallId) {
+                    return;
+                }
+                _updateIsValidating(_namesNotStale([name], registerCallId));
+                _updateIsFieldValueUpdated(fieldValue);
+                if (!isFieldValueUpdated) {
+                    !isEmptyObject(fieldState) && _subjects.state.next(fieldState);
+                    return;
+                }
+                const previousErrorLookupResult = schemaErrorLookup(_formState.errors, _fields, name);
+                const errorLookupResult = schemaErrorLookup(errors, _fields, previousErrorLookupResult.name || name);
+                error = errorLookupResult.error;
+                name = errorLookupResult.name;
+                isValid = isEmptyObject(errors);
+            }
             else {
+                const resetCallId = _resetCallId;
+                const setValidCallId = ++_setValidCallId;
                 _updateIsValidating([name], true);
                 error = (await validateField(field, _names.disabled, _formValues, shouldDisplayAllAssociatedErrors, _options.shouldUseNativeValidation))[name];
-                _updateIsValidating([name]);
+                if (resetCallId !== _resetCallId) {
+                    return;
+                }
+                _updateIsValidating(_namesNotStale([name], registerCallId));
                 _updateIsFieldValueUpdated(fieldValue);
                 if (isFieldValueUpdated) {
                     if (error) {
                         isValid = false;
                     }
-                    else if (_proxyFormState.isValid ||
-                        _proxySubscribeFormState.isValid) {
-                        isValid = await executeBuiltInValidation(_fields, true);
+                    else if (_isTracked('isValid')) {
+                        isValid = await executeBuiltInValidation({
+                            fields: _fields,
+                            onlyCheckValid: true,
+                            name: name,
+                            eventType: event.type,
+                        });
+                        if (resetCallId !== _resetCallId) {
+                            return;
+                        }
+                        _updateIsFieldValueUpdated(fieldValue);
+                        if (setValidCallId !== _setValidCallId) {
+                            isValid = undefined;
+                        }
                     }
                 }
             }
@@ -79613,6 +80623,9 @@ function createFormControl(props = {}) {
                     (!Array.isArray(field._f.deps) || field._f.deps.length > 0) &&
                     trigger(field._f.deps);
                 shouldRenderByError(name, isValid, error, fieldState);
+                shouldFlushError &&
+                    Object.prototype.hasOwnProperty.call(delayErrorCallbacks, name) &&
+                    delayErrorCallbacks[name](0);
             }
         }
     };
@@ -79624,9 +80637,11 @@ function createFormControl(props = {}) {
         return;
     };
     const trigger = async (name, options = {}) => {
+        _state.keepIsValid = false;
         let isValid;
         let validationResult;
         const fieldNames = convertToArrayPayload(name);
+        const resetCallId = _resetCallId;
         if (_options.resolver) {
             const errors = await executeSchemaAndUpdateState(isUndefined(name) ? name : fieldNames);
             isValid = isEmptyObject(errors);
@@ -79635,22 +80650,68 @@ function createFormControl(props = {}) {
                 : isValid;
         }
         else if (name) {
-            validationResult = (await Promise.all(fieldNames.map(async (fieldName) => {
+            const fields = fieldNames.map((fieldName) => {
                 const field = get(_fields, fieldName);
-                return await executeBuiltInValidation(field && field._f ? { [fieldName]: field } : field);
-            }))).every(Boolean);
+                return field && field._f ? { [fieldName]: field } : field;
+            });
+            const formValid = !_options.validate ||
+                (await validateForm({
+                    name: name,
+                    eventType: EVENTS.TRIGGER,
+                }));
+            validationResult =
+                (await Promise.all(fields.map((field) => executeBuiltInValidation({
+                    fields: field,
+                    context: { valid: true, runRootValidation: true },
+                    eventType: EVENTS.TRIGGER,
+                })))).every(Boolean) && formValid;
             !(!validationResult && !_formState.isValid) && _setValid();
         }
         else {
-            validationResult = isValid = await executeBuiltInValidation(_fields);
+            validationResult = isValid = await executeBuiltInValidation({
+                fields: _fields,
+                name,
+                eventType: EVENTS.TRIGGER,
+            });
         }
+        if (resetCallId !== _resetCallId) {
+            return validationResult;
+        }
+        if (options.delayError && _options.delayError && isString(name)) {
+            const error = get(_formState.errors, name);
+            if (error) {
+                unset(_formState.errors, name);
+                delayErrorCallbacks[name] = debounce(name, () => updateErrors(name, error));
+                delayErrorCallbacks[name](_options.delayError);
+            }
+            else {
+                cancelDelayedError(name);
+            }
+        }
+        if (options.shouldTouch) {
+            const touchField = (fieldName) => {
+                !_names.array.has(fieldName) &&
+                    set(_formState.touchedFields, fieldName, true);
+            };
+            for (const fieldName of name ? fieldNames : _names.mount) {
+                const field = get(_fields, fieldName);
+                isObject(field) || Array.isArray(field)
+                    ? iterateFieldsByAction(_fields, (_, key) => touchField(key), [
+                        fieldName,
+                    ])
+                    : touchField(fieldName);
+            }
+        }
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
             ...(!isString(name) ||
-                ((_proxyFormState.isValid || _proxySubscribeFormState.isValid) &&
-                    isValid !== _formState.isValid)
+                (_isTracked('isValid') && isValid !== _formState.isValid)
                 ? {}
                 : { name }),
             ...(_options.resolver || !name ? { isValid } : {}),
+            ...(options.shouldTouch && _isTracked('touchedFields')
+                ? { touchedFields: _formState.touchedFields }
+                : {}),
             errors: _formState.errors,
         });
         options.shouldFocus &&
@@ -79658,106 +80719,200 @@ function createFormControl(props = {}) {
             iterateFieldsByAction(_fields, _focusInput, name ? fieldNames : _names.mount);
         return validationResult;
     };
-    const getValues = (fieldNames, config) => {
-        let values = {
-            ...(_state.mount ? _formValues : _defaultValues),
-        };
-        if (config) {
-            values = extractFormValues(config.dirtyFields ? _formState.dirtyFields : _formState.touchedFields, values);
+    const getValues = ((fieldNames, config) => {
+        const fieldsState = (config === null || config === void 0 ? void 0 : config.dirtyFields)
+            ? _formState.dirtyFields
+            : (config === null || config === void 0 ? void 0 : config.touchedFields)
+                ? _formState.touchedFields
+                : undefined;
+        let values = isUndefined(fieldNames) && !fieldsState
+            ? { ...(_state.mount ? _formValues : _defaultValues) }
+            : _state.mount
+                ? _formValues
+                : _defaultValues;
+        if (fieldsState) {
+            values = extractFormValues(fieldsState, values);
         }
         return isUndefined(fieldNames)
             ? values
             : isString(fieldNames)
                 ? get(values, fieldNames)
                 : fieldNames.map((name) => get(values, name));
-    };
-    const getFieldState = (name, formState) => ({
-        invalid: !!get((formState || _formState).errors, name),
-        isDirty: !!get((formState || _formState).dirtyFields, name),
-        error: get((formState || _formState).errors, name),
-        isValidating: !!get(_formState.validatingFields, name),
-        isTouched: !!get((formState || _formState).touchedFields, name),
     });
+    const getErrors = ((fieldNames) => isUndefined(fieldNames)
+        ? { ..._formState.errors }
+        : isString(fieldNames)
+            ? get(_formState.errors, fieldNames)
+            : fieldNames.map((name) => get(_formState.errors, name)));
+    const getFieldState = (name, formState) => {
+        const targetFormState = formState || _formState;
+        const error = get(targetFormState.errors, name);
+        return {
+            invalid: !!error,
+            isDirty: !!get(targetFormState.dirtyFields, name),
+            error,
+            isValidating: !!get(targetFormState.validatingFields, name),
+            isTouched: !!get(targetFormState.touchedFields, name),
+        };
+    };
+    const clearCustomValidity = (fields, names) => _options.shouldUseNativeValidation &&
+        iterateFieldsByAction(fields, (ref, _, _f) => (_f.refs || [ref]).forEach((ref) => isFunction(ref.setCustomValidity) && ref.setCustomValidity('')), names);
     const clearErrors = (name) => {
-        name &&
-            convertToArrayPayload(name).forEach((inputName) => unset(_formState.errors, inputName));
-        _subjects.state.next({
-            errors: name ? _formState.errors : {},
-        });
+        const names = name ? convertToArrayPayload(name) : undefined;
+        if (names) {
+            names.forEach((inputName) => {
+                cancelDelayedErrorTree(inputName);
+                clearCustomValidity(_fields, [inputName]);
+                unset(_formState.errors, inputName);
+                _formState.errors = { ..._formState.errors };
+                _subjects.state.next({
+                    name: inputName,
+                    errors: _formState.errors,
+                });
+            });
+        }
+        else {
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
+            clearCustomValidity(_fields);
+            _formState.errors = {};
+            _subjects.state.next({
+                errors: _formState.errors,
+            });
+        }
     };
     const setError = (name, error, options) => {
-        const ref = (get(_fields, name, { _f: {} })._f || {}).ref;
+        var _a;
+        cancelDelayedErrorTree(name);
+        const field = get(_fields, name, { _f: {} });
+        const ref = field._f && field._f.ref;
         const currentError = get(_formState.errors, name) || {};
-        // Don't override existing error messages elsewhere in the object tree.
-        const { ref: currentRef, message, type, ...restOfErrorTree } = currentError;
+        const { ref: currentRef, message, type, types, ...restOfErrorTree } = currentError;
         set(_formState.errors, name, {
             ...restOfErrorTree,
             ...error,
             ref,
         });
+        _formState.errors = { ..._formState.errors };
         _subjects.state.next({
             name,
             errors: _formState.errors,
             isValid: false,
         });
-        options && options.shouldFocus && ref && ref.focus && ref.focus();
+        if (options && options.shouldFocus) {
+            const fieldRef = ((_a = field._f) === null || _a === void 0 ? void 0 : _a.refs)
+                ? field._f.refs.find((ref) => !ref.disabled) || field._f.refs[0]
+                : ref;
+            fieldRef && fieldRef.focus && fieldRef.focus();
+        }
     };
-    const watch = (name, defaultValue) => isFunction(name)
-        ? _subjects.state.subscribe({
-            next: (payload) => 'values' in payload &&
-                name(_getWatch(undefined, defaultValue), payload),
-        })
-        : _getWatch(name, defaultValue, true);
-    const _subscribe = (props) => _subjects.state.subscribe({
-        next: (formState) => {
-            if (shouldSubscribeByName(props.name, formState.name, props.exact) &&
-                shouldRenderFormState(formState, props.formState || _proxyFormState, _setFormState, props.reRenderRoot)) {
-                props.callback({
-                    values: { ..._formValues },
-                    ..._formState,
-                    ...formState,
-                    defaultValues: _defaultValues,
-                });
-            }
-        },
-    }).unsubscribe;
+    const watch = (name, defaultValue) => {
+        if (isFunction(name)) {
+            const valuesSubscriber = {};
+            _valuesSubscribers.add(valuesSubscriber);
+            const { unsubscribe } = _subjects.state.subscribe({
+                next: (payload) => 'values' in payload &&
+                    name(payload.values || _getWatch(undefined, defaultValue), payload),
+            });
+            return {
+                unsubscribe: () => {
+                    _valuesSubscribers.delete(valuesSubscriber);
+                    unsubscribe();
+                },
+            };
+        }
+        return _getWatch(name, defaultValue, true);
+    };
+    const _subscribe = (props) => {
+        const valuesSubscriber = { name: props.name, exact: props.exact };
+        props.formState &&
+            props.formState.values &&
+            _valuesSubscribers.add(valuesSubscriber);
+        const { unsubscribe } = _subjects.state.subscribe({
+            next: (formState) => {
+                if (shouldSubscribeByName(props.name, formState.name, props.exact) &&
+                    shouldRenderFormState(formState, props.formState || _proxyFormState, props.reRenderRoot)) {
+                    const values = formState.values || { ..._formValues };
+                    props.callback({
+                        ..._formState,
+                        ...formState,
+                        validatingFields: _formState.validatingFields,
+                        isValidating: _formState.isValidating,
+                        values,
+                        defaultValues: _defaultValues,
+                    });
+                }
+            },
+        });
+        return () => {
+            _valuesSubscribers.delete(valuesSubscriber);
+            unsubscribe();
+        };
+    };
     const subscribe = (props) => {
         _state.mount = true;
-        _proxySubscribeFormState = {
-            ..._proxySubscribeFormState,
-            ...props.formState,
-        };
-        return _subscribe({
+        const trackedKeys = Object.keys(props.formState || {}).filter((key) => props.formState && props.formState[key]);
+        for (const key of trackedKeys) {
+            _proxySubscribeFormState[key] = (_proxySubscribeFormState[key] || 0) + 1;
+        }
+        const unsubscribe = _subscribe({
             ...props,
             formState: {
                 ...defaultProxyFormState,
                 ...props.formState,
             },
         });
+        return () => {
+            // splice(0) empties the list, so a repeated unsubscribe releases nothing
+            for (const key of trackedKeys.splice(0)) {
+                _proxySubscribeFormState[key]--;
+            }
+            unsubscribe();
+        };
     };
     const unregister = (name, options = {}) => {
-        for (const fieldName of name ? convertToArrayPayload(name) : _names.mount) {
+        const requestedNames = name
+            ? convertToArrayPayload(name)
+            : [..._names.mount];
+        const fieldNames = new Set(requestedNames);
+        if (name) {
+            for (const fieldName of _names.mount) {
+                if (requestedNames.some((parent) => fieldName.startsWith(`${parent}.`))) {
+                    fieldNames.add(fieldName);
+                }
+            }
+        }
+        if (!options.keepIsValidating) {
+            _updateValidatingFields(fieldNames);
+        }
+        for (const fieldName of fieldNames) {
             _names.mount.delete(fieldName);
             _names.array.delete(fieldName);
-            if (!options.keepValue) {
-                unset(_fields, fieldName);
-                unset(_formValues, fieldName);
+            _names.disabled.delete(fieldName);
+            unset(_fields, fieldName);
+            !options.keepValue && unset(_formValues, fieldName);
+            if (!options.keepError) {
+                cancelDelayedErrorTree(fieldName);
+                unset(_formState.errors, fieldName);
             }
-            !options.keepError && unset(_formState.errors, fieldName);
             !options.keepDirty && unset(_formState.dirtyFields, fieldName);
             !options.keepTouched && unset(_formState.touchedFields, fieldName);
-            !options.keepIsValidating &&
-                unset(_formState.validatingFields, fieldName);
             !_options.shouldUnregister &&
                 !options.keepDefaultValue &&
                 unset(_defaultValues, fieldName);
         }
-        _subjects.state.next({
-            values: cloneObject(_formValues),
-        });
+        if (!options.keepError) {
+            _formState.errors = { ..._formState.errors };
+        }
+        _valuesSubscribers.size &&
+            _subjects.state.next({
+                values: cloneObject(_formValues),
+            });
         _subjects.state.next({
             ..._formState,
-            ...(!options.keepDirty ? {} : { isDirty: _getDirty() }),
+            ...(options.keepDirty ? {} : { isDirty: _getDirty() }),
+            ...(options.keepIsValidating
+                ? {}
+                : { isValidating: !isEmptyObject(_formState.validatingFields) }),
         });
         !options.keepIsValid && _setValid();
     };
@@ -79775,6 +80930,10 @@ function createFormControl(props = {}) {
     const register = (name, options = {}) => {
         let field = get(_fields, name);
         const disabledIsDefined = isBoolean(options.disabled) || isBoolean(_options.disabled);
+        const shouldRevalidateRemount = !_names.registerName.has(name) && field && field._f && !field._f.mount;
+        if (!field || !field._f) {
+            _registerCallIds[name] = ++_registerCallId;
+        }
         set(_fields, name, {
             ...(field || {}),
             _f: {
@@ -79785,15 +80944,21 @@ function createFormControl(props = {}) {
             },
         });
         _names.mount.add(name);
-        if (field) {
-            _setDisabledField({
-                disabled: isBoolean(options.disabled)
-                    ? options.disabled
-                    : _options.disabled,
-                name,
-            });
+        if (field && field._f) {
+            const nextField = get(_fields, name);
+            for (const rule of REGISTER_VALIDATION_RULES) {
+                if (!(rule in options)) {
+                    delete nextField._f[rule];
+                }
+            }
         }
-        else {
+        _setDisabledField({
+            disabled: isBoolean(options.disabled)
+                ? options.disabled
+                : _options.disabled,
+            name,
+        });
+        if (!field || shouldRevalidateRemount) {
             updateValidAndValue(name, true, options.value);
         }
         return {
@@ -79802,7 +80967,7 @@ function createFormControl(props = {}) {
                 : {}),
             ...(_options.progressive
                 ? {
-                    required: !!options.required,
+                    required: !!getRuleValue(options.required),
                     min: getRuleValue(options.min),
                     max: getRuleValue(options.max),
                     minLength: getRuleValue(options.minLength),
@@ -79815,7 +80980,9 @@ function createFormControl(props = {}) {
             onBlur: onChange,
             ref: (ref) => {
                 if (ref) {
+                    _names.registerName.add(name);
                     register(name, options);
+                    _names.registerName.delete(name);
                     field = get(_fields, name);
                     const fieldRef = isUndefined(ref.value)
                         ? ref.querySelectorAll
@@ -79829,20 +80996,25 @@ function createFormControl(props = {}) {
                         : fieldRef === field._f.ref) {
                         return;
                     }
+                    const newField = {
+                        ...field._f,
+                    };
+                    if (radioOrCheckbox) {
+                        newField.refs = [
+                            ...refs.filter(live),
+                            fieldRef,
+                            ...(Array.isArray(get(_defaultValues, name))
+                                ? [{}]
+                                : []),
+                        ];
+                        newField.ref = { type: fieldRef.type, name };
+                    }
+                    else {
+                        newField.ref = fieldRef;
+                        delete newField.refs;
+                    }
                     set(_fields, name, {
-                        _f: {
-                            ...field._f,
-                            ...(radioOrCheckbox
-                                ? {
-                                    refs: [
-                                        ...refs.filter(live),
-                                        fieldRef,
-                                        ...(Array.isArray(get(_defaultValues, name)) ? [{}] : []),
-                                    ],
-                                    ref: { type: fieldRef.type, name },
-                                }
-                                : { ref: fieldRef }),
-                        },
+                        _f: newField,
                     });
                     updateValidAndValue(name, false, undefined, fieldRef);
                 }
@@ -79859,6 +81031,7 @@ function createFormControl(props = {}) {
         };
     };
     const _focusError = () => _options.shouldFocusError &&
+        !_options.shouldUseNativeValidation &&
         iterateFieldsByAction(_fields, _focusInput, _names.mount);
     const _disableForm = (disabled) => {
         if (isBoolean(disabled)) {
@@ -79873,71 +81046,123 @@ function createFormControl(props = {}) {
                         });
                     }
                 }
-            }, 0, false);
+            }, 0);
         }
     };
     const handleSubmit = (onValid, onInvalid) => async (e) => {
+        let result = undefined;
         let onValidError = undefined;
+        let onValidFailed = false;
         if (e) {
             e.preventDefault && e.preventDefault();
-            e.persist &&
-                e.persist();
+            e.persist && e.persist();
         }
         let fieldValues = cloneObject(_formValues);
         _subjects.state.next({
             isSubmitting: true,
         });
+        const resetCallId = _resetCallId;
+        const onSubmitError = (error) => {
+            if (resetCallId === _resetCallId) {
+                _subjects.state.next({ isSubmitting: false });
+            }
+            throw error;
+        };
         if (_options.resolver) {
-            const { errors, values } = await _runSchema();
+            let validationResult;
+            try {
+                validationResult = await _runSchema();
+            }
+            catch (error) {
+                onSubmitError(error);
+            }
+            const { errors, values } = validationResult;
+            if (resetCallId !== _resetCallId) {
+                return;
+            }
             _updateIsValidating();
+            Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
             _formState.errors = errors;
             fieldValues = cloneObject(values);
         }
         else {
-            await executeBuiltInValidation(_fields);
+            try {
+                await executeBuiltInValidation({
+                    fields: _fields,
+                    eventType: EVENTS.SUBMIT,
+                });
+            }
+            catch (error) {
+                onSubmitError(error);
+            }
+            if (resetCallId !== _resetCallId) {
+                return;
+            }
+            unset(_formState.errors, ROOT_ERROR_TYPE);
+            _formState.errors = { ..._formState.errors };
         }
-        if (_names.disabled.size) {
+        if (_names.disabled.size &&
+            (isObject(fieldValues) || Array.isArray(fieldValues))) {
             for (const name of _names.disabled) {
                 unset(fieldValues, name);
             }
         }
-        unset(_formState.errors, 'root');
         if (isEmptyObject(_formState.errors)) {
             _subjects.state.next({
                 errors: {},
             });
             try {
-                await onValid(fieldValues, e);
+                result = await onValid(fieldValues, e);
             }
             catch (error) {
+                onValidFailed = true;
                 onValidError = error;
             }
         }
         else {
             if (onInvalid) {
-                await onInvalid({ ..._formState.errors }, e);
+                try {
+                    await onInvalid({ ..._formState.errors }, e);
+                }
+                catch (error) {
+                    onSubmitError(error);
+                }
             }
-            _focusError();
-            setTimeout(_focusError);
+            if (resetCallId === _resetCallId) {
+                _focusError();
+                setTimeout(_focusError);
+            }
         }
-        _subjects.state.next({
-            isSubmitted: true,
-            isSubmitting: false,
-            isSubmitSuccessful: isEmptyObject(_formState.errors) && !onValidError,
-            submitCount: _formState.submitCount + 1,
-            errors: _formState.errors,
-        });
-        if (onValidError) {
+        if (resetCallId === _resetCallId) {
+            _subjects.state.next({
+                isSubmitted: true,
+                isSubmitting: false,
+                isSubmitSuccessful: isEmptyObject(_formState.errors) && !onValidFailed,
+                submitCount: _formState.submitCount + 1,
+                errors: _formState.errors,
+            });
+        }
+        if (onValidFailed) {
             throw onValidError;
         }
+        return result;
     };
     const resetField = (name, options = {}) => {
         if (get(_fields, name)) {
+            const callId = ++_registerCallId;
+            _registerCallIds[name] = callId;
+            for (const fieldName of _names.mount) {
+                if (fieldName.startsWith(`${name}.`)) {
+                    _registerCallIds[fieldName] = callId;
+                }
+            }
+            _updateValidatingFields([name]);
             if (isUndefined(options.defaultValue)) {
                 setValue(name, cloneObject(get(_defaultValues, name)));
             }
             else {
                 setValue(name, options.defaultValue);
+                _defaultValues = cloneObject(_defaultValues);
                 set(_defaultValues, name, cloneObject(options.defaultValue));
             }
             if (!options.keepTouched) {
@@ -79945,22 +81170,32 @@ function createFormControl(props = {}) {
             }
             if (!options.keepDirty) {
                 unset(_formState.dirtyFields, name);
-                _formState.isDirty = options.defaultValue
+                _formState.isDirty = !isUndefined(options.defaultValue)
                     ? _getDirty(name, cloneObject(get(_defaultValues, name)))
                     : _getDirty();
             }
             if (!options.keepError) {
+                cancelDelayedErrorTree(name);
+                clearCustomValidity(_fields, [name]);
                 unset(_formState.errors, name);
-                _proxyFormState.isValid && _setValid();
+                _formState.errors = { ..._formState.errors };
+                _setValid();
             }
-            _subjects.state.next({ ..._formState });
+            _subjects.state.next({
+                ..._formState,
+                isValidating: !isEmptyObject(_formState.validatingFields),
+            });
         }
     };
     const _reset = (formValues, keepStateOptions = {}) => {
+        _resetCallId++;
         const updatedValues = formValues ? cloneObject(formValues) : _defaultValues;
         const cloneUpdatedValues = cloneObject(updatedValues);
         const isEmptyResetValues = isEmptyObject(formValues);
-        const values = isEmptyResetValues ? _defaultValues : cloneUpdatedValues;
+        const values = cloneUpdatedValues;
+        const fieldRefs = _fields;
+        const fieldArrayNames = _names.array;
+        Object.keys(delayErrorCallbacks).forEach(cancelDelayedError);
         if (!keepStateOptions.keepDefaultValues) {
             _defaultValues = updatedValues;
         }
@@ -79968,9 +81203,9 @@ function createFormControl(props = {}) {
             if (keepStateOptions.keepDirtyValues) {
                 const fieldsToCheck = new Set([
                     ..._names.mount,
-                    ...Object.keys(getDirtyFields(_defaultValues, _formValues)),
+                    ...collectDirtyFieldNames(getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames), _formState.dirtyFields),
                 ]);
-                for (const fieldName of Array.from(fieldsToCheck)) {
+                for (const fieldName of fieldsToCheck) {
                     const isDirty = get(_formState.dirtyFields, fieldName);
                     const existingValue = get(_formValues, fieldName);
                     const newValue = get(values, fieldName);
@@ -79993,7 +81228,12 @@ function createFormControl(props = {}) {
                             if (isHTMLElement(fieldReference)) {
                                 const form = fieldReference.closest('form');
                                 if (form) {
-                                    form.reset();
+                                    if (isFunction(form.reset)) {
+                                        form.reset();
+                                    }
+                                    else {
+                                        HTMLFormElement.prototype.reset.call(form);
+                                    }
                                     break;
                                 }
                             }
@@ -80009,23 +81249,40 @@ function createFormControl(props = {}) {
                     _fields = {};
                 }
             }
-            _formValues = _options.shouldUnregister
-                ? keepStateOptions.keepDefaultValues
-                    ? cloneObject(_defaultValues)
-                    : {}
-                : cloneObject(values);
+            if (_options.shouldUnregister) {
+                _formValues = keepStateOptions.keepDefaultValues
+                    ? cloneObject(values)
+                    : {};
+                if (keepStateOptions.keepFieldsRef) {
+                    for (const fieldName of _names.mount) {
+                        set(_formValues, fieldName, get(values, fieldName));
+                    }
+                }
+            }
+            else {
+                _formValues = cloneObject(values);
+            }
             _subjects.array.next({
                 values: { ...values },
             });
             _subjects.state.next({
+                name: undefined,
+                type: undefined,
                 values: { ...values },
             });
         }
         _names = {
-            mount: keepStateOptions.keepDirtyValues ? _names.mount : new Set(),
+            mount: keepStateOptions.keepDirtyValues || keepStateOptions.keepFieldsRef
+                ? _names.mount
+                : new Set(),
             unMount: new Set(),
             array: new Set(),
-            disabled: new Set(),
+            registerName: new Set(),
+            disabled: keepStateOptions.keepValues ||
+                keepStateOptions.keepDirtyValues ||
+                keepStateOptions.keepFieldsRef
+                ? new Set([..._names.disabled].filter((name) => get(_fields, name)))
+                : new Set(),
             watch: new Set(),
             watchAll: false,
             focus: '',
@@ -80033,15 +81290,16 @@ function createFormControl(props = {}) {
         _state.mount =
             !_proxyFormState.isValid ||
                 !!keepStateOptions.keepIsValid ||
+                !!keepStateOptions.keepValues ||
                 !!keepStateOptions.keepDirtyValues ||
                 (!_options.shouldUnregister && !isEmptyObject(values));
         _state.watch = !!_options.shouldUnregister;
         _state.keepIsValid = !!keepStateOptions.keepIsValid;
         _state.action = false;
-        // Clear errors synchronously to prevent validation errors on subsequent submissions
-        // This fixes the issue where form.reset() causes validation errors on subsequent
-        // submissions in Next.js 16 with Server Actions
+        _state.actionArrayLengths.clear();
+        _dirtyFieldsStale = false;
         if (!keepStateOptions.keepErrors) {
+            clearCustomValidity(fieldRefs);
             _formState.errors = {};
         }
         _subjects.state.next({
@@ -80052,25 +81310,34 @@ function createFormControl(props = {}) {
                 ? false
                 : keepStateOptions.keepDirty
                     ? _formState.isDirty
-                    : !!(keepStateOptions.keepDefaultValues &&
-                        !deepEqual(formValues, _defaultValues)),
+                    : keepStateOptions.keepValues
+                        ? _getDirty()
+                        : !!(keepStateOptions.keepDefaultValues &&
+                            formValues &&
+                            !deepEqual(formValues, _defaultValues)),
             isSubmitted: keepStateOptions.keepIsSubmitted
                 ? _formState.isSubmitted
                 : false,
-            dirtyFields: isEmptyResetValues
+            dirtyFields: (isEmptyResetValues
                 ? {}
                 : keepStateOptions.keepDirtyValues
                     ? keepStateOptions.keepDefaultValues && _formValues
-                        ? getDirtyFields(_defaultValues, _formValues)
+                        ? getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames)
                         : _formState.dirtyFields
                     : keepStateOptions.keepDefaultValues && formValues
-                        ? getDirtyFields(_defaultValues, formValues)
+                        ? getDirtyFields(_defaultValues, formValues, undefined, fieldRefs, fieldArrayNames)
                         : keepStateOptions.keepDirty
                             ? _formState.dirtyFields
-                            : {},
+                            : keepStateOptions.keepValues
+                                ? getDirtyFields(_defaultValues, _formValues, undefined, fieldRefs, fieldArrayNames)
+                                : {}),
             touchedFields: keepStateOptions.keepTouched
                 ? _formState.touchedFields
                 : {},
+            ...(!keepStateOptions.keepIsValidating &&
+                (_formState.isValidating || !isEmptyObject(_formState.validatingFields))
+                ? { validatingFields: {}, isValidating: false }
+                : null),
             errors: keepStateOptions.keepErrors ? _formState.errors : {},
             isSubmitSuccessful: keepStateOptions.keepIsSubmitSuccessful
                 ? _formState.isSubmitSuccessful
@@ -80079,19 +81346,19 @@ function createFormControl(props = {}) {
             defaultValues: _defaultValues,
         });
     };
-    const reset = (formValues, keepStateOptions) => _reset(isFunction(formValues)
-        ? formValues(_formValues)
-        : formValues, { ..._options.resetOptions, ...keepStateOptions });
+    const reset = (formValues, keepStateOptions) => _reset(isFunction(formValues) ? formValues(_formValues) : formValues, {
+        ..._options.resetOptions,
+        ...keepStateOptions,
+    });
     const setFocus = (name, options = {}) => {
         const field = get(_fields, name);
         const fieldReference = field && field._f;
         if (fieldReference) {
-            const fieldRef = fieldReference.refs
-                ? fieldReference.refs[0]
-                : fieldReference.ref;
+            const fieldRef = (fieldReference.refs
+                ? fieldReference.refs.find((ref) => !ref.disabled) ||
+                    fieldReference.refs[0]
+                : fieldReference.ref);
             if (fieldRef.focus) {
-                // Use setTimeout to ensure focus happens after any pending state updates
-                // This fixes the issue where setFocus doesn't work immediately after setError
                 setTimeout(() => {
                     fieldRef.focus();
                     options.shouldSelect &&
@@ -80102,11 +81369,20 @@ function createFormControl(props = {}) {
         }
     };
     const _setFormState = (updatedFormState) => {
-        _formState = {
-            ..._formState,
-            ...updatedFormState,
-        };
+        // `name`, `type`, and `values` describe the event that produced this
+        // update, not the form's persisted state (they aren't part of
+        // `FormState`). Merging them in would leak a stale `name`/`type` from
+        // one event into a later, unrelated notification that doesn't specify
+        // its own.
+        const { name, type, values, ...formState } = updatedFormState;
+        if (Object.keys(formState).length) {
+            _formState = {
+                ..._formState,
+                ...formState,
+            };
+        }
     };
+    _subjects.state.subscribe({ next: _setFormState });
     const _resetDefaultValues = () => isFunction(_options.defaultValues) &&
         _options.defaultValues().then((values) => {
             reset(values, _options.resetOptions);
@@ -80114,6 +81390,21 @@ function createFormControl(props = {}) {
                 isLoading: false,
             });
         });
+    const resetDefaultValues = (values, options = {}) => {
+        _defaultValues = cloneObject(values);
+        if (!options.keepDirty) {
+            const newDirtyFields = getDirtyFields(_defaultValues, _formValues, undefined, _fields, _names.array);
+            _formState.dirtyFields = newDirtyFields;
+            _formState.isDirty = !isEmptyObject(newDirtyFields);
+        }
+        if (!options.keepIsValid) {
+            _setValid();
+        }
+        _subjects.state.next({
+            ..._formState,
+            defaultValues: _defaultValues,
+        });
+    };
     const methods = {
         control: {
             register,
@@ -80170,6 +81461,10 @@ function createFormControl(props = {}) {
                     ..._options,
                     ...value,
                 };
+                _validationModeBeforeSubmit = getValidationModes(_options.mode);
+                _validationModeAfterSubmit = getValidationModes(_options.reValidateMode);
+                shouldDisplayAllAssociatedErrors =
+                    _options.criteriaMode === VALIDATION_MODE.all;
             },
         },
         subscribe,
@@ -80178,9 +81473,12 @@ function createFormControl(props = {}) {
         handleSubmit,
         watch,
         setValue,
+        setValues,
         getValues,
+        getErrors,
         reset,
         resetField,
+        resetDefaultValues,
         clearErrors,
         unregister,
         setError,
@@ -80193,58 +81491,57 @@ function createFormControl(props = {}) {
     };
 }
 
+const RESET_OPTIONS = {
+    mode: defaultOptions.mode,
+    reValidateMode: defaultOptions.reValidateMode,
+    shouldFocusError: defaultOptions.shouldFocusError,
+    resolver: undefined,
+    criteriaMode: undefined,
+    delayError: undefined,
+    shouldUnregister: undefined,
+    shouldUseNativeValidation: undefined,
+    context: undefined,
+    progressive: undefined,
+    resetOptions: undefined,
+    validate: undefined,
+};
 /**
- * Custom hook to manage the entire form.
+ * Core hook for managing a form. Returns all methods and state for
+ * registration, validation, and submission.
  *
- * @remarks
- * [API](https://react-hook-form.com/docs/useform) • [Demo](https://codesandbox.io/s/react-hook-form-get-started-ts-5ksmm) • [Video](https://www.youtube.com/watch?v=RkXv4AXXC_4)
- *
- * @param props - form configuration and validation parameters.
- *
- * @returns methods - individual functions to manage the form state. {@link UseFormReturn}
+ * @see [API](https://react-hook-form.com/docs/useform)
  *
  * @example
  * ```tsx
- * function App() {
- *   const { register, handleSubmit, watch, formState: { errors } } = useForm();
- *   const onSubmit = data => console.log(data);
- *
- *   console.log(watch("example"));
- *
- *   return (
- *     <form onSubmit={handleSubmit(onSubmit)}>
- *       <input defaultValue="test" {...register("example")} />
- *       <input {...register("exampleRequired", { required: true })} />
- *       {errors.exampleRequired && <span>This field is required</span>}
- *       <button>Submit</button>
- *     </form>
- *   );
- * }
+ * const { register, handleSubmit, formState: { errors } } = useForm<FormValues>();
+ * <form onSubmit={handleSubmit(onSubmit)}>
+ *   <input {...register("email", { required: true })} />
+ * </form>
  * ```
  */
 function useForm(props = {}) {
     const _formControl = React.useRef(undefined);
     const _values = React.useRef(undefined);
-    const [formState, updateFormState] = React.useState({
-        isDirty: false,
-        isValidating: false,
+    const _formControlProp = React.useRef(props.formControl);
+    const _previousProps = React.useRef(props);
+    const _hadDisabled = React.useRef(false);
+    const _hadValidate = React.useRef(!!props.validate);
+    const _hadErrors = React.useRef(!!props.errors);
+    const _isMounted = React.useRef(false);
+    const [formState, updateFormState] = React.useState(() => ({
+        ...cloneObject(DEFAULT_FORM_STATE),
         isLoading: isFunction(props.defaultValues),
-        isSubmitted: false,
-        isSubmitting: false,
-        isSubmitSuccessful: false,
-        isValid: false,
-        submitCount: 0,
-        dirtyFields: {},
-        touchedFields: {},
-        validatingFields: {},
         errors: props.errors || {},
         disabled: props.disabled || false,
-        isReady: false,
         defaultValues: isFunction(props.defaultValues)
             ? undefined
             : props.defaultValues,
-    });
-    if (!_formControl.current) {
+    }));
+    if (!_formControl.current ||
+        (props.formControl && _formControlProp.current !== props.formControl)) {
+        _formControlProp.current = props.formControl;
+        _previousProps.current = props;
+        _hadDisabled.current = false;
         if (props.formControl) {
             _formControl.current = {
                 ...props.formControl,
@@ -80263,11 +81560,33 @@ function useForm(props = {}) {
         }
     }
     const control = _formControl.current.control;
-    control._options = props;
+    const removedOptions = {};
+    for (const key in RESET_OPTIONS) {
+        if (key in _previousProps.current && !(key in props)) {
+            removedOptions[key] = RESET_OPTIONS[key];
+        }
+    }
+    if (_hadDisabled.current && !props.disabled) {
+        removedOptions.disabled = false;
+    }
+    control._options = {
+        ...removedOptions,
+        ...props,
+    };
+    _previousProps.current = props;
+    const getCurrentFormState = () => ({
+        ...control._formState,
+        defaultValues: control._defaultValues,
+    });
+    const { resyncIfNeeded, snapshot } = useResyncOnReconnect(getCurrentFormState, cloneFormState);
     useIsomorphicLayoutEffect(() => {
-        const sub = control._subscribe({
+        resyncIfNeeded(true, getCurrentFormState, updateFormState);
+        const unsubscribe = control._subscribe({
             formState: control._proxyFormState,
-            callback: () => updateFormState({ ...control._formState }),
+            callback: () => updateFormState({
+                ...control._formState,
+                defaultValues: control._defaultValues,
+            }),
             reRenderRoot: true,
         });
         updateFormState((data) => ({
@@ -80275,9 +81594,16 @@ function useForm(props = {}) {
             isReady: true,
         }));
         control._formState.isReady = true;
-        return sub;
-    }, [control]);
-    React.useEffect(() => control._disableForm(props.disabled), [control, props.disabled]);
+        control._subjects.state.next({ isReady: true });
+        return () => {
+            unsubscribe();
+            snapshot(true, getCurrentFormState);
+        };
+    }, [control, resyncIfNeeded, snapshot]);
+    React.useEffect(() => {
+        control._disableForm(_hadDisabled.current && !props.disabled ? false : props.disabled);
+        _hadDisabled.current = !!props.disabled;
+    }, [control, props.disabled]);
     React.useEffect(() => {
         if (props.mode) {
             control._options.mode = props.mode;
@@ -80291,7 +81617,17 @@ function useForm(props = {}) {
             control._setErrors(props.errors);
             control._focusError();
         }
+        else if (_hadErrors.current) {
+            control._setErrors({});
+        }
+        _hadErrors.current = !!props.errors;
     }, [control, props.errors]);
+    React.useEffect(() => {
+        if (_hadValidate.current && !props.validate) {
+            _formControl.current && _formControl.current.clearErrors(FORM_ERROR_TYPE);
+        }
+        _hadValidate.current = !!props.validate;
+    }, [props.validate]);
     React.useEffect(() => {
         props.shouldUnregister &&
             control._subjects.state.next({
@@ -80309,13 +81645,13 @@ function useForm(props = {}) {
         }
     }, [control, formState.isDirty]);
     React.useEffect(() => {
-        var _a;
         if (props.values && !deepEqual(props.values, _values.current)) {
             control._reset(props.values, {
                 keepFieldsRef: true,
                 ...control._options.resetOptions,
             });
-            if (!((_a = control._options.resetOptions) === null || _a === void 0 ? void 0 : _a.keepIsValid)) {
+            if (!(control._options.resetOptions &&
+                control._options.resetOptions.keepIsValid)) {
                 control._setValid();
             }
             _values.current = props.values;
@@ -80326,10 +81662,11 @@ function useForm(props = {}) {
         }
     }, [control, props.values]);
     React.useEffect(() => {
-        if (!control._state.mount) {
+        if (!control._state.mount || (!_isMounted.current && !props.values)) {
             control._setValid();
             control._state.mount = true;
         }
+        _isMounted.current = true;
         if (control._state.watch) {
             control._state.watch = false;
             control._subjects.state.next({ ...control._formState });
@@ -80339,6 +81676,67 @@ function useForm(props = {}) {
     _formControl.current.formState = React.useMemo(() => getProxyFormState(formState, control), [control, formState]);
     return _formControl.current;
 }
+
+const HookFormContext = React.createContext(null);
+HookFormContext.displayName = 'HookFormContext';
+/**
+ * Provides all `useForm` methods to the component tree via React Context.
+ * Pair with `useFormContext` to consume them in any descendant.
+ *
+ * @see [API](https://react-hook-form.com/docs/useformcontext)
+ *
+ * @example
+ * ```tsx
+ * <FormProvider {...methods}>
+ *   <form onSubmit={methods.handleSubmit(onSubmit)}>{children}</form>
+ * </FormProvider>
+ * ```
+ */
+const FormProvider = ({ children, watch, getValues, getErrors, getFieldState, setError, clearErrors, setValue, setValues, trigger, formState, resetField, reset, resetDefaultValues, handleSubmit, unregister, control, register, setFocus, subscribe, }) => {
+    const memoizedValue = React.useMemo(() => ({
+        watch,
+        getValues,
+        getErrors,
+        getFieldState,
+        setError,
+        clearErrors,
+        setValue,
+        setValues,
+        trigger,
+        formState,
+        resetField,
+        reset,
+        resetDefaultValues,
+        handleSubmit,
+        unregister,
+        control,
+        register,
+        setFocus,
+        subscribe,
+    }), [
+        clearErrors,
+        control,
+        formState,
+        getErrors,
+        getFieldState,
+        getValues,
+        handleSubmit,
+        register,
+        reset,
+        resetDefaultValues,
+        resetField,
+        setError,
+        setFocus,
+        setValue,
+        setValues,
+        subscribe,
+        trigger,
+        unregister,
+        watch,
+    ]);
+    return (React.createElement(HookFormContext.Provider, { value: memoizedValue },
+        React.createElement(HookFormControlContext.Provider, { value: memoizedValue.control }, children)));
+};
 
 /** Style configurations for each button variant */
 var VARIANT_STYLES = {
@@ -83745,7 +85143,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get$2(this.api, '/history/activity-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getActivities(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -83774,7 +85172,7 @@ var HistoryService = /** @class */ (function () {
                                 cleanedParams[key] = typeof value === 'boolean' ? String(value) : value;
                             }
                         }
-                        return [4 /*yield*/, get$2(this.api, '/history/activity-instance', cleanedParams)];
+                        return [4 /*yield*/, getHistoryCollection(this.api, '/history/activity-instance', cleanedParams)];
                     case 1:
                         result = _c.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -83794,7 +85192,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get$2(this.api, '/history/variable-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getVariables(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -83814,7 +85212,7 @@ var HistoryService = /** @class */ (function () {
             if (params === void 0) { params = {}; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, get$2(this.api, '/history/decision-instance', __assign({ processInstanceId: instanceId }, params))];
+                    case 0: return [4 /*yield*/, getDecisions(this.api, instanceId, params)];
                     case 1:
                         result = _a.sent();
                         return [2 /*return*/, Array.isArray(result) ? result : []];
@@ -84274,7 +85672,7 @@ var instanceRouteHistory = [
                                 _a = _h.sent(), versionData = _a[0], definition = _a[1], diagram = _a[2], activityHistory = _a[3], variablesData = _a[4], decisions = _a[5];
                                 decisionByActivity = mapDecisionsByActivity(decisions);
                                 activityById = new Map(activityHistory.activities.map(function (activity) { var _a; return [(_a = activity.id) !== null && _a !== void 0 ? _a : '', activity]; }));
-                                activities = sortActivitiesByEndTime(activityHistory.activities);
+                                activities = sortActivitiesByStartTime(activityHistory.activities);
                                 variables = sortByName(variablesData);
                                 processInstance = __assign(__assign({ id: (_d = instance.id) !== null && _d !== void 0 ? _d : processInstanceId, processDefinitionId: (_e = instance.processDefinitionId) !== null && _e !== void 0 ? _e : '', processDefinitionKey: instance.processDefinitionKey, processDefinitionVersion: instance.processDefinitionVersion, businessKey: instance.businessKey, tenantId: instance.tenantId, superProcessInstanceId: instance.superProcessInstanceId, startTime: instance.startTime, endTime: instance.endTime, durationInMillis: instance.durationInMillis, deleteReason: instance.deleteReason }, (instance.processDefinitionName !== null &&
                                     instance.processDefinitionName !== undefined && {

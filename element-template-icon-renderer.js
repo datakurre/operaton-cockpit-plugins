@@ -30,6 +30,20 @@ PERFORMANCE OF THIS SOFTWARE.
 ***************************************************************************** */
 /* global Reflect, Promise, SuppressedError, Symbol, Iterator */
 
+var extendStatics = function(d, b) {
+    extendStatics = Object.setPrototypeOf ||
+        ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+        function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+    return extendStatics(d, b);
+};
+
+function __extends(d, b) {
+    if (typeof b !== "function" && b !== null)
+        throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() { this.constructor = d; }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+}
 
 var __assign = function() {
     __assign = Object.assign || function __assign(t) {
@@ -57,19 +71,23 @@ typeof SuppressedError === "function" ? SuppressedError : function (error, suppr
  * @return {T[]}
  */
 
-const nativeToString$1 = Object.prototype.toString;
-const nativeHasOwnProperty$1 = Object.prototype.hasOwnProperty;
+const nativeToString = Object.prototype.toString;
+const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
 
 function isUndefined(obj) {
   return obj === undefined;
 }
 
-function isNil$1(obj) {
+function isNil(obj) {
   return obj == null;
 }
 
 function isArray(obj) {
-  return nativeToString$1.call(obj) === '[object Array]';
+  return nativeToString.call(obj) === '[object Array]';
+}
+
+function isObject(obj) {
+  return nativeToString.call(obj) === '[object Object]';
 }
 
 /**
@@ -78,7 +96,7 @@ function isArray(obj) {
  * @return {boolean}
  */
 function isFunction(obj) {
-  const tag = nativeToString$1.call(obj);
+  const tag = nativeToString.call(obj);
 
   return (
     tag === '[object Function]' ||
@@ -97,8 +115,8 @@ function isFunction(obj) {
  *
  * @return {Boolean}
  */
-function has$1(target, key) {
-  return !isNil$1(target) && nativeHasOwnProperty$1.call(target, key);
+function has(target, key) {
+  return !isNil(target) && nativeHasOwnProperty.call(target, key);
 }
 
 /**
@@ -203,7 +221,7 @@ function forEach(collection, iterator) {
 
   for (let key in collection) {
 
-    if (has$1(collection, key)) {
+    if (has(collection, key)) {
       val = collection[key];
 
       result = iterator(val, convertKey(key));
@@ -298,39 +316,6 @@ function getBusinessObject(element) {
 }
 
 /**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
-const nativeToString = Object.prototype.toString;
-const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
-
-function isNil(obj) {
-  return obj == null;
-}
-
-function isObject(obj) {
-  return nativeToString.call(obj) === '[object Object]';
-}
-
-/**
- * Return true, if target owns a property with the given key.
- *
- * @param {Object} target
- * @param {String} key
- *
- * @return {Boolean}
- */
-function has(target, key) {
-  return !isNil(target) && nativeHasOwnProperty.call(target, key);
-}
-
-/**
  * Checks whether a value is an instance of Label.
  *
  * @param {any} value
@@ -344,11 +329,11 @@ function isLabel(value) {
 var DEFAULT_RENDER_PRIORITY = 1000;
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
- * @typedef {import('../core/Types').ShapeLike} Shape
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../core/EventBus').default} EventBus
+ * @typedef {import('../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -434,8 +419,6 @@ BaseRenderer.prototype.getShapePath = function(shape) {};
  * @return {string} The SVG path of the connection.
  */
 BaseRenderer.prototype.getConnectionPath = function(connection) {};
-
-function e(e,t){t&&(e.super_=t,e.prototype=Object.create(t.prototype,{constructor:{value:e,enumerable:false,writable:true,configurable:true}}));}
 
 function ensureImported(element, target) {
 
@@ -726,23 +709,45 @@ var ICON_SHAPE_TYPES = [
  * bpmn-js renderer drawing element-template icons from camunda:modelerTemplateIcon or
  * operaton:modelerTemplateIcon, falling back to the underlying bpmn-js shape otherwise.
  */
-var ElementTemplateIconRenderer = /** @class */ (function () {
+var ElementTemplateIconRenderer = /** @class */ (function (_super) {
+    __extends(ElementTemplateIconRenderer, _super);
+    /**
+     * Creates the renderer and subscribes it to BPMN shape-render events.
+     * @param eventBus - The diagram event bus
+     * @param bpmnRenderer - The BPMN renderer supplying the base shape
+     */
     function ElementTemplateIconRenderer(eventBus, bpmnRenderer) {
-        this.$inject = [];
-        this.bpmnRenderer = bpmnRenderer;
-        /* @ts-expect-error BaseRenderer is a constructor-like function that requires this binding */
-        BaseRenderer.call(this, eventBus, HIGH_PRIORITY);
+        var _this = _super.call(this, eventBus, HIGH_PRIORITY) || this;
+        _this.bpmnRenderer = bpmnRenderer;
+        return _this;
     }
+    /**
+     * Whether the renderer handles the given BPMN shape.
+     * @param element - The shape to inspect
+     * @returns True for activities and events carrying a modeler icon
+     */
     ElementTemplateIconRenderer.prototype.canRender = function (element) {
         if (isLabel(element)) {
             return false;
         }
         return isAny(element, ['bpmn:Activity', 'bpmn:Event']) && !!this.getIcon(element);
     };
+    /**
+     * Resolves the first supported modeler icon attribute on the element.
+     * @param element - The BPMN shape
+     * @returns The icon reference, if present
+     */
     ElementTemplateIconRenderer.prototype.getIcon = function (element) {
         var businessObject = getBusinessObject(element);
         return ICON_PROPERTIES.map(function (property) { return businessObject.get(property); }).find(Boolean);
     };
+    /**
+     * Draws the base BPMN shape and overlays its modeler icon.
+     * @param parentGfx - The SVG parent
+     * @param element - The BPMN shape
+     * @param attrs - Additional shape attributes
+     * @returns The rendered base shape
+     */
     ElementTemplateIconRenderer.prototype.drawShape = function (parentGfx, element, attrs) {
         if (attrs === void 0) { attrs = {}; }
         var type = ICON_SHAPE_TYPES.find(function (shapeType) { return is(element, shapeType); });
@@ -757,24 +762,13 @@ var ElementTemplateIconRenderer = /** @class */ (function () {
         append(parentGfx, img);
         return gfx;
     };
+    ElementTemplateIconRenderer.$inject = ['eventBus', 'bpmnRenderer'];
     return ElementTemplateIconRenderer;
-}());
-/**
- * Factory function to create ElementTemplateIconRenderer instances.
- * @param eventBus - The diagram event bus
- * @param bpmnRenderer - The BPMN renderer instance, used to draw the underlying shape
- * @returns A configured ElementTemplateIconRenderer instance
- */
-function factory(eventBus, bpmnRenderer) {
-    var instance = new ElementTemplateIconRenderer(eventBus, bpmnRenderer);
-    e(instance, BaseRenderer);
-    instance.$inject = ['eventBus', 'bpmnRenderer'];
-    return instance;
-}
+}(BaseRenderer));
 
 var index = {
     __init__: ['elementTemplateIconRenderer'],
-    elementTemplateIconRenderer: ['type', factory],
+    elementTemplateIconRenderer: ['type', ElementTemplateIconRenderer],
 };
 
 export { index as default };

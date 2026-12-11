@@ -71,28 +71,6 @@ typeof SuppressedError === "function" ? SuppressedError : function (error, suppr
  * @return {T[]}
  */
 
-/**
- * Convenience wrapper for `Object.assign`.
- *
- * @param {Object} target
- * @param {...Object} others
- *
- * @return {Object} the target
- */
-function assign$1(target, ...others) {
-  return Object.assign(target, ...others);
-}
-
-/**
- * Flatten array, one level deep.
- *
- * @template T
- *
- * @param {T[][] | T[] | null} [arr]
- *
- * @return {T[]}
- */
-
 const nativeToString = Object.prototype.toString;
 const nativeHasOwnProperty = Object.prototype.hasOwnProperty;
 
@@ -471,7 +449,7 @@ function create(name, attrs) {
 }
 
 /**
- * @typedef {import('../util/Types').Dimensions} Dimensions
+ * @typedef {import('./Types.js').Dimensions} Dimensions
  *
  * @typedef { {
  *   top: number;
@@ -621,7 +599,7 @@ function buildLength(value) {
  * @param {string} text
  * @param {Record<string, number | string>} style
  *
- * @return {import('../util/Types').Dimensions}
+ * @return {import('./Types.js').Dimensions}
  */
 function getTextBBox(text, style) {
   var ctx = getCanvasContext();
@@ -640,7 +618,7 @@ function getTextBBox(text, style) {
 
   // strip trailing whitespace so measurement matches the browser's
   // native rendering used by direct editing
-  var measurable = emptyLine ? 'dummy' : text.replace(/\s+$/, '');
+  var measurable = emptyLine ? 'dummy' : text.trimEnd();
   var metrics = ctx.measureText(measurable);
 
   return {
@@ -676,7 +654,7 @@ function layoutNext(lines, maxWidth, style) {
     textBBox.width = fitLine ? textBBox.width : 0;
 
     // try to fit
-    if (fitLine === ' ' || fitLine === '' || textBBox.width < Math.round(maxWidth) || fitLine.length < 2) {
+    if (fitLine === ' ' || fitLine === '' || textBBox.width <= maxWidth || fitLine.length < 2) {
       return fit(lines, fitLine, originalLine, textBBox);
     }
 
@@ -1000,7 +978,7 @@ var MIN_TEXT_ANNOTATION_HEIGHT = 40;
  */
 function TextRenderer(config) {
 
-  var defaultStyle = assign$1({
+  var defaultStyle = assign({
     fontFamily: 'Arial, sans-serif',
     fontSize: DEFAULT_FONT_SIZE,
     fontWeight: 'normal',
@@ -1009,7 +987,7 @@ function TextRenderer(config) {
 
   var fontSize = parseInt(defaultStyle.fontSize, 10) - 1;
 
-  var externalStyle = assign$1({}, defaultStyle, {
+  var externalStyle = assign({}, defaultStyle, {
     fontSize: fontSize
   }, config && config.externalStyle || {});
 
@@ -1092,7 +1070,7 @@ function TextRenderer(config) {
    * @return {import('diagram-js/lib/util/Types').Dimensions}
    */
   function getTextboxDimensions(text, box, layoutOptions) {
-    return textUtil.getDimensions(text, assign$1({ box: box }, layoutOptions));
+    return textUtil.getDimensions(text, assign({ box: box }, layoutOptions));
   }
 
   /**
@@ -1130,11 +1108,11 @@ TextRenderer.$inject = [
 var DEFAULT_RENDER_PRIORITY = 1000;
 
 /**
- * @typedef {import('../core/Types').ElementLike} Element
- * @typedef {import('../core/Types').ConnectionLike} Connection
- * @typedef {import('../core/Types').ShapeLike} Shape
+ * @typedef {import('../core/Types.js').ElementLike} Element
+ * @typedef {import('../core/Types.js').ConnectionLike} Connection
+ * @typedef {import('../core/Types.js').ShapeLike} Shape
  *
- * @typedef {import('../core/EventBus').default} EventBus
+ * @typedef {import('../core/EventBus.js').default} EventBus
  */
 
 /**
@@ -1221,8 +1199,6 @@ BaseRenderer.prototype.getShapePath = function(shape) {};
  */
 BaseRenderer.prototype.getConnectionPath = function(connection) {};
 
-function e(e,t){t&&(e.super_=t,e.prototype=Object.create(t.prototype,{constructor:{value:e,enumerable:false,writable:true,configurable:true}}));}
-
 /**
  * UI and timing constants used across the application.
  * Centralizes magic numbers for easier maintenance and configuration.
@@ -1236,19 +1212,38 @@ var RENDER_DELAY_MS = 1500;
 
 var img = "data:image/svg+xml,%3c%3fxml version='1.0' encoding='UTF-8' standalone='no'%3f%3e%3csvg xmlns:dc='http://purl.org/dc/elements/1.1/' xmlns:cc='http://creativecommons.org/ns%23' xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns%23' xmlns:svg='http://www.w3.org/2000/svg' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 202.4325 202.34125' height='202.34125' width='202.4325' xml:space='preserve' version='1.1' id='svg2'%3e%3cmetadata id='metadata8'%3e%3crdf:RDF%3e%3ccc:Work rdf:about=''%3e%3cdc:format%3eimage/svg%2bxml%3c/dc:format%3e%3cdc:type rdf:resource='http://purl.org/dc/dcmitype/StillImage' /%3e%3c/cc:Work%3e%3c/rdf:RDF%3e%3c/metadata%3e%3cdefs id='defs6'%3e%3cclipPath id='clipPath16' clipPathUnits='userSpaceOnUse'%3e%3cpath id='path18' d='m 0%2c161.873 161.946%2c0 L 161.946%2c0 0%2c0 0%2c161.873 Z' /%3e%3c/clipPath%3e%3c/defs%3e%3cg transform='matrix(1.25%2c0%2c0%2c-1.25%2c0%2c202.34125)' id='g10'%3e%3cg id='g12'%3e%3cg clip-path='url(%23clipPath16)' id='g14'%3e%3cg transform='translate(52.4477%2c88.1268)' id='g20'%3e%3cpath id='path22' style='fill:black%3bfill-opacity:1%3bfill-rule:nonzero%3bstroke:none' d='m 0%2c0 c 0%2c7.6 6.179%2c13.779 13.77%2c13.779 7.6%2c0 13.779%2c-6.179 13.779%2c-13.779 0%2c-2.769 -2.238%2c-5.007 -4.998%2c-5.007 -2.761%2c0 -4.999%2c2.238 -4.999%2c5.007 0%2c2.078 -1.695%2c3.765 -3.782%2c3.765 C 11.693%2c3.765 9.997%2c2.078 9.997%2c0 9.997%2c-2.769 7.76%2c-5.007 4.999%2c-5.007 2.238%2c-5.007 0%2c-2.769 0%2c0 m 57.05%2c-23.153 c 0%2c-2.771 -2.237%2c-5.007 -4.998%2c-5.007 l -46.378%2c0 c -2.761%2c0 -4.999%2c2.236 -4.999%2c5.007 0%2c2.769 2.238%2c5.007 4.999%2c5.007 l 46.378%2c0 c 2.761%2c0 4.998%2c-2.238 4.998%2c-5.007 M 35.379%2c-2.805 c -1.545%2c2.291 -0.941%2c5.398 1.35%2c6.943 l 11.594%2c7.83 c 2.273%2c1.58 5.398%2c0.941 6.943%2c-1.332 1.545%2c-2.29 0.941%2c-5.398 -1.35%2c-6.943 l -11.594%2c-7.83 c -0.852%2c-0.586 -1.829%2c-0.87 -2.788%2c-0.87 -1.607%2c0 -3.187%2c0.781 -4.155%2c2.202 m 31.748%2c-30.786 c 0%2c-0.945 -0.376%2c-1.852 -1.045%2c-2.522 l -8.617%2c-8.617 c -0.669%2c-0.668 -1.576%2c-1.045 -2.523%2c-1.045 l -52.833%2c0 c -0.947%2c0 -1.854%2c0.377 -2.523%2c1.045 l -8.617%2c8.617 c -0.669%2c0.67 -1.045%2c1.577 -1.045%2c2.522 l 0%2c52.799 c 0%2c0.947 0.376%2c1.854 1.045%2c2.522 l 8.617%2c8.619 c 0.669%2c0.668 1.576%2c1.044 2.523%2c1.044 l 52.833%2c0 c 0.947%2c0 1.854%2c-0.376 2.523%2c-1.044 l 8.617%2c-8.619 c 0.669%2c-0.668 1.045%2c-1.575 1.045%2c-2.522 l 0%2c-52.799 z m 7.334%2c61.086 -11.25%2c11.25 c -1.705%2c1.705 -4.018%2c2.663 -6.428%2c2.663 l -56.523%2c0 c -2.412%2c0 -4.725%2c-0.959 -6.43%2c-2.665 L -17.412%2c27.494 c -1.704%2c-1.705 -2.661%2c-4.016 -2.661%2c-6.427 l 0%2c-56.515 c 0%2c-2.411 0.958%2c-4.725 2.663%2c-6.428 l 11.25%2c-11.25 c 1.705%2c-1.705 4.017%2c-2.662 6.428%2c-2.662 l 56.515%2c0 c 2.41%2c0 4.723%2c0.957 6.428%2c2.662 l 11.25%2c11.25 c 1.705%2c1.703 2.663%2c4.017 2.663%2c6.428 l 0%2c56.514 c 0%2c2.412 -0.958%2c4.724 -2.663%2c6.429' /%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/g%3e%3c/svg%3e";
 
-var RobotTaskRenderer = /** @class */ (function () {
+/** Renders a robot icon on service tasks whose IDs contain "robot". */
+var RobotTaskRenderer = /** @class */ (function (_super) {
+    __extends(RobotTaskRenderer, _super);
+    /**
+     * Creates the renderer and subscribes it to BPMN shape-render events.
+     * @param eventBus - The diagram event bus
+     * @param bpmnRenderer - The BPMN renderer supplying the base task shape
+     */
     function RobotTaskRenderer(eventBus, bpmnRenderer) {
-        this.$inject = [];
-        this.bpmnRenderer = bpmnRenderer;
-        /* @ts-expect-error BaseRenderer is a constructor-like function that requires this binding */
-        BaseRenderer.call(this, eventBus, RENDER_DELAY_MS);
+        var _this = _super.call(this, eventBus, RENDER_DELAY_MS) || this;
+        _this.bpmnRenderer = bpmnRenderer;
+        return _this;
     }
+    /**
+     * Whether the renderer handles the given BPMN shape.
+     * @param element - The shape to inspect
+     * @returns True for robot service tasks
+     */
     RobotTaskRenderer.prototype.canRender = function (element) {
         return is(element, 'bpmn:ServiceTask') && /robot/i.exec(element.id) !== null;
     };
+    /**
+     * Draws the task shape and overlays the robot icon.
+     * @param parent - The SVG parent
+     * @param element - The BPMN shape
+     * @returns The rendered icon element
+     */
     RobotTaskRenderer.prototype.drawShape = function (parent, element) {
-        var _a, _b;
-        (_b = (_a = this.bpmnRenderer.handlers)['bpmn:Task']) === null || _b === void 0 ? void 0 : _b.call(_a, parent, element);
+        var taskHandler = this.bpmnRenderer.handlers['bpmn:Task'];
+        if (typeof taskHandler === 'function') {
+            taskHandler(parent, element);
+        }
         var gfx = create('image', {
             x: -1,
             y: -1,
@@ -1259,20 +1254,9 @@ var RobotTaskRenderer = /** @class */ (function () {
         append(parent, gfx);
         return gfx;
     };
+    RobotTaskRenderer.$inject = ['eventBus', 'bpmnRenderer'];
     return RobotTaskRenderer;
-}());
-/**
- * Factory function to create RobotTaskRenderer instances.
- * @param eventBus - The diagram event bus
- * @param bpmnRenderer - The BPMN renderer instance
- * @returns A configured RobotTaskRenderer instance
- */
-function factory(eventBus, bpmnRenderer) {
-    var instance = new RobotTaskRenderer(eventBus, bpmnRenderer);
-    e(instance, BaseRenderer);
-    instance.$inject = ['eventBus', 'bpmnRenderer'];
-    return instance;
-}
+}(BaseRenderer));
 
 /**
  * Adjusts text options to ensure bounding box fits text.
@@ -1363,7 +1347,7 @@ var CustomTextRenderer = /** @class */ (function (_super) {
 }(TextRenderer));
 var index = {
     __init__: ['RobotTaskRenderer'],
-    RobotTaskRenderer: ['type', factory],
+    RobotTaskRenderer: ['type', RobotTaskRenderer],
     textRenderer: ['type', CustomTextRenderer],
 };
 
